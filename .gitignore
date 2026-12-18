@@ -1,0 +1,51 @@
+# Environment and Secrets
+.env
+.env.*
+!.env.example
+*.log
+config/error.log
+storage/logs/*
+!storage/logs/.gitkeep
+
+# SQLite databases & runtime markers
+*.sqlite
+*.sqlite3
+*.db
+database/*.sqlite
+database/.migrated
+storage/*.sqlite*
+
+# Uploads and temporary/cache files (NEVER commit or overwrite user uploads)
+uploads/*
+!uploads/.htaccess
+!uploads/**/.gitkeep
+cache/*
+!cache/.htaccess
+!cache/.gitkeep
+scratch/
+
+# One-time scripts (should not be committed)
+setup_*.php
+update_*.php
+
+# Database dumps (allow only schema migrations in database/ folder)
+*.sql
+!database/*.sql
+!database/migrations/*.sql
+!database/seeds/*.sql
+
+# Backup archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# Dependencies
+vendor/
+node_modules/
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

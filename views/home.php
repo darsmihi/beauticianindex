@@ -1,0 +1,566 @@
+<?php
+// views/home.php
+$pageTitle = 'Find Beauty Professionals Near You';
+$pageDesc  = APP_TAGLINE;
+include BASE_PATH . 'views/partials/header.php';
+
+// Category icon colours
+$catColors = ['#E74C3C','#8E44AD','#2980B9','#27AE60','#E67E22'];
+
+require_once BASE_PATH . 'models/PricingModel.php';
+$pricingModel = new PricingModel();
+$priceData = $pricingModel->calculateFinalPrice();
+$origPrice = $priceData['original_amount'] / 100;
+$finalPrice = $priceData['final_amount'] / 100;
+$hasPromo = $priceData['discount'] > 0;
+?>
+
+<!-- ═══ AD CAROUSEL — Premium Card Carousel ═══════════════════ -->
+<?php
+require_once BASE_PATH . 'models/SettingsModel.php';
+$carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
+?>
+<?php if ($carouselEnabled && !empty($ads)): ?>
+<section class="bi-carousel-section">
+
+  <div class="bi-carousel-wrap">
+
+    <!-- Bootstrap Carousel -->
+    <div id="biCar" class="carousel slide bi-car"
+         data-bs-ride="carousel"
+         data-bs-interval="4000"
+         data-bs-pause="hover"
+         data-bs-touch="true">
+
+      <!-- ── Slides ─────────────────────────────────────────── -->
+      <div class="carousel-inner bi-car-inner">
+        <?php foreach ($ads as $i => $ad): ?>
+          <?php $hasCaption = !empty($ad['title']) || !empty($ad['description']) || !empty($ad['cta_text']); ?>
+          <div class="carousel-item bi-car-item <?= $i === 0 ? 'active' : '' ?>">
+
+            <!-- Card wrapper -->
+            <div class="bi-car-card">
+
+              <!-- Image layer -->
+              <?php if (!empty($ad['link'])): ?>
+                <a href="<?= safeUrl($ad['link']) ?>" class="bi-car-img-link" tabindex="-1" rel="noopener noreferrer">
+              <?php endif; ?>
+                <?php
+                  $isSvg    = strtolower(pathinfo($ad['image'], PATHINFO_EXTENSION)) === 'svg';
+                  $imgFit   = $isSvg ? 'contain' : 'cover';
+                  $hasMobile = !empty($ad['mobile_image']);
+                ?>
+                <picture>
+                  <?php if ($hasMobile): ?>
+                    <!-- Mobile 16:9 image shown on ≤767px -->
+                    <source media="(max-width: 767px)"
+                            srcset="<?= UPLOAD_URL . h($ad['mobile_image']) ?>">
+                  <?php endif; ?>
+                  <!-- Desktop image (default) -->
+                  <img class="bi-car-img"
+                       src="<?= UPLOAD_URL . h($ad['image']) ?>"
+                       alt="<?= h($ad['title'] ?? 'Advertisement') ?>"
+                       loading="<?= $i === 0 ? 'eager' : 'lazy' ?>"
+                       style="object-fit:<?= $imgFit ?>">
+                </picture>
+              <?php if (!empty($ad['link'])): ?>
+                </a>
+              <?php endif; ?>
+
+
+              <!-- Caption overlay (only when text/CTA exist) -->
+              <?php if ($hasCaption): ?>
+              <div class="bi-car-caption">
+                <?php if (!empty($ad['title'])): ?>
+                  <h2 class="bi-car-title"><?= h($ad['title']) ?></h2>
+                <?php endif; ?>
+                <?php if (!empty($ad['description'])): ?>
+                  <p class="bi-car-desc"><?= h($ad['description']) ?></p>
+                <?php endif; ?>
+                <?php if (!empty($ad['cta_text'])): ?>
+                  <a href="<?= safeUrl($ad['cta_url'] ?: ($ad['link'] ?: '#')) ?>"
+                     class="bi-car-cta" rel="noopener noreferrer"><?= h($ad['cta_text']) ?></a>
+                <?php endif; ?>
+              </div>
+              <?php endif; ?>
+
+            </div><!-- /bi-car-card -->
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <!-- ── Prev / Next arrows ─────────────────────────────── -->
+      <?php if (count($ads) > 1): ?>
+      <button class="bi-car-arrow bi-car-prev carousel-control-prev" type="button"
+              data-bs-target="#biCar" data-bs-slide="prev">
+        <i class="bi bi-chevron-left"></i>
+        <span class="visually-hidden">Previous</span>
+      </button>
+      <button class="bi-car-arrow bi-car-next carousel-control-next" type="button"
+              data-bs-target="#biCar" data-bs-slide="next">
+        <i class="bi bi-chevron-right"></i>
+        <span class="visually-hidden">Next</span>
+      </button>
+      <?php endif; ?>
+
+    </div><!-- /carousel -->
+
+    <!-- ── Dot indicators (outside carousel, inside wrap) ──── -->
+    <?php if (count($ads) > 1): ?>
+    <div class="bi-car-dots" role="tablist" aria-label="Carousel indicators">
+      <?php foreach ($ads as $i => $ad): ?>
+        <button class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+                data-bs-target="#biCar"
+                data-bs-slide-to="<?= $i ?>"
+                role="tab"
+                <?= $i === 0 ? 'aria-current="true"' : '' ?>
+                aria-label="Go to slide <?= $i + 1 ?>"></button>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+  </div><!-- /bi-carousel-wrap -->
+</section>
+<?php endif; ?>
+
+
+
+<!-- ═══ SEARCH BAR HERO ════════════════════════════════════════ -->
+<section class="bi-search-hero" style="--wave-bg:#f7f6f9">
+  <div class="container-xl">
+    <div class="bi-search-hero-inner text-center">
+      <h1 class="bi-search-hero-title">Find the Best Beauty Professionals</h1>
+      <p class="bi-search-hero-sub">Search from hundreds of parlours, artists, academies & more</p>
+
+      <form action="<?= APP_URL ?>index.php" method="GET" class="bi-mega-search-form mt-3 position-relative">
+        <input type="hidden" name="page" value="search">
+        <div class="row g-2 g-md-0 bg-white shadow-sm rounded-4 overflow-hidden p-1 p-md-0">
+          <div class="col-12 col-md-4 position-relative">
+            <input type="text" name="q" class="form-control bi-mega-input ps-4"
+                   placeholder="Search service, salon, artist…">
+          </div>
+          <div class="col-12 col-md-3 position-relative">
+            <input type="text" name="city" id="homeCityInput" class="form-control bi-mega-input ps-4 pe-5"
+                   placeholder="📍 City or area">
+            <button type="button" id="homeDetectCityBtn" title="Detect my location" class="btn btn-sm position-absolute" style="right: 18px; top: 50%; transform: translateY(-50%); color: var(--bi-primary); z-index: 10;">
+              <i class="bi bi-crosshair" id="homeDetectCityIcon"></i>
+            </button>
+          </div>
+          <div class="col-12 col-md-3">
+            <select name="cat" class="form-select bi-mega-input ps-3">
+              <option value="">All Categories</option>
+              <?php foreach ($categories as $cat): ?>
+                <option value="<?= (int)$cat['category_id'] ?>">
+                  <?= h($cat['name']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-12 col-md-2 p-md-1">
+            <button type="submit" class="btn bi-search-btn w-100 rounded-3" style="height: 100%;">
+              <i class="bi bi-search me-2"></i>Search
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ADVANCED AD CAROUSEL (BRANDS WE COLLABORATE WITH) ═════════════════ -->
+<?php if (!empty($advancedAds)): ?>
+<section class="bi-section bi-adv-section py-5" style="background:var(--bi-bg)">
+  <div class="container-xl">
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
+      <h2 class="bi-section-title mb-3 mb-md-0">Brands We Collaborate With</h2>
+    </div>
+    <div class="bi-adv-carousel-container position-relative">
+      <div class="bi-adv-carousel" id="advCarousel">
+        <div class="bi-adv-track">
+          <?php 
+          // Clone the set 3 times for a seamless infinite sliding loop
+          $advSets = 3;
+          for ($s = 0; $s < $advSets; $s++):
+            foreach ($advancedAds as $i => $ad): 
+          ?>
+            <div class="bi-adv-item text-center" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
+              <?php if (!empty($ad['link'])): ?>
+                <a href="<?= safeUrl($ad['link']) ?>" class="d-block w-100 h-100 text-decoration-none" rel="noopener noreferrer">
+              <?php endif; ?>
+                
+                <picture class="d-block w-100 h-100 shadow-sm rounded-4 overflow-hidden" style="background:#fff;">
+                  <?php if (!empty($ad['mobile_image'])): ?>
+                    <source media="(max-width: 767px)" srcset="<?= UPLOAD_URL . h($ad['mobile_image']) ?>">
+                  <?php endif; ?>
+                  <img src="<?= UPLOAD_URL . h($ad['image']) ?>" 
+                       alt="Advertisement" 
+                       loading="lazy"
+                       class="w-100 h-100 object-fit-cover"
+                       style="min-height:220px;">
+                </picture>
+
+              <?php if (!empty($ad['link'])): ?>
+                </a>
+              <?php endif; ?>
+            </div>
+          <?php 
+            endforeach;
+          endfor; 
+          ?>
+        </div>
+      </div>
+      
+      <!-- Optional Nav Arrows for Desktop -->
+      <?php if (count($advancedAds) > 1): ?>
+        <button class="bi-adv-nav bi-adv-prev" id="advPrev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+        <button class="bi-adv-nav bi-adv-next" id="advNext" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+      <?php endif; ?>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<!-- ═══ ALL CATEGORIES ════════════════════════════════════════ -->
+<section class="bi-section py-5">
+  <div class="container-xl">
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
+      <h2 class="bi-section-title mb-3 mb-md-0">All Categories</h2>
+      <a href="<?= APP_URL ?>index.php?page=search" class="btn btn-outline-warning btn-sm px-4">
+        Browse All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-5">
+      <?php foreach ($categories as $i => $cat): ?>
+        <?php 
+          $catName = strtolower(trim($cat['name']));
+          $catHref = ($catName === 'events') 
+                     ? APP_URL . 'index.php?page=events' 
+                     : APP_URL . 'index.php?page=search&cat=' . (int)$cat['category_id'];
+        ?>
+        <div class="col">
+          <a href="<?= $catHref ?>"
+             class="bi-cat-card text-decoration-none">
+            <div class="bi-cat-card-inner text-center" style="--cat-color:<?= $catColors[$i % count($catColors)] ?>">
+              <div class="bi-cat-icon">
+                <i class="<?= h($cat['icon']) ?>"></i>
+              </div>
+              <h6 class="bi-cat-name text-center text-dark"><?= h($cat['name']) ?></h6>
+              <?php if ($cat['description']): ?>
+                <p class="bi-cat-desc small text-center"><?= h($cat['description']) ?></p>
+              <?php endif; ?>
+            </div>
+          </a>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FEATURED LISTINGS ═════════════════════════════════════ -->
+<?php if (!empty($featured)): ?>
+<section class="bi-section bi-featured-section py-5">
+  <div class="container-xl">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <h2 class="bi-section-title mb-0">
+        <span class="bi-featured-label"><i class="bi bi-star-fill me-1"></i>Featured</span>Listings
+      </h2>
+      <a href="<?= APP_URL ?>index.php?page=search&featured=1" class="btn btn-outline-warning btn-sm px-4">
+        View All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <!-- Infinite Marquee Carousel -->
+    <div class="bi-marquee-outer" id="featuredMarqueeOuter">
+      <div class="bi-marquee-track" id="featuredMarqueeTrack">
+
+        <?php
+        // Need at least enough cards to fill viewport × 2 for seamless loop.
+        // We render 3 sets: original + 2 clones. JS reads totalWidth of 1 set
+        // and resets scroll when it hits the end of the first set.
+        $sets = 3;
+        for ($s = 0; $s < $sets; $s++):
+          foreach ($featured as $listing):
+        ?>
+          <div class="bi-marquee-item" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
+            <?php include BASE_PATH . 'views/partials/listing_card.php'; ?>
+          </div>
+        <?php
+          endforeach;
+        endfor;
+        ?>
+
+      </div><!-- /track -->
+    </div><!-- /outer -->
+
+  </div>
+</section>
+<?php endif; ?>
+
+
+<!-- ═══ WHY LIST SECTION ═══════════════════════════════════════ -->
+<section class="bi-section py-5 bg-light">
+  <div class="container-xl">
+    <div class="row align-items-center">
+      <div class="col-lg-6 mb-4 mb-lg-0">
+        <h2 class="fw-800 mb-3" style="color:var(--bi-primary)">Why List Your Business On Our Beauty Portal?</h2>
+        <p class="text-muted mb-4">Join hundreds of successful beauty professionals and grow your business today.</p>
+        <ul class="list-unstyled mb-4">
+          <li class="mb-3 d-flex align-items-start">
+            <i class="bi bi-check-circle-fill text-success fs-5 me-3 mt-1"></i>
+            <span class="fw-600 text-dark">Reach thousands of local customers searching for beauty services.</span>
+          </li>
+          <li class="mb-3 d-flex align-items-start">
+            <i class="bi bi-check-circle-fill text-success fs-5 me-3 mt-1"></i>
+            <span class="fw-600 text-dark">Increase bookings and salon walk-ins directly from your profile.</span>
+          </li>
+          <li class="mb-3 d-flex align-items-start">
+            <i class="bi bi-check-circle-fill text-success fs-5 me-3 mt-1"></i>
+            <span class="fw-600 text-dark">Showcase services, photos, and offers with a dedicated page.</span>
+          </li>
+          <li class="mb-3 d-flex align-items-start">
+            <i class="bi bi-check-circle-fill text-success fs-5 me-3 mt-1"></i>
+            <span class="fw-600 text-dark">Improve online visibility and search engine rankings.</span>
+          </li>
+          <li class="mb-3 d-flex align-items-start">
+            <i class="bi bi-check-circle-fill text-success fs-5 me-3 mt-1"></i>
+            <span class="fw-600 text-dark">Build trust with verified listings and customer reviews.</span>
+          </li>
+        </ul>
+        <div class="alert alert-info border-info bg-white shadow-sm border-start border-4" style="border-left-color:var(--bi-sunglo) !important;">
+          <i class="bi bi-info-circle-fill me-2" style="color:var(--bi-sunglo)"></i>
+          Listing is valid for <strong><?= (int)$priceData['duration_days'] ?> days</strong> and requires renewal after expiry.
+        </div>
+      </div>
+      <div class="col-lg-5 offset-lg-1">
+        <div class="text-center mb-4">
+          <img src="<?= APP_URL ?>assets/images/bluepemallp-Hori.jpg" alt="Blue Pema LLP Logo" width="280" loading="lazy" style="max-width: 280px; height: auto;" class="img-fluid mb-2">
+        </div>
+        <div class="accordion shadow-sm" id="accordionBluePema" style="border-radius: var(--bi-r-lg); overflow: hidden; --bs-accordion-active-bg: #f8f9fa; --bs-accordion-active-color: var(--bi-sunglo); --bs-accordion-btn-focus-box-shadow: none;">
+          <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="headingAbout">
+              <button class="accordion-button fw-700 bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAbout" aria-expanded="true" aria-controls="collapseAbout">
+                About Blue Pema LLP
+              </button>
+            </h2>
+            <div id="collapseAbout" class="accordion-collapse collapse show" aria-labelledby="headingAbout" data-bs-parent="#accordionBluePema">
+              <div class="accordion-body text-muted bg-white pb-3 pt-2" style="font-size: 0.95rem; line-height: 1.6;">
+                Blue Pema LLP is a forward-thinking enterprise dedicated to elevating the beauty and wellness sector. As the proud parent company of Beautician Index, we build smart, reliable digital platforms that bridge the gap between exceptional artistry and the modern consumer. Our goal is to provide the digital infrastructure that helps beauty businesses grow and clients find exactly what they are looking for.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="headingVision">
+              <button class="accordion-button collapsed fw-700 bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapseVision" aria-expanded="false" aria-controls="collapseVision">
+                Our Vision
+              </button>
+            </h2>
+            <div id="collapseVision" class="accordion-collapse collapse" aria-labelledby="headingVision" data-bs-parent="#accordionBluePema">
+              <div class="accordion-body text-muted bg-white pb-3 pt-2" style="font-size: 0.95rem; line-height: 1.6;">
+                To be the ultimate digital foundation for the beauty industry, creating a connected world where discovering and booking premium beauty professionals is seamless, trusted, and accessible.
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item border-0">
+            <h2 class="accordion-header" id="headingMission">
+              <button class="accordion-button collapsed fw-700 bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMission" aria-expanded="false" aria-controls="collapseMission">
+                Our Mission
+              </button>
+            </h2>
+            <div id="collapseMission" class="accordion-collapse collapse" aria-labelledby="headingMission" data-bs-parent="#accordionBluePema">
+              <div class="accordion-body text-muted bg-white pb-3 pt-2" style="font-size: 0.95rem; line-height: 1.6;">
+                <div class="mb-2"><strong class="text-dark">Elevate Professionals:</strong> Empower beauticians, stylists, and wellness experts with a dedicated platform to showcase their talent and expand their reach.</div>
+                <div class="mb-2"><strong class="text-dark">Simplify Discovery:</strong> Provide clients with an accurate, easy-to-navigate directory to confidently find top-tier salon and beauty services.</div>
+                <div><strong class="text-dark">Drive Excellence:</strong> Foster a professional community built on authenticity, high-quality service, and innovation within the beauty space.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA BANNER ═══════════════════════════════════════════ -->
+<section class="bi-cta-section py-5">
+  <div class="container-xl">
+    <div class="bi-cta-card">
+      <div class="row align-items-center">
+        <div class="col-md-7">
+          <h3 class="fw-800 text-white mb-2">List Your Beauty Business Today</h3>
+          <?php if ($hasPromo): ?>
+             <p class="text-white-75 mb-0 fs-5">
+               <span class="text-decoration-line-through me-2 opacity-75">Original Price: ₹<?= number_format($origPrice) ?></span>
+               <strong class="text-warning">Current Offer: ₹<?= number_format($finalPrice) ?></strong>
+               <span class="badge bg-danger ms-2" style="vertical-align: middle;">Offer Active</span>
+             </p>
+          <?php else: ?>
+             <p class="text-white-75 mb-0 fs-5">Original Price: ₹<?= number_format($origPrice) ?></p>
+          <?php endif; ?>
+        </div>
+        <div class="col-md-5 text-md-end mt-3 mt-md-0">
+          <a href="<?= APP_URL ?>index.php?page=add_listing"
+             class="btn btn-warning btn-lg px-5 fw-700 shadow" style="border-radius: 50px;">
+            <i class="bi bi-rocket-takeoff me-2"></i>List Your Business Now
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ EVENTS CAROUSEL (UPCOMING EVENTS) ═════════════════ -->
+<?php 
+$homeEventsEnabled = (int)(new SettingsModel())->get('home_events_enabled', '1');
+if ($homeEventsEnabled && !empty($events)): 
+?>
+<section class="bi-section py-5" style="background:var(--bi-bg)">
+  <div class="container-xl">
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
+      <h2 class="bi-section-title mb-3 mb-md-0">Upcoming Events</h2>
+      <a href="<?= APP_URL ?>index.php?page=events" class="btn btn-outline-warning btn-sm px-4">
+        View All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="bi-adv-carousel-container position-relative">
+      <div class="bi-adv-carousel dynamic-carousel" id="eventCarousel">
+        <div class="bi-adv-track">
+          <?php
+          $evSets = 3;
+          for ($s = 0; $s < $evSets; $s++):
+            foreach ($events as $index => $ev):
+              $isCenter = ($s === 1 && $index === 0) ? 'bi-adv-center' : '';
+          ?>
+            <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
+              <div class="bi-event-card h-100">
+                <?php if ($ev['image']): ?>
+                  <div class="bi-event-img-wrap">
+                    <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy">
+                  </div>
+                <?php else: ?>
+                  <div class="bi-event-img-placeholder">
+                    <i class="bi bi-calendar-heart"></i>
+                  </div>
+                <?php endif; ?>
+
+                <div class="bi-event-body">
+                  <div class="bi-event-meta">
+                    <?php if ($ev['event_date']): ?>
+                      <span class="bi-event-meta-item">
+                        <i class="bi bi-calendar3"></i> <?= h($ev['event_date']) ?>
+                      </span>
+                    <?php endif; ?>
+                    <?php if ($ev['venue']): ?>
+                      <span class="bi-event-meta-item">
+                        <i class="bi bi-geo-alt"></i> <?= h($ev['venue']) ?>
+                      </span>
+                    <?php endif; ?>
+                  </div>
+
+                  <h5 class="bi-event-title"><?= h($ev['name']) ?></h5>
+
+                  <?php if ($ev['description']): ?>
+                    <p class="bi-event-desc"><?= nl2br(h($ev['description'])) ?></p>
+                  <?php endif; ?>
+
+                  <div class="bi-event-footer">
+                    <div class="bi-event-price">
+                      <span class="bi-event-price-label">Entry</span>
+                      <?php
+                        $rawPrice = trim((string)($ev['price'] ?? ''));
+                        $evPriceDisplay = is_numeric($rawPrice) ? '₹' . $rawPrice : $rawPrice;
+                      ?>
+                      <span class="bi-event-price-value"><?= h($evPriceDisplay) ?></span>
+                    </div>
+
+                    <?php if ($ev['event_link']): ?>
+                      <a href="<?= safeUrl($ev['event_link']) ?>" target="_blank" rel="noopener noreferrer"
+                         class="btn btn-warning fw-700 bi-event-btn">
+                        Register / Learn More
+                        <i class="bi bi-arrow-right ms-1"></i>
+                      </a>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <?php 
+            endforeach;
+          endfor; 
+          ?>
+        </div>
+      </div>
+      <button class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous" onclick="navigateCarousel('eventCarousel', -1)"><i class="bi bi-chevron-left"></i></button>
+      <button class="bi-adv-nav bi-adv-next shadow" aria-label="Next" onclick="navigateCarousel('eventCarousel', 1)"><i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<!-- ═══ SHOP CAROUSEL (BEAUTY SHOP) ═════════════════ -->
+<?php if (!empty($products)): ?>
+<section class="bi-section py-5 bg-light">
+  <div class="container-xl">
+    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
+      <h2 class="bi-section-title mb-3 mb-md-0">Beauty Shop</h2>
+      <a href="<?= APP_URL ?>index.php?page=shop" class="btn btn-outline-warning btn-sm px-4">
+        Shop All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="bi-adv-carousel-container position-relative">
+      <div class="bi-adv-carousel dynamic-carousel" id="shopCarousel">
+        <div class="bi-adv-track">
+          <?php
+          $shSets = 3;
+          for ($s = 0; $s < $shSets; $s++):
+            foreach ($products as $index => $p):
+              $isCenter = ($s === 1 && $index === 0) ? 'bi-adv-center' : '';
+          ?>
+            <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
+              <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white">
+                <div class="ratio ratio-1x1 bg-white">
+                  <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy">
+                </div>
+                <div class="card-body d-flex flex-column text-center pt-2">
+                  <h5 class="card-title fw-700 fs-6 text-dark mb-1 lh-sm" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"><?= h($p['name']) ?></h5>
+                  <h6 class="fw-800 fs-5 mt-auto mb-3" style="color: var(--bi-sunglo);">₹<?= number_format($p['price'], 2) ?></h6>
+                  <div class="d-grid gap-2 mt-auto">
+                    <a href="<?= safeUrl($p['buy_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-700"><i class="bi bi-bag-check me-1"></i> Buy Now</a>
+                    
+                    <div class="d-flex gap-2">
+                      <?php if (!empty($p['whatsapp'])): ?>
+                        <a href="<?= formatWhatsAppUrl($p['whatsapp']) ?>" 
+                           target="_blank" rel="noopener noreferrer" class="btn btn-sm w-50" style="background:#25D366;color:#fff;font-weight:600">
+                          <i class="bi bi-whatsapp"></i> Chat
+                        </a>
+                      <?php endif; ?>
+                      
+                      <?php if (!empty($p['phone'])): ?>
+                        <a href="tel:<?= preg_replace('/[^0-9+]/', '', $p['phone']) ?>" 
+                           class="btn btn-sm w-50 btn-outline-dark fw-600">
+                          <i class="bi bi-telephone"></i> Call
+                        </a>
+                      <?php endif; ?>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <?php 
+            endforeach;
+          endfor; 
+          ?>
+        </div>
+      </div>
+      <button class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous" onclick="navigateCarousel('shopCarousel', -1)"><i class="bi bi-chevron-left"></i></button>
+      <button class="bi-adv-nav bi-adv-next shadow" aria-label="Next" onclick="navigateCarousel('shopCarousel', 1)"><i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+</section>
+<?php endif; ?>
+
+<?php
+$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js"></script>' . "\n" .
+               '<script src="' . APP_URL . 'assets/js/carousels.js?v=' . filemtime(BASE_PATH . 'assets/js/carousels.js') . '"></script>';
+include BASE_PATH . 'views/partials/footer.php';
+?>

@@ -1,0 +1,453 @@
+<?php
+// views/listing_detail.php
+$pageTitle = $listing['name'];
+$pageDesc  = !empty($listing['description'])
+    ? substr(strip_tags($listing['description']), 0, 160)
+    : ($listing['name'] . ' – professional beauty services in ' . ($listing['city'] ?? 'Kerala') . '. Contact details, reviews, and address on ' . APP_NAME);
+
+$imgSrc = !empty($listing['image'])
+    ? UPLOAD_URL . h($listing['image'])
+    : APP_URL . 'assets/images/placeholder.jpg';
+
+$logoSrc = !empty($listing['logo'])
+    ? UPLOAD_URL . h($listing['logo'])
+    : null;
+
+$gallery  = !empty($listing['gallery']) ? json_decode($listing['gallery'], true) : [];
+$gallery  = is_array($gallery) ? $gallery : [];
+
+$stars = '';
+for ($i = 1; $i <= 5; $i++) {
+    $stars .= '<i class="bi bi-star' . ($i <= round($avgRating) ? '-fill text-warning' : ' text-muted') . ' fs-5"></i>';
+}
+
+$addr = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? ''));
+
+// SEO, Canonical & Social Sharing (S1, S2, S3)
+$canonicalUrl = APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug']);
+$ogTitle      = $listing['name'] . ' – ' . ($listing['category_name'] ?? 'Beauty Professional');
+$ogDesc       = $pageDesc;
+$ogImage      = $imgSrc;
+$ogType       = 'business.business';
+
+// Schema.org LocalBusiness / BeautySalon JSON-LD Structured Data
+$schemaType = 'BeautySalon';
+if (isset($listing['category_name']) && stripos($listing['category_name'], 'Academy') !== false) {
+    $schemaType = ['EducationalOrganization', 'LocalBusiness'];
+}
+
+$schemaImages = [$imgSrc];
+if (!empty($gallery)) {
+    foreach (array_slice($gallery, 0, 4) as $g) {
+        $schemaImages[] = UPLOAD_URL . $g;
+    }
+}
+
+$jsonLd = [
+    '@context'    => 'https://schema.org',
+    '@type'       => $schemaType,
+    'name'        => $listing['name'],
+    'image'       => $schemaImages,
+    'url'         => $canonicalUrl,
+    'telephone'   => $listing['phone'] ?? '',
+    'priceRange'  => '₹₹',
+    'address'     => [
+        '@type'           => 'PostalAddress',
+        'streetAddress'   => $listing['address'] ?? '',
+        'addressLocality'  => $listing['city'] ?? '',
+        'addressRegion'    => $listing['state'] ?? '',
+        'addressCountry'  => 'IN',
+    ],
+];
+
+if (!empty($listing['description'])) {
+    $jsonLd['description'] = substr(strip_tags($listing['description']), 0, 250);
+}
+
+if (!empty($listing['lat']) && !empty($listing['lng'])) {
+    $jsonLd['geo'] = [
+        '@type'     => 'GeoCoordinates',
+        'latitude'  => (float)$listing['lat'],
+        'longitude' => (float)$listing['lng'],
+    ];
+}
+
+if ($revCount > 0 && $avgRating > 0) {
+    $jsonLd['aggregateRating'] = [
+        '@type'       => 'AggregateRating',
+        'ratingValue' => number_format((float)$avgRating, 1),
+        'reviewCount' => (int)$revCount,
+        'bestRating'  => '5',
+        'worstRating' => '1',
+    ];
+}
+
+if (!empty($listing['working_hours'])) {
+    $jsonLd['openingHours'] = $listing['working_hours'];
+}
+
+$extraHead = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/css/glightbox.min.css">' . "\n" .
+             '  <script type="application/ld+json">' . json_encode($jsonLd, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . '</script>';
+
+include BASE_PATH . 'views/partials/header.php';
+?>
+
+<!-- Breadcrumb -->
+<div class="container-xl mt-3">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="<?= APP_URL ?>">Home</a></li>
+      <li class="breadcrumb-item">
+        <a href="<?= APP_URL ?>index.php?page=search&cat=<?= (int)$listing['category_id'] ?>">
+          <?= h($listing['category_name']) ?>
+        </a>
+      </li>
+      <li class="breadcrumb-item active"><?= h($listing['name']) ?></li>
+    </ol>
+  </nav>
+</div>
+
+<section class="bi-section pb-5">
+  <div class="container-xl">
+
+    <?php if (($listing['status'] ?? '') !== STATUS_ACTIVE): ?>
+      <div class="alert alert-warning d-flex align-items-center mb-4 shadow-sm" role="alert" style="border-radius:10px;">
+        <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-warning"></i>
+        <div>
+          <strong>Listing Preview Mode:</strong> This listing is currently <strong><?= h(strtoupper($listing['status'])) ?></strong> and is not visible to the public. Visible only to authorized administrators and the listing owner.
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <!-- Header Image -->
+    <div class="bi-detail-hero mb-4" style="background-image:url('<?= $imgSrc ?>')">
+      <div class="bi-detail-hero-overlay">
+        <span class="bi-cat-badge fs-6">
+          <i class="<?= h($listing['category_icon'] ?? 'bi-stars') ?> me-1"></i>
+          <?= h($listing['category_name']) ?>
+        </span>
+        <?php if ($listing['is_featured']): ?>
+          <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Main content -->
+      <div class="col-lg-8">
+        <h1 class="fw-800 mb-2"><?= h($listing['name']) ?></h1>
+
+        <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+          <div class="d-flex align-items-center gap-1">
+            <?= $stars ?>
+            <span class="fw-700 ms-1"><?= number_format($avgRating, 1) ?></span>
+            <span class="text-muted small">(<?= $revCount ?> reviews)</span>
+          </div>
+          <?php if ($listing['city']): ?>
+            <span class="text-muted small">
+              <i class="bi bi-geo-alt text-danger me-1"></i><?= h($listing['city']) ?>
+              <?= !empty($listing['state']) ? ', ' . h($listing['state']) : '' ?>
+            </span>
+          <?php endif; ?>
+          <?php if (!empty($listing['specialization'])): ?>
+            <span class="badge bg-light text-dark border"><?= h($listing['specialization']) ?></span>
+          <?php endif; ?>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="d-flex gap-2 flex-wrap mb-4">
+          <?php if ($listing['phone']): ?>
+            <a href="tel:<?= h($listing['phone']) ?>" class="btn btn-danger fw-700 px-4">
+              <i class="bi bi-telephone-fill me-2"></i>Call Now
+            </a>
+          <?php endif; ?>
+          <?php if ($listing['whatsapp']): ?>
+            <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>"
+               target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700 px-4">
+              <i class="bi bi-whatsapp me-2"></i>WhatsApp
+            </a>
+          <?php endif; ?>
+          <a href="<?= MAPS_BASE . $addr ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
+            <i class="bi bi-map me-2"></i>Get Directions
+          </a>
+          <?php if ($listing['website']): ?>
+            <a href="<?= safeUrl($listing['website']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary fw-600 px-4">
+              <i class="bi bi-globe me-2"></i>Website
+            </a>
+          <?php endif; ?>
+        </div>
+
+        <!-- Social Links -->
+        <?php if (!empty($listing['instagram']) || !empty($listing['facebook']) || !empty($listing['telegram']) || !empty($listing['youtube'])): ?>
+        <div class="d-flex gap-2 flex-wrap mb-4">
+          <?php if (!empty($listing['instagram'])): ?>
+            <a href="https://instagram.com/<?= rawurlencode(ltrim($listing['instagram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-secondary btn-sm fw-600">
+              <i class="bi bi-instagram me-1" style="color:#E1306C"></i>@<?= h($listing['instagram']) ?>
+            </a>
+          <?php endif; ?>
+          <?php if (!empty($listing['facebook'])): ?>
+            <a href="https://facebook.com/<?= rawurlencode(ltrim($listing['facebook'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-secondary btn-sm fw-600">
+              <i class="bi bi-facebook me-1" style="color:#1877F2"></i>@<?= h($listing['facebook']) ?>
+            </a>
+          <?php endif; ?>
+          <?php if (!empty($listing['telegram'])): ?>
+            <a href="https://t.me/<?= rawurlencode(ltrim($listing['telegram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-secondary btn-sm fw-600">
+              <i class="bi bi-telegram me-1" style="color:#229ED9"></i>@<?= h($listing['telegram']) ?>
+            </a>
+          <?php endif; ?>
+          <?php if (!empty($listing['youtube'])): ?>
+            <a href="<?= safeUrl($listing['youtube']) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-secondary btn-sm fw-600">
+              <i class="bi bi-youtube me-1" style="color:#FF0000"></i>YouTube
+            </a>
+          <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <!-- Description -->
+        <?php if (!empty($listing['description'])): ?>
+        <div class="bi-detail-section mb-4">
+          <h4 class="fw-700 mb-3"><i class="bi bi-journal-text me-2 text-warning"></i>About</h4>
+          <p class="text-muted"><?= nl2br(h($listing['description'])) ?></p>
+        </div>
+        <?php endif; ?>
+
+        <!-- Services -->
+        <?php if (!empty($services)): ?>
+        <div class="bi-detail-section mb-4">
+          <h4 class="fw-700 mb-3"><i class="bi bi-list-check me-2 text-warning"></i>Services Offered</h4>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr><th>Service</th><th class="text-end">Price</th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($services as $svc): ?>
+                  <tr>
+                    <td class="fw-500"><?= h($svc['service_name']) ?></td>
+                    <td class="text-end fw-600 text-success">
+                      <?= $svc['price'] ? '₹' . number_format((float)$svc['price'], 0) : '—' ?>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- Work Gallery -->
+        <?php if (!empty($gallery)): ?>
+        <div class="bi-detail-section mb-4">
+          <h4 class="fw-700 mb-3"><i class="bi bi-images me-2 text-warning"></i>Work Gallery</h4>
+          <div class="row g-2">
+            <?php foreach ($gallery as $gIdx => $gImg): ?>
+              <div class="col-6 col-sm-4 col-md-3">
+                <a href="<?= UPLOAD_URL . h($gImg) ?>" class="glightbox" data-gallery="work-gallery" data-title="Work by <?= h($listing['name']) ?> – Photo <?= $gIdx + 1 ?>">
+                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" loading="lazy"
+                       class="img-fluid rounded border" style="aspect-ratio:4/3;width:100%;object-fit:cover;cursor:zoom-in;">
+                </a>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- Work Video -->
+        <?php if (!empty($listing['video_path'])): ?>
+        <div class="bi-detail-section mb-4">
+          <h4 class="fw-700 mb-3"><i class="bi bi-camera-video me-2 text-warning"></i>Work Video</h4>
+          <div class="bi-video-wrap" id="videoWrap">
+            <video controls class="bi-video-player rounded" id="workVideo">
+              <source src="<?= UPLOAD_URL . h($listing['video_path']) ?>">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        </div>
+
+        <?php endif; ?>
+
+        <!-- Reviews -->
+        <div class="bi-detail-section mb-4">
+          <h4 class="fw-700 mb-3">
+            <i class="bi bi-chat-square-quote me-2 text-warning"></i>Reviews
+            <span class="badge bg-warning text-dark ms-2"><?= $revCount ?></span>
+          </h4>
+
+          <?php if (empty($reviews)): ?>
+            <p class="text-muted">No reviews yet. Be the first!</p>
+          <?php else: ?>
+            <?php foreach ($reviews as $rev): ?>
+              <div class="bi-review-card mb-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="fw-700"><?= h($rev['user_name']) ?></span>
+                    <div class="d-flex gap-1 mt-1">
+                      <?php for ($i=1;$i<=5;$i++): ?>
+                        <i class="bi bi-star<?= $i<=(int)$rev['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
+                      <?php endfor; ?>
+                    </div>
+                  </div>
+                  <span class="text-muted small"><?= date('d M Y', strtotime($rev['created_at'])) ?></span>
+                </div>
+                <p class="mb-0 text-muted"><?= h($rev['comment'] ?? '') ?></p>
+              </div>
+            <?php endforeach; ?>
+          <?php endif; ?>
+
+          <!-- Write a review form -->
+          <div class="bi-write-review mt-4">
+            <h5 class="fw-700 mb-3">Write a Review</h5>
+            <form action="<?= APP_URL ?>index.php?page=submit_review" method="POST">
+              <?= csrfField() ?>
+              <input type="hidden" name="listing_id" value="<?= (int)$listing['listing_id'] ?>">
+              <div class="mb-3">
+                <label class="form-label fw-600 d-block mb-1">Your Rating <span class="text-danger">*</span></label>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="bi-star-rating" id="starRating" role="radiogroup" aria-label="Rating from 1 to 5 stars">
+                    <?php for ($i=5;$i>=1;$i--): ?>
+                      <input type="radio" id="star<?=$i?>" name="rating" value="<?=$i?>" class="bi-star-input" required>
+                      <label for="star<?=$i?>" class="bi-star-label" title="<?=$i?> star<?= $i > 1 ? 's' : '' ?>">
+                        <i class="bi bi-star-fill"></i>
+                      </label>
+                    <?php endfor; ?>
+                  </div>
+                  <span id="starRatingText" class="small fw-600 text-muted">Tap a star to rate</span>
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <input type="text" name="reviewer_name" class="form-control bi-form-input"
+                         placeholder="Your Name" required>
+                </div>
+                <div class="col-md-6">
+                  <input type="email" name="reviewer_email" class="form-control bi-form-input"
+                         placeholder="Email (optional)">
+                </div>
+                <div class="col-12">
+                  <textarea name="comment" class="form-control bi-form-input" rows="3"
+                            placeholder="Share your experience…" required></textarea>
+                </div>
+              </div>
+              <button class="btn btn-warning fw-700 mt-3 px-4" type="submit">
+                <span class="btn-text-content"><i class="bi bi-send me-2"></i>Submit Review</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div><!-- /col -->
+
+      <!-- Sidebar -->
+      <div class="col-lg-4">
+        <div class="bi-sidebar-card card border-0 shadow-sm position-sticky" style="top:90px">
+          <div class="card-body p-4">
+
+            <!-- Logo -->
+            <?php if ($logoSrc): ?>
+            <div class="text-center mb-3">
+              <img src="<?= $logoSrc ?>" alt="<?= h($listing['name']) ?> logo" loading="lazy"
+                   class="rounded-circle border shadow-sm" style="width:90px;height:90px;object-fit:cover">
+            </div>
+            <?php endif; ?>
+
+            <h5 class="fw-700 mb-3"><i class="bi bi-info-circle me-2 text-warning"></i>Business Info</h5>
+
+            <?php if ($listing['display_name'] && $listing['display_name'] !== $listing['name']): ?>
+            <div class="d-flex gap-2 mb-3">
+              <i class="bi bi-person-badge text-info mt-1"></i>
+              <div>
+                <small class="text-muted d-block fw-600">Display Name</small>
+                <?= h($listing['display_name']) ?>
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($listing['address']): ?>
+            <div class="d-flex gap-2 mb-3">
+              <i class="bi bi-geo-alt text-danger mt-1"></i>
+              <div>
+                <small class="text-muted d-block fw-600">Address</small>
+                <?= h($listing['address']) ?><?= $listing['city'] ? ', ' . h($listing['city']) : '' ?>
+                <?= !empty($listing['state']) ? ', ' . h($listing['state']) : '' ?>
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($listing['phone']): ?>
+            <div class="d-flex gap-2 mb-3">
+              <i class="bi bi-telephone text-success mt-1"></i>
+              <div>
+                <small class="text-muted d-block fw-600">Phone</small>
+                <a href="tel:<?= h($listing['phone']) ?>" class="fw-600 text-decoration-none">
+                  <?= h($listing['phone']) ?>
+                </a>
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($listing['email']): ?>
+            <div class="d-flex gap-2 mb-3">
+              <i class="bi bi-envelope text-primary mt-1"></i>
+              <div>
+                <small class="text-muted d-block fw-600">Email</small>
+                <a href="mailto:<?= h($listing['email']) ?>" class="fw-600 text-decoration-none text-break">
+                  <?= h($listing['email']) ?>
+                </a>
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($listing['working_hours']): ?>
+            <div class="d-flex gap-2 mb-3">
+              <i class="bi bi-clock text-warning mt-1"></i>
+              <div>
+                <small class="text-muted d-block fw-600">Working Hours</small>
+                <span class="fw-600"><?= h($listing['working_hours']) ?></span>
+              </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($listing['lat'] && $listing['lng']): ?>
+            <a href="https://www.google.com/maps?q=<?= h($listing['lat']) ?>,<?= h($listing['lng']) ?>"
+               target="_blank" class="btn btn-outline-primary w-100 mt-2">
+              <i class="bi bi-map me-2"></i>Open in Google Maps
+            </a>
+            <?php elseif (!empty($listing['map_url'])): ?>
+            <a href="<?= safeUrl($listing['map_url']) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-primary w-100 mt-2">
+              <i class="bi bi-map me-2"></i>View on Maps
+            </a>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<?php
+$extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' . "\n" .
+               '<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>' . "\n" .
+               '<script>document.addEventListener("DOMContentLoaded", function() {
+                  if (typeof GLightbox !== "undefined") { GLightbox({ selector: ".glightbox", touchNavigation: true, loop: true, zoomable: true }); }
+                  var starRating = document.getElementById("starRating");
+                  var ratingText = document.getElementById("starRatingText");
+                  if (starRating && ratingText) {
+                    var labels = { "5": "⭐⭐⭐⭐⭐ 5/5 — Excellent", "4": "⭐⭐⭐⭐ 4/5 — Very Good", "3": "⭐⭐⭐ 3/5 — Good", "2": "⭐⭐ 2/5 — Below Average", "1": "⭐ 1/5 — Poor" };
+                    starRating.querySelectorAll(".bi-star-input").forEach(function(r) {
+                      r.addEventListener("change", function() {
+                        ratingText.textContent = labels[this.value] || (this.value + " stars");
+                        ratingText.classList.remove("text-muted");
+                        ratingText.classList.add("text-warning", "fw-700");
+                      });
+                    });
+                  }
+                });</script>';
+include BASE_PATH . 'views/partials/footer.php';
+?>

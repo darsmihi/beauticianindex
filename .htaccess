@@ -1,0 +1,87 @@
+# ============================================================
+# Beautician Index – .htaccess
+# Works on: localhost WAMP (/beautician_index/ subfolder)
+#            and beauticianindex.com (domain root)
+# ============================================================
+
+Options -Indexes
+Options +FollowSymLinks
+
+# ── Hide Server Signature ──────────────────────────────────────
+ServerSignature Off
+
+
+# ── Rewrite engine ───────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ── Force HTTPS on production (skip on localhost) ──────────
+    RewriteCond %{HTTP_HOST}   !^localhost$   [NC]
+    RewriteCond %{HTTP_HOST}   !^127\.0\.0\.1 [NC]
+    RewriteCond %{HTTPS}       off
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # ── Remove www (redirect www → non-www) ───────────────────
+    RewriteCond %{HTTP_HOST} ^www\.beauticianindex\.com$ [NC]
+    RewriteRule ^ https://beauticianindex.com%{REQUEST_URI} [L,R=301]
+
+    # ── Block access to backup / internal directories ─────────
+    RewriteRule ^sam(/.*)?$ - [F,L,NC]
+    RewriteRule ^database(/.*)?$ - [F,L,NC]
+    RewriteRule ^storage(/.*)?$ - [F,L,NC]
+    RewriteRule ^tests(/.*)?$ - [F,L,NC]
+    RewriteRule ^config(/.*)?$ - [F,L,NC]
+    RewriteRule ^controllers(/.*)?$ - [F,L,NC]
+    RewriteRule ^models(/.*)?$ - [F,L,NC]
+    RewriteRule ^helpers(/.*)?$ - [F,L,NC]
+    RewriteRule ^views(/.*)?$ - [F,L,NC]
+    RewriteRule ^cache(/.*)?$ - [F,L,NC]
+
+    # ── Force geocode.php through index.php front controller ──
+    RewriteRule ^geocode\.php$ index.php?page=geocode [L,QSA,NC]
+
+    # ── Skip real files and directories ───────────────────────
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # ── Route all other requests to index.php ─────────────────
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# ── Security headers ─────────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options  "nosniff"
+    Header always set X-XSS-Protection        "1; mode=block"
+    Header always set Referrer-Policy         "strict-origin-when-cross-origin"
+    # X-Frame-Options removed — Razorpay checkout opens in an iframe;
+    # SAMEORIGIN was blocking it and causing "This content is blocked".
+    # Frame security is handled via the frame-ancestors CSP directive below.
+    # nominatim.openstreetmap.org added to connect-src for geolocation reverse-geocoding
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://accounts.google.com https://cdn.jsdelivr.net https://code.jquery.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com https://www.google.com; connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://nominatim.openstreetmap.org; img-src 'self' data: blob: https://*.googleusercontent.com https://*.razorpay.com https://cdn.razorpay.com; frame-ancestors 'self';"
+    # HSTS – only sent over HTTPS on production
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+</IfModule>
+
+# ── Browser caching for static assets ────────────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css               "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/jpeg             "access plus 6 months"
+    ExpiresByType image/png              "access plus 6 months"
+    ExpiresByType image/webp             "access plus 6 months"
+    ExpiresByType image/svg+xml         "access plus 1 month"
+    ExpiresByType font/woff2             "access plus 1 year"
+</IfModule>
+
+# ── Protect sensitive files ───────────────────────────────────
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(setup_ads|update_nav)\.php$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|sqlite|sqlite3|db|zip|tar|gz|7z|rar|log|env|htpasswd|ini|bak|sh|json|lock|phar|inc)$">
+    Require all denied
+</FilesMatch>

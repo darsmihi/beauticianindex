@@ -1,0 +1,33 @@
+# Disable directory listing
+Options -Indexes
+
+# Disable PHP and CGI execution (Apache mod_php + CGI)
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+Options -ExecCGI
+
+# Prevent direct access to executable / config files (Apache 2.4 + LiteSpeed safe)
+<FilesMatch "\.(?i:php[0-9]?|phtml|phar|pl|py|jsp|asp|aspx|sh|cgi|exe|bat|cmd|htaccess|htpasswd|ini|log|sql)$">
+    Require all denied
+</FilesMatch>
+
+# Serve SVG files with strict sandbox CSP so embedded scripts cannot execute on origin
+# (Preserves existing SVG banner images rendered via <img>/<picture> without modifying files)
+<FilesMatch "\.(?i:svgz?)$">
+    <IfModule mod_headers.c>
+        Header set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+        Header set X-Content-Type-Options "nosniff"
+    </IfModule>
+</FilesMatch>
+
+# Allow safe static media types only
+<FilesMatch "\.(?i:jpe?g|png|gif|webp|svg|mp4|mov|webm|avi|mpeg|pdf)$">
+    Require all granted
+</FilesMatch>

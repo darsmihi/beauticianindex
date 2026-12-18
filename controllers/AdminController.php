@@ -1,0 +1,1518 @@
+<?php
+// ============================================================
+// controllers/AdminController.php
+// ============================================================
+
+require_once BASE_PATH . 'models/ListingModel.php';
+require_once BASE_PATH . 'models/CategoryModel.php';
+require_once BASE_PATH . 'models/ReviewModel.php';
+require_once BASE_PATH . 'models/PaymentModel.php';
+require_once BASE_PATH . 'models/AdModel.php';
+require_once BASE_PATH . 'models/UserModel.php';
+require_once BASE_PATH . 'models/ServiceModel.php';
+require_once BASE_PATH . 'models/EventModel.php';
+require_once BASE_PATH . 'models/PopupModel.php';
+require_once BASE_PATH . 'helpers/UploadHelper.php';
+
+
+class AdminController {
+
+    // ── Dashboard overview ────────────────────────────────────
+    public function index(): void {
+        requireAdmin();
+        $lm   = new ListingModel();
+        $stats = [
+            'total_listings'   => $lm->totalCount(),
+            'active_listings'  => $lm->totalCount(STATUS_ACTIVE),
+            'pending_listings' => $lm->totalCount(STATUS_PENDING),
+            'total_users'      => count((new UserModel())->getAll()),
+            'total_popups'     => count((new PopupModel())->getAll()),
+        ];
+        include BASE_PATH . 'views/admin/index.php';
+    }
+
+    // ── Users Management ──────────────────────────────────────
+    public function users(): void {
+        requireAdmin();
+        $users = (new UserModel())->getAllWithStatus();
+        include BASE_PATH . 'views/admin/users.php';
+    }
+
+    // ── Listings management ───────────────────────────────────
+    public function listings(): void {
+        requireAdmin();
+        $page          = max(1, (int)($_GET['p'] ?? 1));
+        $allowedStatus = [STATUS_ACTIVE, STATUS_PENDING, STATUS_DISABLED];
+        $statusFilter  = in_array($_GET['status'] ?? '', $allowedStatus, true) ? (string)$_GET['status'] : '';
+        $filters       = $statusFilter !== '' ? ['status' => $statusFilter] : [];
+
+        $lm         = new ListingModel();
+        $listings   = $lm->getAll($filters, $page);
+        $total      = $lm->totalCount($statusFilter);
+        $totalPages = max(1, (int)ceil($total / PER_PAGE));
+        include BASE_PATH . 'views/admin/listings.php';
+    }
+
+    public function toggleFeatured(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new ListingModel())->toggleFeatured($id);
+        cacheInvalidateAll();
+        flash('Featured status updated.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_listings');
+    }
+
+    public function toggleStatus(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new ListingModel())->toggleStatus($id);
+        cacheInvalidateAll();
+        flash('Listing status updated.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_listings');
+    }
+
+    public function deleteListing(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        $lm = new ListingModel();
+        $listing = $lm->getById($id);
+        if ($listing && $lm->delete($id)) {
+            if (!empty($listing['image']))      deleteUploadFile($listing['image']);
+            if (!empty($listing['logo']))       deleteUploadFile($listing['logo']);
+            if (!empty($listing['video_path'])) deleteUploadFile($listing['video_path']);
+            $gal = json_decode($listing['gallery'] ?? '[]', true);
+            if (is_array($gal)) {
+                foreach ($gal as $gPath) {
+                    if (is_string($gPath) && $gPath !== '') deleteUploadFile($gPath);
+                }
+            }
+        }
+        cacheInvalidateAll();
+        flash('Listing deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_listings');
+    }
+
+    // ── Admin: Edit Listing ───────────────────────────────────
+    public function showEditListing(int $id): void {
+        requireAdmin();
+        $listing    = (new ListingModel())->getById($id);
+        if (!$listing) { flash('Listing not found.', FLASH_ERROR); redirect(APP_URL . 'index.php?page=admin_listings'); return; }
+        $categories = (new CategoryModel())->getAll();
+        $services   = (new ServiceModel())->getByListing($id);
+        $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
+        include BASE_PATH . 'views/admin/edit_listing.php';
+    }
+
+    public function updateListing(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+
+        $name    = trim($_POST['name']         ?? '');
+        $catId   = (int)($_POST['category_id'] ?? 0);
+        $email   = trim($_POST['email']        ?? '');
+        $phone   = trim($_POST['phone']        ?? '');
+        $website = trim($_POST['website']      ?? '');
+        $youtube = trim($_POST['youtube']      ?? '');
+        $mapUrl  = trim($_POST['map_url']      ?? '');
+        $errors  = [];
+        if (strlen($name) < 2) $errors[] = 'Name is required.';
+        if ($catId === 0)      $errors[] = 'Please select a category.';
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email address.';
+        if ($phone !== '' && !preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
+        if ($website !== '' && !preg_match('#^https?://#i', $website)) $errors[] = 'Website URL must start with http:// or https://.';
+        if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) $errors[] = 'YouTube URL must start with http:// or https://.';
+        if ($mapUrl !== '' && !preg_match('#^https?://#i', $mapUrl))   $errors[] = 'Map URL must start with http:// or https://.';
+
+        $existing = (new ListingModel())->getById($id);
+        if (!$existing) {
+            flash('Listing not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_listings');
+            return;
+        }
+
+        // ── Cover image ─────────────────────────────────────
+        $imagePath = $existing['image'] ?? null;
+        if (!empty($_FILES['listing_image']['name']) && $_FILES['listing_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['listing_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
+            if (!$r['ok']) { $errors[] = 'Cover image: ' . $r['error']; }
+            else { $imagePath = $r['path']; }
+        }
+
+        // ── Logo ────────────────────────────────────────────
+        $logoPath = $existing['logo'] ?? null;
+        if (!empty($_FILES['logo_image']['name']) && $_FILES['logo_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
+            if (!$r['ok']) { $errors[] = 'Logo: ' . $r['error']; }
+            else { $logoPath = $r['path']; }
+        }
+
+        // ── Video ───────────────────────────────────────────
+        $videoPath = $existing['video_path'] ?? null;
+        if (!empty($_FILES['listing_video']['name']) && $_FILES['listing_video']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['listing_video'], 'videos', MIME_VIDEOS, EXT_VIDEOS, MAX_VIDEO_BYTES, 'vid_');
+            if (!$r['ok']) { $errors[] = 'Video: ' . $r['error']; }
+            else { $videoPath = $r['path']; }
+        }
+
+        // ── Work photos ─────────────────────────────────────
+        $galleryJson = $existing['gallery'] ?? '[]';
+        if (!empty($_FILES['work_photos']['name'][0]) && $_FILES['work_photos']['error'][0] !== UPLOAD_ERR_NO_FILE) {
+            $newPhotos = [];
+            $files     = $_FILES['work_photos'];
+            $count     = count($files['name']);
+            for ($i = 0; $i < min($count, 8); $i++) {
+                if ($files['error'][$i] !== UPLOAD_ERR_OK) continue;
+                $single = [
+                    'name'     => $files['name'][$i],
+                    'type'     => $files['type'][$i],
+                    'tmp_name' => $files['tmp_name'][$i],
+                    'error'    => $files['error'][$i],
+                    'size'     => $files['size'][$i],
+                ];
+                $r = uploadFile($single, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
+                if ($r['ok']) { $newPhotos[] = $r['path']; }
+                else { $errors[] = 'Work photo ' . ($i + 1) . ': ' . $r['error']; }
+            }
+            if (!empty($newPhotos)) $galleryJson = json_encode($newPhotos);
+        }
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_edit_listing&id=' . $id);
+            return;
+        }
+
+        (new ListingModel())->update($id, [
+            'category_id'    => $catId,
+            'name'           => $name,
+            'display_name'   => trim($_POST['display_name']   ?? ''),
+            'applicant_name' => trim($_POST['applicant_name'] ?? ''),
+            'specialization' => trim($_POST['specialization'] ?? ''),
+            'description'    => trim($_POST['description']    ?? ''),
+            'address'        => trim($_POST['address']        ?? ''),
+            'city'           => trim($_POST['city']           ?? ''),
+            'state'          => trim($_POST['state']          ?? ''),
+            'phone'          => trim($_POST['phone']          ?? ''),
+            'whatsapp'       => trim($_POST['whatsapp']       ?? ''),
+            'email'          => trim($_POST['email']          ?? ''),
+            'website'        => trim($_POST['website']        ?? ''),
+            'instagram'      => ltrim(trim($_POST['instagram'] ?? ''), '@'),
+            'facebook'       => ltrim(trim($_POST['facebook']  ?? ''), '@'),
+            'telegram'       => ltrim(trim($_POST['telegram']  ?? ''), '@'),
+            'youtube'        => trim($_POST['youtube']         ?? ''),
+            'working_hours'  => trim($_POST['working_hours']  ?? ''),
+            'map_url'        => trim($_POST['map_url']        ?? ''),
+            'lat'            => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
+            'lng'            => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
+            'status'         => in_array($_POST['status'] ?? '', ['active','pending','disabled']) ? $_POST['status'] : 'active',
+            'is_featured'    => isset($_POST['is_featured']) ? 1 : 0,
+            'start_date'     => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
+            'end_date'       => !empty($_POST['end_date'])   ? $_POST['end_date']   : null,
+            'image'          => $imagePath,
+            'logo'           => $logoPath,
+            'video_path'     => $videoPath,
+            'gallery'        => $galleryJson,
+        ]);
+
+        // Re-sync services
+        $names  = $_POST['service_name']  ?? [];
+        $prices = $_POST['service_price'] ?? [];
+        $svcs   = [];
+        foreach ($names as $i => $sn) {
+            if (trim($sn) !== '') $svcs[] = ['name' => trim($sn), 'price' => $prices[$i] ?? ''];
+        }
+        (new ServiceModel())->saveForListing($id, $svcs);
+
+        cacheInvalidateAll();
+        flash('Listing updated successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_listings');
+    }
+
+    // ── Admin: Add Listing (Shops / Events) ───────────────────
+    public function showAddListing(): void {
+        requireAdmin();
+        $categories = (new CategoryModel())->getAll();
+        include BASE_PATH . 'views/admin/add_listing.php';
+    }
+
+    public function addListing(): void {
+        requireAdmin();
+        verifyCsrf();
+
+        $name    = trim($_POST['listing_name'] ?? '');
+        $catId   = (int)($_POST['category_id'] ?? 0);
+        $desc    = trim($_POST['description']  ?? '');
+        $phone   = trim($_POST['phone']        ?? '');
+        $address = trim($_POST['address']      ?? '');
+        $city    = trim($_POST['city']         ?? '');
+        $errors  = [];
+
+        if (strlen($name) < 3) $errors[] = 'Name too short.';
+        if ($catId === 0)      $errors[] = 'Select a category.';
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_add_listing');
+            return;
+        }
+
+        // Image upload via secure UploadHelper
+        $imagePath = null;
+        if (!empty($_FILES['listing_image']['name']) && $_FILES['listing_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['listing_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
+            if ($r['ok']) {
+                $imagePath = $r['path'];
+            }
+        }
+
+        $lm        = new ListingModel();
+        $listingId = $lm->create([
+            'user_id'      => null,
+            'category_id'  => $catId,
+            'name'         => $name,
+            'description'  => $desc,
+            'phone'        => $phone,
+            'whatsapp'     => trim($_POST['whatsapp']     ?? $phone),
+            'address'      => $address,
+            'city'         => $city,
+            'email'        => trim($_POST['business_email'] ?? ''),
+            'website'      => trim($_POST['website']        ?? ''),
+            'working_hours'=> trim($_POST['working_hours']  ?? ''),
+            'instagram'    => ltrim(trim($_POST['instagram'] ?? ''), '@'),
+            'facebook'     => ltrim(trim($_POST['facebook']  ?? ''), '@'),
+            'telegram'     => ltrim(trim($_POST['telegram']  ?? ''), '@'),
+            'youtube'      => trim($_POST['youtube']         ?? ''),
+            'image'        => $imagePath,
+        ]);
+
+        // Services
+        $names  = $_POST['service_name']  ?? [];
+        $prices = $_POST['service_price'] ?? [];
+        $svcs   = [];
+        foreach ($names as $i => $sn) {
+            if (trim($sn) !== '') $svcs[] = ['name' => trim($sn), 'price' => $prices[$i] ?? ''];
+        }
+        if (!empty($svcs)) (new ServiceModel())->saveForListing($listingId, $svcs);
+
+        cacheInvalidateAll();
+        flash('Listing added successfully!', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_listings');
+    }
+
+    // ── Payment Report ────────────────────────────────────────
+    public function paymentReport(): void {
+        requireAdmin();
+        $filters = [
+            'date_from'      => trim($_GET['date_from']      ?? ''),
+            'date_to'        => trim($_GET['date_to']        ?? ''),
+            'payment_status' => trim($_GET['payment_status'] ?? ''),
+            'listing_status' => trim($_GET['listing_status'] ?? ''),
+            'category_id'    => (int)($_GET['category_id']   ?? 0) ?: '',
+            'search'         => trim($_GET['search']         ?? ''),
+            'sort'           => trim($_GET['sort']           ?? 'date'),
+            'dir'            => trim($_GET['dir']            ?? 'DESC'),
+        ];
+        // Remove empty filters so buildReportWhere ignores them
+        $filters = array_filter($filters, fn($v) => $v !== '' && $v !== 0);
+
+        $perPage    = 25;
+        $page       = max(1, (int)($_GET['p'] ?? 1));
+        $pm         = new PaymentModel();
+        $payments   = $pm->reportData($filters, $page, $perPage);
+        $total      = $pm->countReport($filters);
+        $stats      = $pm->reportStats($filters);
+        $totalPages = (int)ceil($total / $perPage);
+        $categories = (new CategoryModel())->getAll();
+        include BASE_PATH . 'views/admin/payment_report.php';
+    }
+
+    // ── Categories ────────────────────────────────────────────
+    public function categories(): void {
+        requireAdmin();
+        $categories = (new CategoryModel())->getAll();
+        include BASE_PATH . 'views/admin/categories.php';
+    }
+
+    public function addCategory(): void {
+        requireAdmin();
+        verifyCsrf();
+        $name = trim($_POST['cat_name'] ?? '');
+        if (strlen($name) < 2) { flash('Category name too short.', FLASH_ERROR); redirect(APP_URL . 'index.php?page=admin_categories'); return; }
+        (new CategoryModel())->create([
+            'name'        => $name,
+            'icon'        => trim($_POST['cat_icon'] ?? 'bi-stars'),
+            'description' => trim($_POST['cat_desc'] ?? ''),
+            'sort_order'  => (int)($_POST['sort_order'] ?? 0),
+        ]);
+        cacheInvalidateAll();
+        flash('Category added.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_categories');
+    }
+
+    public function deleteCategory(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        if ((new CategoryModel())->countListings($id) > 0) {
+            flash('Cannot delete: category has active listings.', FLASH_ERROR);
+        } else {
+            (new CategoryModel())->delete($id);
+            cacheInvalidateAll();
+            flash('Category deleted.', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_categories');
+    }
+
+    // ── Pop Ups ───────────────────────────────────────────────
+    public function popups(): void {
+        requireAdmin();
+        $popups = (new PopupModel())->getAll();
+        include BASE_PATH . 'views/admin/popups.php';
+    }
+
+    public function handlePopupAction(): void {
+        requireAdmin();
+        verifyCsrf();
+        $action = $_POST['action'] ?? '';
+        $pm = new PopupModel();
+
+        if ($action === 'create') {
+            $data = [
+                'title' => trim($_POST['title'] ?? 'Popup'),
+                'link' => trim($_POST['link'] ?? ''),
+                'whatsapp_number' => trim($_POST['whatsapp_number'] ?? ''),
+                'is_active' => isset($_POST['is_active']) ? 1 : 0
+            ];
+
+            if (empty($_FILES['popup_image']['name']) || $_FILES['popup_image']['error'] !== UPLOAD_ERR_OK) {
+                flash('Please select an image for the popup.', FLASH_ERROR);
+            } else {
+                $r = uploadFile($_FILES['popup_image'], 'popups', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'popup_');
+                if (!$r['ok']) {
+                    flash('Image upload failed: ' . $r['error'], FLASH_ERROR);
+                } else {
+                    $data['image'] = $r['path'];
+                    $pm->create($data);
+                    cacheInvalidateAll();
+                    flash('Pop Up created successfully.', FLASH_SUCCESS);
+                }
+            }
+        } elseif ($action === 'delete') {
+            $id = (int)($_POST['id'] ?? 0);
+            $popup = $pm->getById($id);
+            if ($popup) {
+                // Remove image safely inside UPLOAD_PATH
+                if (!empty($popup['image'])) {
+                    deleteUploadFile($popup['image']);
+                }
+                $pm->delete($id);
+                cacheInvalidateAll();
+                flash('Pop Up deleted.', FLASH_SUCCESS);
+            }
+        } elseif ($action === 'toggle_active') {
+            $id = (int)($_POST['id'] ?? 0);
+            $popup = $pm->getById($id);
+            if ($popup) {
+                $newStatus = $popup['is_active'] ? 0 : 1;
+                $pm->toggleActive($id, $newStatus);
+                cacheInvalidateAll();
+                flash('Pop Up status updated.', FLASH_SUCCESS);
+            }
+        }
+
+        redirect(APP_URL . 'index.php?page=admin_popups');
+    }
+
+    // ── Reviews ───────────────────────────────────────────────
+    public function reviews(): void {
+        requireAdmin();
+        $page    = max(1, (int)($_GET['p'] ?? 1));
+        $reviews = (new ReviewModel())->getAll($page);
+        include BASE_PATH . 'views/admin/reviews.php';
+    }
+
+    public function approveReview(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new ReviewModel())->approve($id);
+        cacheInvalidateAll();
+        flash('Review approved and published.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_reviews');
+    }
+
+    public function deleteReview(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new ReviewModel())->delete($id);
+        cacheInvalidateAll();
+        flash('Review deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_reviews');
+    }
+
+    // ── Ads (Carousel) ────────────────────────────────────────
+    public function ads(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/SettingsModel.php';
+        $ads             = (new AdModel())->getAll();
+        $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
+        include BASE_PATH . 'views/admin/ads.php';
+    }
+
+    public function addAd(): void {
+        requireAdmin();
+        verifyCsrf();
+        if (empty($_FILES['ad_image']['name']) || $_FILES['ad_image']['error'] === UPLOAD_ERR_NO_FILE) {
+            flash('Please upload an image.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_ads');
+            return;
+        }
+
+        // Desktop image (JPG, PNG, WEBP, GIF)
+        $r = uploadFile($_FILES['ad_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'ad_');
+        if (!$r['ok']) {
+            flash('Image upload failed: ' . $r['error'], FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_ads');
+            return;
+        }
+        $imagePath = $r['path'];
+
+        // Optional mobile image
+        $mobilePath = null;
+        if (!empty($_FILES['ad_mobile_image']['name']) && $_FILES['ad_mobile_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $mr = uploadFile($_FILES['ad_mobile_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'adm_');
+            if ($mr['ok']) {
+                $mobilePath = $mr['path'];
+            }
+        }
+
+        (new AdModel())->create([
+            'title'        => trim($_POST['ad_title']       ?? ''),
+            'description'  => trim($_POST['ad_description'] ?? ''),
+            'image'        => $imagePath,
+            'mobile_image' => $mobilePath,
+            'link'         => trim($_POST['ad_link']        ?? ''),
+            'cta_text'     => trim($_POST['cta_text']       ?? ''),
+            'cta_url'      => trim($_POST['cta_url']        ?? ''),
+            'is_active'    => isset($_POST['is_active']) ? 1 : 0,
+            'sort_order'   => (int)($_POST['sort_order']    ?? 0),
+        ]);
+        cacheInvalidateAll();
+        flash('Ad added successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_ads');
+    }
+
+    public function deleteAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        $am = new AdModel();
+        $ad = $am->getById($id);
+        $am->delete($id);
+        if ($ad && !empty($ad['image'])) {
+            deleteUploadFile($ad['image']);
+        }
+        if ($ad && !empty($ad['mobile_image'])) {
+            deleteUploadFile($ad['mobile_image']);
+        }
+        cacheInvalidateAll();
+        flash('Ad deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_ads');
+    }
+
+    public function toggleAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new AdModel())->toggleActive($id);
+        cacheInvalidateAll();
+        redirect(APP_URL . 'index.php?page=admin_ads');
+    }
+
+    public function toggleCarousel(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/SettingsModel.php';
+        $sm      = new SettingsModel();
+        $current = (int)$sm->get('carousel_enabled', '1');
+        $sm->set('carousel_enabled', $current ? '0' : '1');
+        cacheInvalidateAll();
+        redirect(APP_URL . 'index.php?page=admin_ads');
+    }
+
+    public function editAd(int $id): void {
+        requireAdmin();
+        $ad = (new AdModel())->getById($id);
+        if (!$ad) {
+            flash('Ad not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_ads');
+            return;
+        }
+        include BASE_PATH . 'views/admin/edit_ad.php';
+    }
+
+    public function saveAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        $am       = new AdModel();
+        $existing = $am->getById($id);
+        if (!$existing) {
+            flash('Ad not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_ads');
+            return;
+        }
+
+        // Desktop image replacement
+        $imagePath = $existing['image'];
+        if (!empty($_FILES['ad_image']['name']) && $_FILES['ad_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['ad_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'ad_');
+            if ($r['ok']) {
+                $imagePath = $r['path'];
+                deleteUploadFile($existing['image'] ?? null);
+            } else {
+                flash('Desktop image error: ' . $r['error'], FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_edit_ad&id=' . $id);
+                return;
+            }
+        }
+
+        // Mobile image replacement
+        $mobilePath = $existing['mobile_image'] ?? null;
+        if (!empty($_FILES['ad_mobile_image']['name']) && $_FILES['ad_mobile_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $mr = uploadFile($_FILES['ad_mobile_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'adm_');
+            if ($mr['ok']) {
+                if (!empty($existing['mobile_image'])) deleteUploadFile($existing['mobile_image']);
+                $mobilePath = $mr['path'];
+            } else {
+                flash('Mobile image error: ' . $mr['error'], FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_edit_ad&id=' . $id);
+                return;
+            }
+        }
+        // Allow removing mobile image
+        if (isset($_POST['remove_mobile_image']) && $_POST['remove_mobile_image'] === '1') {
+            if (!empty($existing['mobile_image'])) deleteUploadFile($existing['mobile_image']);
+            $mobilePath = null;
+        }
+
+        $am->update($id, [
+            'title'        => trim($_POST['ad_title']       ?? ''),
+            'description'  => trim($_POST['ad_description'] ?? ''),
+            'image'        => $imagePath,
+            'mobile_image' => $mobilePath,
+            'link'         => trim($_POST['ad_link']        ?? ''),
+            'cta_text'     => trim($_POST['cta_text']       ?? ''),
+            'cta_url'      => trim($_POST['cta_url']        ?? ''),
+            'is_active'    => isset($_POST['is_active']) ? 1 : 0,
+            'sort_order'   => (int)($_POST['sort_order']    ?? 0),
+        ]);
+        cacheInvalidateAll();
+        flash('Ad updated successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_ads');
+    }
+
+    public function updateAdOrder(): void {
+        requireAdmin();
+        header('Content-Type: application/json');
+        $json = file_get_contents('php://input');
+        $data = json_decode($json, true);
+        if (!verifyCsrfJson((string)($data['csrf_token'] ?? ''))) {
+            echo json_encode(['ok' => false, 'error' => 'Invalid security token or method']);
+            exit;
+        }
+        if (isset($data['id'], $data['order'])) {
+            (new AdModel())->updateOrder((int)$data['id'], max(0, (int)$data['order']));
+            cacheInvalidateAll();
+            echo json_encode(['ok' => true]);
+        } else {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Missing id or order']);
+        }
+        exit;
+    }
+
+    // ── Advanced Ads (Home Center Carousel) ─────────────────────
+    public function advancedAds(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        $ads = (new AdvancedAdModel())->getAll();
+        include BASE_PATH . 'views/admin/advanced_ads.php';
+    }
+
+    public function addAdvancedAd(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        
+        if (empty($_FILES['ad_image']['name']) || $_FILES['ad_image']['error'] === UPLOAD_ERR_NO_FILE) {
+            flash('Please upload an image.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+            return;
+        }
+
+        $r = uploadFile($_FILES['ad_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'adv_');
+        if (!$r['ok']) {
+            flash('Image upload failed: ' . $r['error'], FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+            return;
+        }
+        $imagePath = $r['path'];
+
+        $mobilePath = null;
+        if (!empty($_FILES['ad_mobile_image']['name']) && $_FILES['ad_mobile_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $mr = uploadFile($_FILES['ad_mobile_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'advm_');
+            if ($mr['ok']) {
+                $mobilePath = $mr['path'];
+            }
+        }
+
+        (new AdvancedAdModel())->create([
+            'image'        => $imagePath,
+            'mobile_image' => $mobilePath,
+            'link'         => trim($_POST['ad_link']        ?? ''),
+            'is_active'    => isset($_POST['is_active']) ? 1 : 0,
+            'sort_order'   => (int)($_POST['sort_order']    ?? 0),
+        ]);
+        cacheInvalidateAll();
+        flash('Ad added successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+    }
+
+    public function deleteAdvancedAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        $am = new AdvancedAdModel();
+        $ad = $am->getById($id);
+        $am->delete($id);
+        if ($ad && !empty($ad['image'])) {
+            deleteUploadFile($ad['image']);
+        }
+        if ($ad && !empty($ad['mobile_image'])) {
+            deleteUploadFile($ad['mobile_image']);
+        }
+        cacheInvalidateAll();
+        flash('Ad deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+    }
+
+    public function toggleAdvancedAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        (new AdvancedAdModel())->toggleActive($id);
+        cacheInvalidateAll();
+        redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+    }
+
+    public function editAdvancedAd(int $id): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        $ad = (new AdvancedAdModel())->getById($id);
+        if (!$ad) {
+            flash('Ad not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+            return;
+        }
+        include BASE_PATH . 'views/admin/edit_advanced_ad.php';
+    }
+
+    public function saveAdvancedAd(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/AdvancedAdModel.php';
+        $am       = new AdvancedAdModel();
+        $existing = $am->getById($id);
+        if (!$existing) {
+            flash('Ad not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+            return;
+        }
+
+        $imagePath = $existing['image'];
+        if (!empty($_FILES['ad_image']['name']) && $_FILES['ad_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['ad_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'adv_');
+            if ($r['ok']) {
+                $imagePath = $r['path'];
+                deleteUploadFile($existing['image'] ?? null);
+            } else {
+                flash('Desktop image error: ' . $r['error'], FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_edit_advanced_ad&id=' . $id);
+                return;
+            }
+        }
+
+        $mobilePath = $existing['mobile_image'] ?? null;
+        if (!empty($_FILES['ad_mobile_image']['name']) && $_FILES['ad_mobile_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $mr = uploadFile($_FILES['ad_mobile_image'], 'ads', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'advm_');
+            if ($mr['ok']) {
+                if (!empty($existing['mobile_image'])) deleteUploadFile($existing['mobile_image']);
+                $mobilePath = $mr['path'];
+            } else {
+                flash('Mobile image error: ' . $mr['error'], FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_edit_ad&id=' . $id);
+                return;
+            }
+        }
+        if (isset($_POST['remove_mobile_image']) && $_POST['remove_mobile_image'] === '1') {
+            if (!empty($existing['mobile_image'])) deleteUploadFile($existing['mobile_image']);
+            $mobilePath = null;
+        }
+
+        $am->update($id, [
+            'image'        => $imagePath,
+            'mobile_image' => $mobilePath,
+            'link'         => trim($_POST['ad_link']        ?? ''),
+            'is_active'    => isset($_POST['is_active']) ? 1 : 0,
+            'sort_order'   => (int)($_POST['sort_order']    ?? 0),
+        ]);
+        cacheInvalidateAll();
+        flash('Ad updated successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_advanced_ads');
+    }
+
+    // ── Events ────────────────────────────────────────────────
+    public function events(): void {
+        requireAdmin();
+        $events = (new EventModel())->getAll();
+        $errors = $_SESSION['form_errors'] ?? [];
+        unset($_SESSION['form_errors']);
+        include BASE_PATH . 'views/admin/events.php';
+    }
+
+    public function addEvent(): void {
+        requireAdmin();
+        verifyCsrf();
+
+        $name  = trim($_POST['event_name']        ?? '');
+        $price = trim($_POST['event_price']       ?? 'Free');
+        $link  = trim($_POST['event_link']        ?? '');
+        $errors = [];
+
+        if (strlen($name) < 2)   $errors[] = 'Event name is required.';
+        if (empty($price))       $errors[] = 'Price is required (use "Free" if no charge).';
+        if (empty($link))        $errors[] = 'Registration/info link is required.';
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_events');
+            return;
+        }
+
+        // Image upload via secure UploadHelper
+        $imagePath = null;
+        if (!empty($_FILES['event_image']['name']) && $_FILES['event_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['event_image'], 'events', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'ev_');
+            if ($r['ok']) {
+                $imagePath = $r['path'];
+            }
+        }
+
+        // Build other_socials JSON
+        $platforms = $_POST['social_platform'] ?? [];
+        $socialUrls = $_POST['social_url']     ?? [];
+        $otherSocials = [];
+        foreach ($platforms as $i => $pname) {
+            $pname = trim($pname);
+            $purl  = trim($socialUrls[$i] ?? '');
+            if ($pname !== '' && $purl !== '') {
+                $otherSocials[] = ['platform' => $pname, 'url' => $purl];
+            }
+        }
+
+        (new EventModel())->create([
+            'name'         => $name,
+            'description'  => trim($_POST['event_description'] ?? ''),
+            'price'        => $price,
+            'event_link'   => $link,
+            'image'        => $imagePath,
+            'event_date'   => trim($_POST['event_date']  ?? ''),
+            'venue'        => trim($_POST['event_venue'] ?? ''),
+            'whatsapp'     => trim($_POST['whatsapp']    ?? ''),
+            'instagram'    => trim($_POST['instagram']   ?? ''),
+            'facebook'     => trim($_POST['facebook']    ?? ''),
+            'youtube'      => trim($_POST['youtube']     ?? ''),
+            'other_socials'=> !empty($otherSocials) ? json_encode($otherSocials) : null,
+            'sort_order'   => (int)($_POST['sort_order'] ?? 0),
+        ]);
+
+        cacheInvalidateAll();
+        flash('Event added successfully!', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_events');
+    }
+
+    public function toggleEvent(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new EventModel())->toggleStatus($id);
+        cacheInvalidateAll();
+        flash('Event status updated.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_events');
+    }
+
+    public function deleteEvent(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        (new EventModel())->delete($id);
+        cacheInvalidateAll();
+        flash('Event deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_events');
+    }
+
+    public function showEditEvent(int $id): void {
+        requireAdmin();
+        $event = (new EventModel())->getById($id);
+        if (!$event) {
+            flash('Event not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_events');
+            return;
+        }
+        $formErrors = $_SESSION['form_errors'] ?? [];
+        unset($_SESSION['form_errors']);
+        include BASE_PATH . 'views/admin/edit_event.php';
+    }
+
+    public function updateEvent(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        $em = new EventModel();
+        $existing = $em->getById($id);
+        if (!$existing) {
+            flash('Event not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_events');
+            return;
+        }
+
+        $name   = trim($_POST['event_name']  ?? '');
+        $price  = trim($_POST['event_price'] ?? 'Free');
+        $link   = trim($_POST['event_link']  ?? '');
+        $errors = [];
+
+        if (strlen($name) < 2) $errors[] = 'Event name is required.';
+        if (empty($price))     $errors[] = 'Price is required.';
+        if (empty($link))      $errors[] = 'Link is required.';
+
+        $imagePath = $existing['image'];
+        if (!empty($_FILES['event_image']['name']) && $_FILES['event_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['event_image'], 'events', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'ev_');
+            if ($r['ok']) {
+                $imagePath = $r['path'];
+                // Delete old safely inside UPLOAD_PATH
+                if (!empty($existing['image'])) {
+                    deleteUploadFile($existing['image']);
+                }
+            }
+        }
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_edit_event&id=' . $id);
+            return;
+        }
+
+        // Build other_socials JSON
+        $platforms = $_POST['social_platform'] ?? [];
+        $socialUrls = $_POST['social_url']     ?? [];
+        $otherSocials = [];
+        foreach ($platforms as $i => $pname) {
+            $pname = trim($pname);
+            $purl  = trim($socialUrls[$i] ?? '');
+            if ($pname !== '' && $purl !== '') {
+                $otherSocials[] = ['platform' => $pname, 'url' => $purl];
+            }
+        }
+
+        $em->update($id, [
+            'name'         => $name,
+            'description'  => trim($_POST['event_description'] ?? ''),
+            'price'        => $price,
+            'event_link'   => $link,
+            'image'        => $imagePath,
+            'event_date'   => trim($_POST['event_date']  ?? ''),
+            'venue'        => trim($_POST['event_venue'] ?? ''),
+            'whatsapp'     => trim($_POST['whatsapp']    ?? ''),
+            'instagram'    => trim($_POST['instagram']   ?? ''),
+            'facebook'     => trim($_POST['facebook']    ?? ''),
+            'youtube'      => trim($_POST['youtube']     ?? ''),
+            'other_socials'=> !empty($otherSocials) ? json_encode($otherSocials) : null,
+            'sort_order'   => (int)($_POST['sort_order'] ?? 0),
+        ]);
+
+        cacheInvalidateAll();
+        flash('Event updated successfully!', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_events');
+    }
+
+    // ── Admin: Products (Shop Items) ──────────────────────────
+    public function products(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/ProductModel.php';
+        $products = (new ProductModel())->getAll();
+        include BASE_PATH . 'views/admin/products.php';
+    }
+
+    public function showAddProduct(): void {
+        requireAdmin();
+        $formErrors = $_SESSION['form_errors'] ?? [];
+        unset($_SESSION['form_errors']);
+        include BASE_PATH . 'views/admin/edit_product.php';
+    }
+
+    public function storeProduct(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ProductModel.php';
+
+        $name     = trim($_POST['name'] ?? '');
+        $price    = (float)($_POST['price'] ?? 0);
+        $buyLink  = trim($_POST['buy_link'] ?? '');
+        $phone    = trim($_POST['phone'] ?? '');
+        $whatsapp = trim($_POST['whatsapp'] ?? '');
+        $isActive = (int)($_POST['is_active'] ?? 0);
+
+        $errors = [];
+        if (strlen($name) < 2) $errors[] = 'Product name is required.';
+        if ($price <= 0)       $errors[] = 'Valid price is required.';
+        if (empty($buyLink))   $errors[] = 'Buy Now link is required.';
+
+        $imagePath = null;
+        if (!empty($_FILES['product_image']['name']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['product_image'], 'products', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'prod_');
+            if (!$r['ok']) {
+                $errors[] = 'Image: ' . $r['error'];
+            } else {
+                $imagePath = $r['path'];
+            }
+        } else {
+            $errors[] = 'A product image must be uploaded.';
+        }
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_add_product');
+            return;
+        }
+
+        (new ProductModel())->create([
+            'name'      => $name,
+            'price'     => $price,
+            'buy_link'  => $buyLink,
+            'phone'     => $phone,
+            'whatsapp'  => $whatsapp,
+            'image'     => $imagePath,
+            'is_active' => $isActive
+        ]);
+
+        cacheInvalidateAll();
+        flash('Product added to the Shop!', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_products');
+    }
+
+    public function showEditProduct(int $id): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/ProductModel.php';
+        
+        $product = (new ProductModel())->getById($id);
+        if (!$product) {
+            flash('Product not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_products');
+            return;
+        }
+
+        $formErrors = $_SESSION['form_errors'] ?? [];
+        unset($_SESSION['form_errors']);
+        include BASE_PATH . 'views/admin/edit_product.php';
+    }
+
+    public function updateProduct(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ProductModel.php';
+
+        $pm = new ProductModel();
+        $existing = $pm->getById($id);
+        if (!$existing) {
+            flash('Product not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_products');
+            return;
+        }
+
+        $name     = trim($_POST['name'] ?? '');
+        $price    = (float)($_POST['price'] ?? 0);
+        $buyLink  = trim($_POST['buy_link'] ?? '');
+        $phone    = trim($_POST['phone'] ?? '');
+        $whatsapp = trim($_POST['whatsapp'] ?? '');
+        $isActive = (int)($_POST['is_active'] ?? 0);
+
+        $errors = [];
+        if (strlen($name) < 2) $errors[] = 'Product name is required.';
+        if ($price <= 0)       $errors[] = 'Valid price is required.';
+        if (empty($buyLink))   $errors[] = 'Buy Now link is required.';
+
+        $imagePath = $existing['image'];
+        if (!empty($_FILES['product_image']['name']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['product_image'], 'products', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'prod_');
+            if (!$r['ok']) {
+                $errors[] = 'Image: ' . $r['error'];
+            } else {
+                $imagePath = $r['path'];
+            }
+        }
+
+        if (!empty($errors)) {
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_edit_product&id=' . $id);
+            return;
+        }
+
+        $pm->update($id, [
+            'name'      => $name,
+            'price'     => $price,
+            'buy_link'  => $buyLink,
+            'phone'     => $phone,
+            'whatsapp'  => $whatsapp,
+            'image'     => $imagePath,
+            'is_active' => $isActive
+        ]);
+
+        cacheInvalidateAll();
+        flash('Product updated successfully!', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_products');
+    }
+
+    public function toggleProduct(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ProductModel.php';
+        (new ProductModel())->toggleActive($id);
+        cacheInvalidateAll();
+        flash('Product visibility updated.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_products');
+    }
+
+    public function deleteProduct(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ProductModel.php';
+        (new ProductModel())->delete($id);
+        cacheInvalidateAll();
+        flash('Product deleted permanently.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_products');
+    }
+
+    // ── Pricing, Promotions, and Coupons ────────────────────────
+
+    public function pricing(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        $priceData = (new PricingModel())->getActivePlan();
+        include BASE_PATH . 'views/admin/pricing.php';
+    }
+
+    public function savePricing(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        
+        $planName = trim($_POST['plan_name'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $basePrice = (int)($_POST['base_price'] ?? 0);
+        $durationDays = (int)($_POST['duration_days'] ?? 365);
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+        
+        $errors = [];
+        if (strlen($planName) < 2) $errors[] = "Plan name is required.";
+        if ($basePrice < 0) $errors[] = "Base price must be a positive number.";
+        if ($durationDays <= 0) $errors[] = "Duration should be at least 1 day.";
+        
+        if (!empty($errors)) {
+            flash(implode("<br>", $errors), FLASH_ERROR);
+        } else {
+            // Update the single available plan. Assuming plan ID 1 is the primary listing plan.
+            (new PricingModel())->updatePlan(1, [
+                'name' => $planName,
+                'description' => $description,
+                'base_price' => $basePrice,
+                'duration_days' => $durationDays,
+                'is_active' => $isActive
+            ]);
+            flash('Pricing updated successfully!', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_pricing');
+    }
+
+    public function promotions(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        $promotions = (new PricingModel())->getAllPromotions();
+        include BASE_PATH . 'views/admin/promotions.php';
+    }
+
+    public function savePromotion(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        
+        $id = (int)($_POST['id'] ?? 0);
+        $name = trim($_POST['promo_name'] ?? '');
+        $type = in_array($_POST['discount_type'], ['fixed', 'percentage', 'override']) ? $_POST['discount_type'] : 'fixed';
+        $value = (int)($_POST['discount_value'] ?? 0);
+        if ($type === 'fixed' || $type === 'override') {
+            $value = $value * 100; // Convert Rupees to Paise
+        }
+        $start = trim($_POST['start_date'] ?? date('Y-m-d H:i:s'));
+        $end = trim($_POST['end_date'] ?? '');
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+        
+        if ($value <= 0) {
+            flash('Discount value must be greater than 0', FLASH_ERROR);
+        } else {
+            $data = [
+                'name' => $name,
+                'discount_type' => $type,
+                'discount_value' => $value,
+                'start_date' => $start,
+                'end_date' => $end,
+                'is_active' => $isActive
+            ];
+            $pm = new PricingModel();
+            if ($id > 0) {
+                $pm->updatePromotion($id, $data);
+                flash('Promotion updated.', FLASH_SUCCESS);
+            } else {
+                $pm->createPromotion($data);
+                flash('Promotion created.', FLASH_SUCCESS);
+            }
+        }
+        redirect(APP_URL . 'index.php?page=admin_promotions');
+    }
+
+    public function deletePromotion(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        (new PricingModel())->deletePromotion($id);
+        flash('Promotion deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_promotions');
+    }
+
+    public function coupons(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        $pm = new PricingModel();
+        $coupons = $pm->getAllCoupons();
+        $analytics = $pm->getAnalytics();
+        include BASE_PATH . 'views/admin/coupons.php';
+    }
+
+    public function saveCoupon(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        
+        $id = (int)($_POST['id'] ?? 0);
+        $code = strtoupper(trim($_POST['code'] ?? ''));
+        $type = in_array($_POST['discount_type'], ['fixed', 'percentage']) ? $_POST['discount_type'] : 'fixed';
+        $value = (int)($_POST['discount_value'] ?? 0);
+        if ($type === 'fixed') {
+            $value = $value * 100; // Convert Rupees to Paise
+        }
+        $limit = (int)($_POST['usage_limit'] ?? 0);
+        $end = trim($_POST['expiry_date'] ?? '');
+        // lifetime checkbox: if checked, clear expiry date
+        if (isset($_POST['is_lifetime']) && $_POST['is_lifetime'] == '1') {
+            $end = '';
+        }
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+        // is_flash_offer maps to is_auto_gen column
+        $isAutoGen = isset($_POST['is_flash_offer']) ? 1 : 0;
+        
+        if (strlen($code) < 3 || $value <= 0) {
+            flash('Invalid coupon code or value.', FLASH_ERROR);
+        } else {
+            $data = [
+                'code'           => $code,
+                'discount_type'  => $type,
+                'discount_value' => $value,
+                'max_usage'      => $limit > 0 ? $limit : null,
+                'expiry_date'    => $end !== '' ? $end : null,
+                'is_active'      => $isActive,
+                'is_auto_gen'    => $isAutoGen,
+            ];
+            $pm = new PricingModel();
+            if ($id > 0) {
+                $pm->updateCoupon($id, $data);
+                flash('Coupon updated.', FLASH_SUCCESS);
+            } else {
+                // Must ensure code is unique if new
+                $all = $pm->getAllCoupons();
+                $existing = array_filter($all, fn($c) => strcasecmp($c['code'], $code) === 0);
+                if (!empty($existing)) {
+                    flash('A coupon with this code already exists.', FLASH_ERROR);
+                    redirect(APP_URL . 'index.php?page=admin_coupons');
+                    return;
+                }
+                $pm->createCoupon($data);
+                flash('Coupon created.', FLASH_SUCCESS);
+            }
+        }
+        redirect(APP_URL . 'index.php?page=admin_coupons');
+    }
+
+    public function deleteCoupon(int $id): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/PricingModel.php';
+        (new PricingModel())->deleteCoupon($id);
+        flash('Coupon deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_coupons');
+    }
+
+    // ── Coupon Sales Tracker ─────────────────────────────────
+    public function couponSales(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/CouponSalesModel.php';
+        $model        = new CouponSalesModel();
+        $entries      = $model->getAll();
+        $stats        = $model->getStats();
+        $customFields = $model->getCustomFields();
+        include BASE_PATH . 'views/admin/coupon_sales.php';
+    }
+
+    public function saveCouponSale(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/CouponSalesModel.php';
+
+        $id = (int)($_POST['id'] ?? 0);
+
+        // Extract and encode custom fields if present
+        $customData = null;
+        if (isset($_POST['custom_fields']) && is_array($_POST['custom_fields'])) {
+            $customData = json_encode($_POST['custom_fields'], JSON_UNESCAPED_UNICODE);
+        }
+
+        $data = [
+            'coupon_code'      => strtoupper(trim($_POST['coupon_code'] ?? '')),
+            'salesperson_name' => trim($_POST['salesperson_name'] ?? ''),
+            'employee_code'    => trim($_POST['employee_code'] ?? ''),
+            'entry_date'       => trim($_POST['entry_date'] ?? date('Y-m-d')),
+            'due_date'         => trim($_POST['due_date'] ?? '') ?: null,
+            'parlour_name'     => trim($_POST['parlour_name'] ?? ''),
+            'discount_amount'  => (float)($_POST['discount_amount'] ?? 0),
+            'notes'            => trim($_POST['notes'] ?? '') ?: null,
+            'custom_data'      => $customData,
+        ];
+
+        // Validation
+        if (empty($data['coupon_code']) || empty($data['salesperson_name']) || empty($data['employee_code']) || empty($data['parlour_name'])) {
+            flash('All required fields must be filled.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+            return;
+        }
+        if ($data['discount_amount'] <= 0) {
+            flash('Discount amount must be greater than zero.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+            return;
+        }
+
+        $model = new CouponSalesModel();
+        if ($id > 0) {
+            $model->update($id, $data);
+            flash('Coupon sale entry updated.', FLASH_SUCCESS);
+        } else {
+            $model->create($data);
+            flash('Coupon sale entry added.', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+    }
+
+    public function exportCouponSalesCsv(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/CouponSalesModel.php';
+        
+        $model = new CouponSalesModel();
+        $rows = $model->getAllForExport();
+        $customFields = $model->getCustomFields();
+
+        $filename = 'coupon_sales_' . date('Y-m-d_His') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+        $output = fopen('php://output', 'w');
+        // BOM for Excel UTF-8 compatibility
+        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+        // Neutralize spreadsheet formula injection (CWE-1236)
+        $csvSafe = static function ($value): string {
+            $str = (string)($value ?? '');
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
+
+        // Build Headers
+        $headers = ['Coupon Code', 'Sales Person', 'Employee Code', 'Date', 'Due Date', 'Parlour Name', 'Discount Amount (₹)', 'Notes'];
+        foreach ($customFields as $cf) {
+            $headers[] = $csvSafe($cf['field_name']);
+        }
+        $headers[] = 'Created At';
+        
+        fputcsv($output, $headers);
+
+        foreach ($rows as $row) {
+            $customData = json_decode($row['custom_data'] ?? '{}', true) ?: [];
+            
+            $csvRow = [
+                $csvSafe($row['coupon_code']),
+                $csvSafe($row['salesperson_name']),
+                $csvSafe($row['employee_code']),
+                $csvSafe($row['entry_date']),
+                $csvSafe($row['due_date']),
+                $csvSafe($row['parlour_name']),
+                $csvSafe($row['discount_amount']),
+                $csvSafe($row['notes']),
+            ];
+            
+            foreach ($customFields as $cf) {
+                $csvRow[] = $csvSafe($customData[$cf['field_key']] ?? '');
+            }
+            
+            $csvRow[] = $csvSafe($row['created_at']);
+            fputcsv($output, $csvRow);
+        }
+        
+        fclose($output);
+        exit;
+    }
+
+    // ── Field Manager ────────────────────────────────────────
+
+    public function addCouponField(): void {
+        requireAdmin();
+        verifyCsrf();
+        
+        $password = $_POST['admin_password'] ?? '';
+        if (!$this->verifyAdminPassword($password)) {
+            flash('Invalid admin password.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+            return;
+        }
+
+        require_once BASE_PATH . 'models/CouponSalesModel.php';
+        $name = trim($_POST['field_name'] ?? '');
+        $rawType = $_POST['field_type'] ?? 'text';
+        $type = in_array($rawType, ['text', 'number', 'date', 'textarea'], true) ? $rawType : 'text';
+        $req  = isset($_POST['is_required']) ? 1 : 0;
+        
+        if (empty($name)) {
+            flash('Field name is required.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+            return;
+        }
+
+        // Generate snake_case key
+        $key = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '_', $name)));
+        
+        $model = new CouponSalesModel();
+        try {
+            $model->addField([
+                'field_name'  => $name,
+                'field_key'   => $key,
+                'field_type'  => $type,
+                'is_required' => $req
+            ]);
+            flash('Custom field added successfully.', FLASH_SUCCESS);
+        } catch (\PDOException $e) {
+            flash('Error adding field. Make sure the name is unique.', FLASH_ERROR);
+        }
+        
+        redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+    }
+
+    public function deleteCouponField(): void {
+        requireAdmin();
+        verifyCsrf();
+        
+        $password = $_POST['admin_password'] ?? '';
+        if (!$this->verifyAdminPassword($password)) {
+            flash('Invalid admin password.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+            return;
+        }
+
+        $id = (int)($_POST['field_id'] ?? 0);
+        require_once BASE_PATH . 'models/CouponSalesModel.php';
+        (new CouponSalesModel())->deleteField($id);
+        
+        flash('Custom field deleted.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_coupon_sales');
+    }
+
+    private function verifyAdminPassword(string $password): bool {
+        if (empty($password)) return false;
+        require_once BASE_PATH . 'models/UserModel.php';
+        $um = new UserModel();
+        $admin = $um->findById(currentUser()['user_id']);
+        return $admin && password_verify($password, $admin['password_hash']);
+    }
+
+    // ── Toggle Home Page Events ───────────────────────────────
+    public function toggleHomeEvents(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/SettingsModel.php';
+        $sm = new SettingsModel();
+        $current = (int)$sm->get('home_events_enabled', '1');
+        $sm->set('home_events_enabled', $current ? '0' : '1');
+        cacheInvalidateAll();
+        flash('Home page events section visibility updated.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_events');
+    }
+
+    // ── Change Password ───────────────────────────────────────
+    public function showChangePassword(): void {
+        requireAdmin();
+        include BASE_PATH . 'views/admin/change_password.php';
+    }
+
+    public function updatePassword(): void {
+        requireAdmin();
+        verifyCsrf();
+
+        $current     = $_POST['current_password'] ?? '';
+        $newPass     = $_POST['new_password']     ?? '';
+        $confirmPass = $_POST['confirm_password'] ?? '';
+
+        if (empty($current) || empty($newPass) || empty($confirmPass)) {
+            flash('All fields are required.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+        }
+
+        if ($newPass !== $confirmPass) {
+            flash('New passwords do not match.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+        }
+
+        if (strlen($newPass) < 8) {
+            flash('New password must be at least 8 characters.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+        }
+
+        $um = new UserModel();
+        $admin = $um->findById(currentUser()['user_id']);
+
+        if (!$admin || !password_verify($current, $admin['password_hash'])) {
+            flash('Incorrect current password.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+        }
+
+        // Update password and rotate current session fingerprint (invalidating other sessions)
+        $newHash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
+        $um->update($admin['user_id'], [
+            'password_hash' => $newHash
+        ]);
+        $_SESSION['user']['pw_fp'] = passwordFingerprint($newHash);
+        session_regenerate_id(true);
+
+        flash('Password updated successfully.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin');
+    }
+}

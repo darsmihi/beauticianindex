@@ -1,0 +1,1066 @@
+/* ===================================================================
+   Beautician Index – mobile.css
+   Dedicated responsive layer for phones & small tablets
+   Scoped carefully so nothing bleeds onto desktop.
+   ─────────────────────────────────────────────────────────────────
+   Breakpoints used:
+     xs  : max  575px    (small phones: 320–575)
+     sm  : 576 – 767px   (large phones: 576–767)
+     md  : 768 – 991px   (tablets: 768–991)
+   Desktop (lg+, 992px+) is NEVER touched here.
+   =================================================================== */
+
+/* ═══════════════════════════════════════════════════════════════
+   1. SAFE AREA + NOTCH SUPPORT
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+    /* Safe area env vars – fall back to 0 on non-notch devices */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+}
+
+/* Sticky navbar respects notch */
+@media (max-width: 991px) {
+    .bi-navbar.sticky-top {
+        padding-top: max(.5rem, var(--sat));
+    }
+
+    /* Prevent content from hiding behind gesture nav bar */
+    body {
+        padding-bottom: var(--sab);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   2. MOBILE SPACING SYSTEM
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+    :root {
+        --bi-page-px: 16px;
+        /* horizontal page padding */
+        --bi-section-py: 32px;
+        /* vertical section spacing */
+        --bi-card-p: 16px;
+        /* card internal padding */
+        --bi-btn-h: 48px;
+        /* button height */
+        --bi-gap: 12px;
+        /* gap between stacked elements */
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   3. MOBILE HEADER  (logo + toggle only, no search bar)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+    .bi-navbar {
+        height: auto !important;
+        min-height: 56px;
+        padding-top: max(.5rem, var(--sat));
+        padding-bottom: .5rem;
+        padding-left: max(var(--bi-page-px, 16px), var(--sal));
+        padding-right: max(var(--bi-page-px, 16px), var(--sar));
+    }
+
+    /* Container fills safe-inset-adjusted width */
+    .bi-navbar>.container-xl {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* Logo icon on mobile */
+    .bi-brand-logo {
+        height: 36px !important;
+    }
+
+    /* Toggler icon – Hibiscus colour already set via SVG data-uri */
+    .navbar-toggler {
+        padding: .4rem;
+        border: 1.5px solid var(--bi-beauty-bush) !important;
+        border-radius: 8px !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   4. HAMBURGER DROPDOWN  – theme-consistent
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+
+    /* Solid white panel with Hibiscus shadow */
+    #mainNav.show,
+    #mainNav.collapsing {
+        background: #fff;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 10px 28px rgba(166, 42, 96, .14);
+        padding: 0 var(--bi-page-px, 16px) 12px;
+        margin: 0 -1px;
+        /* flush to navbar edge */
+        border-top: 1.5px solid var(--bi-beauty-bush);
+    }
+
+    /* Stack all nav items in a column */
+    #mainNav .navbar-nav {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 4px !important;
+        width: 100%;
+    }
+
+    #mainNav .nav-item {
+        width: 100%;
+    }
+
+    /* Nav links – full-width rows with pill hover */
+    #mainNav .bi-nav-link {
+        display: block;
+        padding: .7rem 1rem !important;
+        border-radius: var(--bi-r-md) !important;
+        font-size: .95rem;
+        font-weight: 600;
+        color: var(--bi-text) !important;
+        transition: background .15s, color .15s;
+    }
+
+    #mainNav .bi-nav-link:hover,
+    #mainNav .bi-nav-link.active {
+        background: #fdf0f3 !important;
+        color: var(--bi-hibiscus) !important;
+    }
+
+    /* CTA "List Your Business" – full-width Hibiscus pill */
+    .bi-cta-nav-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        height: 48px !important;
+        margin-top: 8px !important;
+        padding: 0 1.25rem !important;
+        background: var(--bi-hibiscus) !important;
+        color: #fff !important;
+        border-radius: var(--bi-r-md) !important;
+        border: none !important;
+        font-weight: 700;
+        font-size: .9rem;
+        letter-spacing: .02em;
+    }
+
+    .bi-cta-nav-btn:hover {
+        background: var(--bi-hibiscus-dk) !important;
+    }
+
+    /* Divider before CTA */
+    #mainNav .navbar-nav>li:last-child {
+        border-top: 1px solid var(--bi-beauty-bush);
+        padding-top: 8px;
+        margin-top: 4px;
+    }
+
+    /* ── Hamburger Search Pill ──────────────────────────────── */
+    .bi-hamburger-search {
+        padding: 10px 0 4px;
+    }
+
+    .bi-ham-search-pill {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        height: 48px;
+        border: 1.5px solid var(--bi-beauty-bush);
+        border-radius: 999px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 1px 6px rgba(166, 42, 96, .08);
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+    .bi-ham-search-pill:focus-within {
+        border-color: var(--bi-sunglo);
+        box-shadow: 0 0 0 3px rgba(219, 108, 124, .15);
+    }
+
+    /* Raw inputs (not .form-control) */
+    .bi-ham-input {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+        height: 100%;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        font-family: 'Open Sans', system-ui, sans-serif;
+        font-size: .9rem;
+        color: var(--bi-text);
+        padding: 0 .9rem;
+        line-height: 48px;
+    }
+
+    .bi-ham-input::placeholder {
+        color: var(--bi-muted);
+        font-size: .875rem;
+    }
+
+    .bi-ham-city {
+        flex: 0 0 96px !important;
+        width: 96px !important;
+        max-width: 96px !important;
+        padding: 0 .6rem;
+        border-left: 1.5px solid var(--bi-beauty-bush) !important;
+        font-size: .82rem;
+        color: var(--bi-muted);
+    }
+
+    /* Pill right-end Hibiscus search button */
+    .bi-ham-search-btn {
+        flex-shrink: 0;
+        width: 52px;
+        height: 100%;
+        border: none;
+        border-radius: 0 999px 999px 0;
+        background: var(--bi-hibiscus);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: background .2s;
+    }
+
+    .bi-ham-search-btn:hover,
+    .bi-ham-search-btn:active {
+        background: var(--bi-sunglo);
+    }
+
+    /* Stack search inputs cleanly on phones (320px–575px) to eliminate text truncation */
+    @media (max-width: 575px) {
+        .bi-hamburger-search {
+            padding: 12px 0 6px !important;
+        }
+
+        .bi-ham-search-pill {
+            flex-direction: column !important;
+            height: auto !important;
+            border-radius: 14px !important;
+            padding: 10px !important;
+            gap: 8px !important;
+            background: #fdf6f7 !important;
+            border: 1.5px solid var(--bi-beauty-bush) !important;
+            box-shadow: none !important;
+        }
+
+        .bi-ham-search-pill:focus-within {
+            border-color: var(--bi-sunglo) !important;
+            box-shadow: 0 0 0 3px rgba(219, 108, 124, .15) !important;
+        }
+
+        .bi-ham-input {
+            width: 100% !important;
+            height: 44px !important;
+            line-height: 44px !important;
+            background: #fff !important;
+            border: 1px solid rgba(166, 42, 96, 0.2) !important;
+            border-radius: 10px !important;
+            padding: 0 14px !important;
+            font-size: .9rem !important;
+        }
+
+        .bi-ham-city {
+            flex: 1 1 auto !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            border-left: 1px solid rgba(166, 42, 96, 0.2) !important;
+            padding: 0 14px !important;
+            display: block !important;
+        }
+
+        .bi-ham-search-btn {
+            width: 100% !important;
+            height: 44px !important;
+            border-radius: 10px !important;
+            background: var(--bi-hibiscus) !important;
+            font-size: 1rem !important;
+            font-weight: 600;
+        }
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   5. HERO SECTION  – compact + search button visible
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    .bi-search-hero {
+        padding-top: 2.25rem;
+        padding-bottom: 5rem;
+        /* room above wave */
+    }
+
+    /* Push wave 20px lower so Search btn is never clipped */
+    .bi-search-hero::after {
+        height: 36px;
+        bottom: -20px;
+        /* ← 20px lower than default */
+    }
+
+    .bi-search-hero-title {
+        font-size: clamp(1.3rem, 5.5vw, 1.65rem);
+        line-height: 1.2;
+        margin-bottom: .4rem;
+    }
+
+    .bi-search-hero-sub {
+        font-size: clamp(.85rem, 3.5vw, 1rem);
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Hero mega search form */
+    .bi-mega-search-form .row {
+        row-gap: .6rem !important;
+    }
+
+    .bi-mega-search-form .form-control,
+    .bi-mega-search-form .form-select {
+        height: 48px;
+        font-size: .9rem;
+        padding-left: .9rem;
+        border-radius: var(--bi-r-md) !important;
+    }
+
+    /* Search button – gradient blend, no side gap */
+    .bi-search-hero .bi-search-btn,
+    .bi-mega-search-form .bi-search-btn {
+        height: 48px !important;
+        min-height: 48px;
+        width: 100% !important;
+        padding: 0 1.5rem !important;
+        background: var(--bi-hibiscus) !important;
+        border-color: var(--bi-hibiscus) !important;
+        color: #fff !important;
+        font-size: .95rem;
+        font-weight: 700;
+        border-radius: var(--bi-r-md) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: .5rem;
+        margin: 0 !important;
+        /* no left/right gap */
+    }
+
+    .bi-search-hero .bi-search-btn:hover,
+    .bi-mega-search-form .bi-search-btn:hover {
+        background: var(--bi-hibiscus-dk) !important;
+        border-color: var(--bi-hibiscus-dk) !important;
+    }
+
+    /* Carousel: 16:9 ratio wrapper is self-sizing – no height override needed */
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   6. TYPOGRAPHY SCALING  (fluid via clamp)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    body {
+        font-size: clamp(.9rem, 3.8vw, 1rem);
+    }
+
+    h1,
+    .bi-search-hero-title {
+        font-size: clamp(1.3rem, 5.5vw, 1.7rem);
+    }
+
+    h2,
+    .bi-section-title {
+        font-size: clamp(1.1rem, 4.5vw, 1.4rem);
+    }
+
+    h3 {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+    }
+
+    h4 {
+        font-size: clamp(.9rem, 3.5vw, 1.05rem);
+    }
+
+    /* Headings left aligned on mobile */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        text-align: left;
+    }
+
+    .bi-search-hero h1,
+    .bi-search-hero p {
+        text-align: center;
+    }
+
+    /* keep hero centred */
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   7. BUTTON PERFECTION
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+    .btn {
+        min-height: 48px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        font-size: clamp(.875rem, 3.8vw, 1rem);
+        padding-left: 1.1rem !important;
+        padding-right: 1.1rem !important;
+        white-space: normal;
+        line-height: 1.25;
+    }
+
+    /* Full-width CTAs on mobile */
+    .bi-cta-section .btn,
+    .bi-search-hero .btn,
+    .bi-footer .btn {
+        width: 100% !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   8. SINGLE-COLUMN GRID  (< 576px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 575px) {
+
+    /* Force single column only on listing grids (keep compact 2-col grids intact) */
+    .bi-listing-grid.row-cols-2>*,
+    .bi-search-grid.row-cols-2>* {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    /* Container full-width with safe padding */
+    .container,
+    .container-xl,
+    .container-fluid {
+        padding-left: max(16px, var(--sal));
+        padding-right: max(16px, var(--sar));
+    }
+}
+
+/* Category cards stay 2-col at 576px+ */
+@media (min-width: 576px) and (max-width: 767px) {
+    .row-cols-2>* {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   9. CARD VISUAL BALANCE
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+
+    /* Listing cards */
+    .bi-listing-card {
+        border-radius: var(--bi-r-md) !important;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .bi-card-img-wrap {
+        height: 180px;
+        border-radius: var(--bi-r-md) var(--bi-r-md) 0 0;
+    }
+
+    .bi-listing-card .card-body {
+        padding: 14px 16px 10px !important;
+    }
+
+    .bi-listing-card .card-footer {
+        padding: 8px 16px 12px !important;
+    }
+
+    /* Card footer buttons – clean equal-width single row */
+    .bi-listing-card .card-footer .d-flex {
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .bi-listing-card .card-footer .btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 7px 4px !important;
+        font-size: .8rem !important;
+        white-space: nowrap !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* Category cards */
+    .bi-cat-card-inner {
+        padding: 1.1rem .75rem .9rem;
+        border-radius: var(--bi-r-md) !important;
+    }
+
+    .bi-cat-icon {
+        width: 52px;
+        height: 52px;
+        font-size: 1.4rem;
+    }
+
+    .bi-cat-name {
+        font-size: .85rem;
+        margin-top: .5rem;
+        text-align: center !important;
+    }
+
+    .bi-cat-desc {
+        font-size: .72rem;
+        line-height: 1.4;
+        text-align: center !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   10. SECTIONS – spacing rhythm
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    .bi-section {
+        padding-top: 28px;
+        padding-bottom: 28px;
+    }
+
+    .bi-cta-card {
+        padding: 2rem 1.25rem;
+        border-radius: var(--bi-r-lg);
+        text-align: center;
+    }
+
+    .bi-cta-card h3 {
+        font-size: 1.15rem;
+    }
+
+    /* Section title + browse all row */
+    .bi-section>.container-xl>.d-flex {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .bi-section-title {
+        font-size: 1.1rem !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   11. LISTING DETAIL – STICKY BOTTOM ACTION BAR
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    .bi-sticky-cta {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border-top: 1.5px solid var(--bi-beauty-bush);
+        box-shadow: 0 -4px 16px rgba(166, 42, 96, .12);
+        padding: 10px max(16px, var(--sar)) max(12px, var(--sab)) max(16px, var(--sal));
+        z-index: 1040;
+        display: flex;
+        gap: 10px;
+    }
+
+    .bi-sticky-cta .btn {
+        flex: 1;
+        height: 48px !important;
+        font-size: .875rem;
+        border-radius: 12px !important;
+        gap: 6px;
+    }
+
+    /* Push page content above sticky bar */
+    body:has(.bi-sticky-cta) {
+        padding-bottom: calc(80px + var(--sab));
+    }
+
+    /* Shift floating WhatsApp up so it never overlaps sticky action bar */
+    body:has(.bi-sticky-cta) .bi-floating-whatsapp,
+    .bi-sticky-cta ~ .bi-floating-whatsapp {
+        bottom: calc(76px + var(--sab, 0px)) !important;
+    }
+
+    /* Floating Back to Top mobile positioning & sticky CTA clearance */
+    .bi-back-to-top {
+        bottom: calc(70px + max(16px, env(safe-area-inset-bottom, 0px))) !important;
+        right: max(14px, calc(14px + env(safe-area-inset-right, 0px))) !important;
+        width: 40px !important;
+        height: 40px !important;
+        font-size: 1rem !important;
+    }
+
+    body:has(.bi-sticky-cta) .bi-back-to-top,
+    .bi-sticky-cta ~ .bi-back-to-top {
+        bottom: calc(130px + var(--sab, 0px)) !important;
+    }
+
+    /* Ensure auth sections have bottom clearance on mobile */
+    .bi-auth-section {
+        padding-bottom: calc(64px + var(--sab, 0px)) !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   12. BORDER RADIUS CONSISTENCY
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 575px) {
+    :root {
+        --bi-r-lg: 14px;
+        --bi-r-xl: 18px;
+    }
+
+    /* Prevent pill from looking weird on very narrow screens */
+    .bi-auth-card {
+        border-radius: var(--bi-r-lg) !important;
+        margin: 0 8px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   13. LANDSCAPE ORIENTATION
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-height: 500px) and (orientation: landscape) {
+    .bi-navbar {
+        position: relative !important;
+    }
+
+    /* un-sticky on landscape to save height */
+    .bi-search-hero {
+        padding-top: 1.5rem;
+        padding-bottom: 3rem;
+    }
+
+    .bi-search-hero-title {
+        font-size: 1.15rem;
+    }
+
+    /* Landscape: cap carousel so it doesn't fill whole screen height */
+    .bi-carousel-ratio {
+        max-height: 45vh;
+        padding-bottom: 0;
+        height: 45vh;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   14. OVERFLOW / HORIZONTAL SCROLL FIX
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    /* Prevent any child from stretching beyond viewport.
+       NOTE: section & .container-xl are intentionally EXCLUDED here
+       because horizontal-scroll carousels (.bi-featured-carousel,
+       .bi-adv-carousel) live inside them and need overflow-x:auto
+       to work on touch devices. */
+    footer {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* Non-carousel sections can still be clipped */
+    section:not(.bi-featured-section):not(.bi-adv-section) {
+        max-width: 100%;
+        overflow-x: clip; /* clip (not hidden) so position:sticky still works */
+    }
+
+    /* Carousel sections must NEVER clip horizontally */
+    .bi-featured-section,
+    .bi-adv-section,
+    section:has(.bi-adv-carousel),
+    section:has(.bi-featured-carousel) {
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+    }
+
+    /* Carousel containers – allow horizontal scroll track to breathe */
+    .bi-featured-carousel-container,
+    .bi-adv-carousel-container {
+        overflow: visible;
+    }
+
+    /* The actual scrollable track */
+    .bi-featured-carousel,
+    .bi-adv-carousel {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Admin nav – scrollable pill strip */
+    .bi-admin-nav {
+        overflow-x: auto;
+        flex-wrap: nowrap !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+    }
+
+    .bi-admin-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .bi-admin-nav-item {
+        white-space: nowrap;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   15. TABLET (768–991px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width: 768px) and (max-width: 991px) {
+    .bi-navbar {
+        height: auto;
+        min-height: 60px;
+    }
+
+    .bi-search-hero {
+        padding: 3rem 0 4.5rem;
+    }
+
+    .bi-search-hero::after {
+        height: 40px;
+    }
+
+    .bi-card-img-wrap {
+        height: 190px;
+    }
+
+    .bi-admin-nav {
+        flex-wrap: wrap;
+    }
+
+    .bi-admin-nav-item {
+        font-size: .82rem;
+    }
+
+    /* carousel height controlled by 16:9 ratio wrapper – no override needed */
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   16. PERFORMANCE – prevent layout shift
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+
+    /* Reserve image dimensions so no CLS */
+    /* Reserve dimensions on wrapper, not the absolute img */
+    .bi-carousel-ratio,
+    .bi-card-img-wrap,
+    .bi-detail-hero {
+        contain: layout;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FOOTER – mobile
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+    .bi-footer-bottom .container-xl {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: .35rem;
+    }
+
+    .bi-footer-copy {
+        font-size: .8rem;
+    }
+
+    /* "List Your Business" pill in footer */
+    .bi-footer .btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 48px !important;
+        white-space: normal;
+        line-height: 1.3;
+        text-align: center !important;
+        padding: .55rem 1.5rem !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AD CAROUSEL – Mobile & Tablet Responsive Overrides
+   ─────────────────────────────────────────────────────────────
+   320px → xs: minimal padding, smaller radius
+   375–430px  → comfortable padding
+   768–1023px → slightly more room, still single-slide layout
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── All phones & tablets (max 1023px) ─────────────────────── */
+@media (max-width: 1023px) {
+    .bi-carousel-section {
+        padding-top: 1.5rem;
+    }
+
+    .bi-carousel-container {
+        border-radius: 16px;
+        padding: 0.75rem 0.75rem 2.4rem;
+    }
+
+    /* Always show arrows on touch devices (no hover) */
+    .bi-carousel-prev,
+    .bi-carousel-next {
+        opacity: 0.7 !important;
+    }
+
+    .bi-carousel-prev {
+        left: .25rem !important;
+    }
+
+    .bi-carousel-next {
+        right: .25rem !important;
+    }
+}
+
+/* ── Small phones (max 430px) ──────────────────────────────── */
+@media (max-width: 430px) {
+    .bi-carousel-section {
+        padding-top: 1rem;
+    }
+
+    .bi-carousel-container {
+        border-radius: 12px;
+        padding: 0.5rem 0.5rem 2.2rem;
+    }
+
+    .bi-ad-card {
+        border-radius: 10px;
+    }
+
+    /* Arrow size reduced on very small screens */
+    .bi-carousel-prev,
+    .bi-carousel-next {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: .85rem !important;
+    }
+}
+
+/* ── Tiny phones (max 320px) ────────────────────────────────── */
+@media (max-width: 320px) {
+    .bi-carousel-container {
+        border-radius: 8px;
+        padding: 0.4rem 0.4rem 2rem;
+    }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FEATURED LISTINGS CAROUSEL – Mobile & Tablet
+   ─────────────────────────────────────────────────────────────
+   The carousel uses native CSS scroll. The key fix is ensuring
+   no ancestor clips it with overflow-x:hidden.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── All phones & small tablets (max 767px) ─────────────────── */
+@media (max-width: 767px) {
+
+    /* Section must never clip the scroll track or bottom shadows */
+    .bi-featured-section {
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+    }
+
+    /* Marquee outer: ensure scrollable + visible overflow-y for shadows */
+    .bi-marquee-outer {
+        overflow-x: auto !important;
+        overflow-y: visible !important;
+    }
+
+    /* Keep nav arrows hidden on touch devices */
+    .bi-featured-section .bi-carousel-nav {
+        display: none !important;
+    }
+}
+
+
+/* ── Half-card peek on all phones (shows 1 card + inviting peek) ───── */
+@media (max-width: 575px) {
+    .bi-featured-item,
+    .bi-marquee-item {
+        flex: 0 0 88% !important;
+        width: 88% !important;
+        max-width: 340px !important;
+        scroll-snap-align: start;
+    }
+}
+
+/* ── Tablets 576–767px: show 2 cards ────────────────────────── */
+@media (min-width: 576px) and (max-width: 767px) {
+    .bi-featured-item,
+    .bi-marquee-item {
+        flex: 0 0 50% !important;
+        width: 50% !important;
+        padding: 0 10px;
+    }
+
+    .bi-featured-carousel-container::after {
+        display: none; /* not needed at 2-col */
+    }
+}
+
+/* ── Tablets 768–991px: show 2+ cards ───────────────────────── */
+@media (min-width: 768px) and (max-width: 991px) {
+    .bi-featured-section {
+        overflow-x: visible !important;
+    }
+
+    .bi-featured-carousel-container {
+        overflow: visible;
+    }
+
+    .bi-featured-item,
+    .bi-marquee-item {
+        flex: 0 0 45% !important;
+        width: 45% !important;
+        padding: 0 10px;
+    }
+
+    /* Show nav arrows on tablet (hover works on some tablets) */
+    .bi-featured-section .bi-carousel-nav {
+        display: flex !important;
+        opacity: 0.85 !important;
+    }
+
+    .bi-carousel-prev { left: 0 !important; }
+    .bi-carousel-next { right: 0 !important; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ADVANCED AD CAROUSEL – Mobile & Tablet
+   ═══════════════════════════════════════════════════════════════ */
+
+@media (max-width: 767px) {
+
+    /* Ensure section never clips */
+    .bi-adv-section {
+        overflow-x: visible !important;
+        overflow-y: visible !important;
+    }
+
+    .bi-adv-carousel-container {
+        overflow: visible;
+        padding: 0;
+    }
+
+    .bi-adv-carousel {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        padding: 1rem 4px 1rem;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 16px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x pan-y;
+    }
+
+    /* Consistent peek on all phones */
+    .bi-adv-item {
+        flex: 0 0 88% !important;
+        max-width: 88% !important;
+        padding: 0 8px;
+        transform: none !important; /* disable scale effect on mobile */
+        opacity: 1 !important;
+        scroll-snap-align: center;
+        scroll-snap-stop: normal;
+        will-change: transform;
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+    }
+
+    .bi-adv-item.bi-adv-center {
+        transform: none !important; /* no center-pop on mobile */
+    }
+
+    /* Nav arrows hidden – swipe only on mobile */
+    .bi-adv-nav {
+        display: none !important;
+    }
+}
+
+/* ── Tablets 576–767px: 2 items ─────────────────────────────── */
+@media (min-width: 576px) and (max-width: 767px) {
+    .bi-adv-item {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+        padding: 0 10px;
+        transform: none !important;
+        opacity: 1 !important;
+    }
+}
+
+/* ── Tablets 768–991px: 2–3 items ───────────────────────────── */
+@media (min-width: 768px) and (max-width: 991px) {
+    .bi-adv-section {
+        overflow-x: visible !important;
+    }
+
+    .bi-adv-carousel-container {
+        overflow: visible;
+    }
+
+    .bi-adv-item {
+        flex: 0 0 48% !important;
+    }
+
+    .bi-adv-nav {
+        display: flex !important;
+        opacity: 0.85 !important;
+    }
+
+    .bi-adv-prev { left: 0 !important; }
+    .bi-adv-next { right: 0 !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOUCH TARGET ENFORCEMENT (WCAG 2.2 / Apple 44px min)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    /* Action buttons across cards, listings, and navbars */
+    .card-footer .btn,
+    .bi-list-card .btn,
+    .btn-group .btn,
+    .pagination .page-link,
+    .navbar-toggler {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-sm {
+        min-height: 42px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    /* Floating / Back-to-top */
+    #biBackToTop {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

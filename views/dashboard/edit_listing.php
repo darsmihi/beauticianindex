@@ -1,0 +1,353 @@
+<?php
+// views/dashboard/edit_listing.php
+$pageTitle  = 'Edit Listing';
+include BASE_PATH . 'views/partials/header.php';
+$l = $listing;
+
+$gallery = !empty($l['gallery']) ? json_decode($l['gallery'], true) : [];
+$gallery = is_array($gallery) ? $gallery : [];
+
+$indianStates = INDIAN_STATES;
+?>
+
+<section class="bi-section py-4">
+  <div class="container-xl">
+    <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+      <a href="<?= APP_URL ?>index.php?page=dashboard" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+      </a>
+      <h2 class="fw-800 fs-4 mb-0">Edit Listing</h2>
+      <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
+         class="btn btn-outline-primary btn-sm ms-auto" target="_blank">
+        <i class="bi bi-eye me-1"></i>View Live
+      </a>
+    </div>
+
+    <?php if (!empty($formErrors)): ?>
+      <div class="alert alert-danger mb-3">
+        <ul class="mb-0 ps-3"><?php foreach ($formErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul>
+      </div>
+    <?php endif; ?>
+
+    <form action="<?= APP_URL ?>index.php?page=edit_listing&id=<?= (int)$l['listing_id'] ?>"
+          method="POST" enctype="multipart/form-data" novalidate>
+      <?= csrfField() ?>
+
+      <div class="row g-4">
+
+        <!-- LEFT COLUMN -->
+        <div class="col-lg-8">
+
+          <!-- Basic Info -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-info-circle me-2 text-warning"></i>Basic Information</h5>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Business Name <span class="text-danger">*</span></label>
+                  <input type="text" name="name" class="form-control bi-form-input"
+                         value="<?= h($l['name']) ?>" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Display Name on Site</label>
+                  <input type="text" name="display_name" class="form-control bi-form-input"
+                         value="<?= h($l['display_name'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Owner / Applicant Name</label>
+                  <input type="text" name="applicant_name" class="form-control bi-form-input"
+                         value="<?= h($l['applicant_name'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Specialization</label>
+                  <input type="text" name="specialization" class="form-control bi-form-input"
+                         value="<?= h($l['specialization'] ?? '') ?>"
+                         placeholder="e.g. Bridal, Hair Colour">
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-600">Description</label>
+                  <textarea name="description" class="form-control bi-form-input" rows="4"><?= h($l['description'] ?? '') ?></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-telephone me-2 text-warning"></i>Contact Details</h5>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Phone <span class="text-danger">*</span></label>
+                  <input type="tel" name="phone" class="form-control bi-form-input"
+                         value="<?= h($l['phone'] ?? '') ?>" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">WhatsApp</label>
+                  <input type="tel" name="whatsapp" class="form-control bi-form-input"
+                         value="<?= h($l['whatsapp'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Email</label>
+                  <input type="email" name="email" class="form-control bi-form-input"
+                         value="<?= h($l['email'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Website</label>
+                  <input type="url" name="website" class="form-control bi-form-input"
+                         value="<?= h($l['website'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Working Hours</label>
+                  <input type="text" name="working_hours" class="form-control bi-form-input"
+                         value="<?= h($l['working_hours'] ?? '') ?>" placeholder="e.g. Mon–Sat 9am–8pm">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Social Links -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-share me-2 text-warning"></i>Social Links</h5>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label fw-600"><i class="bi bi-instagram me-1" style="color:#E1306C"></i>Instagram</label>
+                  <div class="input-group">
+                    <span class="input-group-text">@</span>
+                    <input type="text" name="instagram" class="form-control bi-form-input"
+                           value="<?= h($l['instagram'] ?? '') ?>" placeholder="yourstudio">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-600"><i class="bi bi-facebook me-1" style="color:#1877F2"></i>Facebook</label>
+                  <div class="input-group">
+                    <span class="input-group-text">@</span>
+                    <input type="text" name="facebook" class="form-control bi-form-input"
+                           value="<?= h($l['facebook'] ?? '') ?>" placeholder="yourstudio">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-600"><i class="bi bi-telegram me-1" style="color:#229ED9"></i>Telegram</label>
+                  <div class="input-group">
+                    <span class="input-group-text">@</span>
+                    <input type="text" name="telegram" class="form-control bi-form-input"
+                           value="<?= h($l['telegram'] ?? '') ?>" placeholder="handle">
+                  </div>
+                </div>
+                <div class="col-md-12">
+                  <label class="form-label fw-600"><i class="bi bi-youtube me-1" style="color:#FF0000"></i>YouTube Channel</label>
+                  <input type="url" name="youtube" class="form-control bi-form-input"
+                         value="<?= h($l['youtube'] ?? '') ?>" placeholder="https://youtube.com/@channel">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Location -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-geo-alt me-2 text-warning"></i>Location</h5>
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label fw-600">Address <span class="text-danger">*</span></label>
+                  <input type="text" name="address" class="form-control bi-form-input"
+                         value="<?= h($l['address'] ?? '') ?>" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-600">State</label>
+                  <select name="state" class="form-select bi-form-input">
+                    <option value="">Select state…</option>
+                    <?php foreach ($indianStates as $st): ?>
+                      <option value="<?= h($st) ?>" <?= ($l['state'] ?? '') === $st ? 'selected' : '' ?>>
+                        <?= h($st) ?>
+                      </option>
+                    <?php endforeach; ?>
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label fw-600">District / City <span class="text-danger">*</span></label>
+                  <input type="text" name="city" id="cityInput" class="form-control bi-form-input"
+                         value="<?= h($l['city'] ?? '') ?>" required>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-600">Map URL</label>
+                  <input type="url" name="map_url" class="form-control bi-form-input"
+                         value="<?= h($l['map_url'] ?? '') ?>" placeholder="Google Maps link">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Latitude</label>
+                  <input type="number" step="any" name="lat" class="form-control bi-form-input"
+                         value="<?= h($l['lat'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Longitude</label>
+                  <input type="number" step="any" name="lng" class="form-control bi-form-input"
+                         value="<?= h($l['lng'] ?? '') ?>">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Services -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-list-check me-2 text-warning"></i>Services</h5>
+              <div id="servicesContainer">
+                <?php
+                $existingServices = !empty($services) ? $services : [['service_name'=>'','price'=>'']];
+                foreach ($existingServices as $svc): ?>
+                <div class="row g-2 mb-2 service-row">
+                  <div class="col-8">
+                    <input type="text" name="service_name[]" class="form-control bi-form-input"
+                           placeholder="Service name" value="<?= h($svc['service_name'] ?? '') ?>">
+                  </div>
+                  <div class="col-3">
+                    <div class="input-group">
+                      <span class="input-group-text">₹</span>
+                      <input type="number" name="service_price[]" class="form-control bi-form-input"
+                             placeholder="Price" value="<?= h($svc['price'] ?? '') ?>">
+                    </div>
+                  </div>
+                  <div class="col-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-service">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+                <?php endforeach; ?>
+              </div>
+              <button type="button" id="addServiceBtn" class="btn btn-outline-success btn-sm mt-2">
+                <i class="bi bi-plus-circle me-1"></i>Add Service
+              </button>
+            </div>
+          </div>
+
+        </div><!-- /col-lg-8 -->
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-lg-4">
+
+          <!-- Cover Image -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-image me-2 text-warning"></i>Cover Image</h5>
+              <?php if (!empty($l['image'])): ?>
+                <img src="<?= UPLOAD_URL . h($l['image']) ?>" class="img-fluid rounded mb-3" alt="Cover">
+                <small class="text-muted d-block mb-2">Upload new to replace.</small>
+              <?php endif; ?>
+              <input type="file" name="listing_image" class="form-control" accept="image/*">
+              <div class="form-text">JPG/PNG/WebP · Max <?= round(MAX_UPLOAD_SIZE/1024/1024) ?> MB</div>
+            </div>
+          </div>
+
+          <!-- Logo -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-badge me-2 text-warning"></i>Logo / Photo</h5>
+              <?php if (!empty($l['logo'])): ?>
+                <img src="<?= UPLOAD_URL . h($l['logo']) ?>"
+                     class="img-fluid rounded-circle mb-3 border" style="width:80px;height:80px;object-fit:cover" alt="Logo">
+                <small class="text-muted d-block mb-2">Upload new to replace.</small>
+              <?php endif; ?>
+              <input type="file" name="logo_image" class="form-control" accept="image/*">
+              <div class="form-text">Square image · JPG/PNG · Max 2 MB</div>
+            </div>
+          </div>
+
+          <!-- Work Gallery (editable) -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-images me-2 text-warning"></i>Work Gallery</h5>
+              <?php if (!empty($gallery)): ?>
+                <p class="text-muted small mb-2">Click <strong>&times;</strong> on a photo to mark it for removal. Save Changes to apply.</p>
+                <div class="d-flex flex-wrap gap-2 mb-3" id="existingGalleryPreviews">
+                  <?php foreach ($gallery as $g): ?>
+                    <div id="gp-<?= h(md5($g)) ?>" style="position:relative;display:inline-block;width:90px;height:90px;flex-shrink:0;transition:opacity .25s">
+                      <img src="<?= UPLOAD_URL . h($g) ?>"
+                           style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:2px solid #e9ecef;display:block"
+                           alt="gallery photo">
+                      <button type="button"
+                              title="Remove this photo"
+                              onclick="biRemovePhoto(this,'<?= h($g) ?>')"
+                              style="position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#dc3545;border:2px solid #fff;color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2">
+                        &times;
+                      </button>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              <?php endif; ?>
+              <label class="form-label fw-600 small mb-1">Add new photos</label>
+              <!-- Hidden real file input -->
+              <input type="file" name="work_photos[]" id="workPhotosInput"
+                     accept="image/*" multiple data-max-files="5"
+                     style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+              <!-- Styled trigger button -->
+              <button type="button"
+                      onclick="document.getElementById('workPhotosInput').click()"
+                      class="btn btn-outline-secondary btn-sm d-block">
+                <i class="bi bi-plus-circle me-2"></i>Add Photos
+              </button>
+              <div class="form-text mt-1">JPG/PNG/WebP · Max 2 MB · Up to <span id="galleryLimitLabel">5</span> total</div>
+              <!-- New-file preview strip rendered by listing_form.js -->
+              <div id="photoPreviewWrap" class="d-flex flex-wrap mt-2" style="gap:6px"></div>
+
+            </div>
+          </div>
+
+          <!-- Work Video (editable) -->
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-700 mb-3"><i class="bi bi-camera-video me-2 text-warning"></i>Work Video</h5>
+              <?php if (!empty($l['video_path'])): ?>
+                <div class="bi-video-wrap bi-video-wrap--sm">
+                  <video controls class="bi-video-player rounded mb-2">
+                    <source src="<?= UPLOAD_URL . h($l['video_path']) ?>">
+                  </video>
+                </div>
+                <small class="text-muted d-block mb-2">Upload new video below to <strong>replace</strong>.</small>
+              <?php endif; ?>
+              <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/webm">
+              <div class="form-text">MP4/MOV/WebM · Max 50 MB</div>
+            </div>
+          </div>
+
+          <!-- Save -->
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-warning fw-700">
+              <i class="bi bi-save me-2"></i>Save Changes
+            </button>
+            <a href="<?= APP_URL ?>index.php?page=dashboard" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </div><!-- /col-lg-4 -->
+      </div><!-- /row -->
+    </form>
+  </div>
+</section>
+
+<?php
+$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js"></script>' .
+               '<script src="' . APP_URL . 'assets/js/listing_form.js"></script>' .
+               '<script src="' . APP_URL . 'assets/js/upload-validate.js"></script>' .
+               '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' .
+               '<script>
+function biRemovePhoto(btn, filename) {
+  var card = btn.parentNode;
+  card.style.opacity = "0.3";
+  card.style.outline = "3px dashed #dc3545";
+  card.style.borderRadius = "10px";
+  btn.disabled = true;
+  btn.style.background = "#6c757d";
+  var form = document.querySelector("form[action*=edit_listing]");
+  if (form) {
+    var inp = document.createElement("input");
+    inp.type = "hidden";
+    inp.name = "remove_photos[]";
+    inp.value = filename;
+    form.appendChild(inp);
+  }
+}
+</script>';
+include BASE_PATH . 'views/partials/footer.php';
+?>

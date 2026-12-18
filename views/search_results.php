@@ -1,0 +1,192 @@
+<?php
+// views/search_results.php
+$pageTitle = 'Search Results';
+if (!empty($query) || !empty($city)) {
+    $parts = [];
+    if ($query) $parts[] = '"' . h($query) . '"';
+    if ($city)  $parts[] = h($city);
+    $pageTitle = 'Results for ' . implode(' in ', $parts);
+}
+include BASE_PATH . 'views/partials/header.php';
+
+$selectedCatId = $categoryId;
+?>
+
+<section class="bi-section py-4">
+  <div class="container-xl">
+
+    <!-- Search refinement bar -->
+    <form action="<?= APP_URL ?>index.php" method="GET" class="bi-search-refine-bar mb-4 position-relative">
+      <input type="hidden" name="page" value="search">
+      <div class="row g-2">
+        <div class="col-md-4 col-sm-6">
+          <input type="text" name="q" class="form-control" placeholder="Service or business…"
+                 value="<?= h($query) ?>">
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <input type="text" name="city" class="form-control" placeholder="City or area"
+                 value="<?= h($city) ?>">
+        </div>
+        <div class="col-md-3 col-sm-6">
+          <select name="cat" class="form-select">
+            <option value="">All Categories</option>
+            <?php foreach ($categories as $cat): ?>
+              <option value="<?= (int)$cat['category_id'] ?>"
+                <?= $selectedCatId === (int)$cat['category_id'] ? 'selected' : '' ?>>
+                <?= h($cat['name']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-md-2 col-sm-6">
+          <button class="btn btn-warning w-100 fw-600" type="submit">
+            <i class="bi bi-search me-1"></i>Filter
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Results header -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <h2 class="fs-5 fw-700 mb-0">
+        <?= $total ?> listing<?= $total !== 1 ? 's' : '' ?> found
+        <?php if ($query): ?> for <em><?= h($query) ?></em><?php endif; ?>
+        <?php if ($city):  ?> in <em><?= h($city) ?></em><?php endif; ?>
+      </h2>
+      <div class="btn-group btn-group-sm" role="group">
+        <button class="btn btn-outline-secondary active" id="gridViewBtn" title="Grid view">
+          <i class="bi bi-grid-3x3-gap"></i>
+        </button>
+        <button class="btn btn-outline-secondary" id="listViewBtn" title="List view">
+          <i class="bi bi-list-ul"></i>
+        </button>
+      </div>
+    </div>
+
+    <?php if (empty($listings)): ?>
+      <div class="bi-empty-state text-center py-5 px-3 my-4 mx-auto bg-white rounded-4 shadow-sm" style="max-width: 600px;">
+        <svg class="bi-empty-svg mb-3" width="160" height="140" viewBox="0 0 160 140" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="80" cy="70" r="56" fill="#FFF0F3"/>
+          <circle cx="80" cy="70" r="42" fill="#FFE2E7"/>
+          <!-- Magnifying glass -->
+          <circle cx="72" cy="62" r="26" stroke="#A62A60" stroke-width="4.5" fill="#FFFFFF"/>
+          <path d="M91 81L114 104" stroke="#A62A60" stroke-width="5" stroke-linecap="round"/>
+          <!-- Sparkles & beauty accents -->
+          <path d="M72 48V56M72 68V76M58 62H66M78 62H86" stroke="#DB6C7C" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M112 42L114 46L118 48L114 50L112 54L110 50L106 48L110 46L112 42Z" fill="#F59E0B"/>
+          <circle cx="44" cy="52" r="3" fill="#DB6C7C"/>
+          <circle cx="120" cy="82" r="2.5" fill="#F59E0B"/>
+        </svg>
+        <h4 class="fw-700 mb-2" style="color: var(--bi-dark);">No matching professionals found</h4>
+        <p class="text-muted mb-3" style="max-width: 440px; margin: 0 auto;">
+          <?php if (!empty($query)): ?>
+            We couldn't find matches for "<strong><?= h($query) ?></strong>"<?= !empty($city) ? ' in ' . h($city) : '' ?>.
+          <?php else: ?>
+            No listings matched your selected filters.
+          <?php endif; ?>
+          Try searching for popular beauty services:
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+          <a href="<?= APP_URL ?>index.php?page=search&q=Bridal" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Bridal Makeup</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Hair" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Hair Styling</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Parlour" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Beauty Parlour</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Skin" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Skin Care</a>
+        </div>
+        <div>
+          <a href="<?= APP_URL ?>index.php?page=search" class="btn bi-btn-cta px-4 py-2">
+            <i class="bi bi-arrow-counterclockwise me-2"></i>Clear Filters & View All
+          </a>
+        </div>
+      </div>
+    <?php else: ?>
+      <!-- Grid view -->
+      <div id="gridView" class="row g-4 row-cols-1 row-cols-sm-2 row-cols-lg-3">
+        <?php foreach ($listings as $listing): ?>
+          <?php include BASE_PATH . 'views/partials/listing_card.php'; ?>
+        <?php endforeach; ?>
+      </div>
+
+      <!-- List view (hidden by default) -->
+      <div id="listView" style="display:none">
+        <?php foreach ($listings as $l): ?>
+          <?php
+          $imgS = !empty($l['image']) ? UPLOAD_URL . h($l['image']) : APP_URL . 'assets/images/placeholder.jpg';
+          $starsS = '';
+          $avgS = round((float)($l['avg_rating'] ?? 0));
+          for ($i=1;$i<=5;$i++) $starsS .= '<i class="bi bi-star'.($i<=$avgS?'-fill text-warning':' text-muted').'"></i>';
+          ?>
+          <div class="bi-list-card d-flex gap-3 mb-3 p-3 bg-white rounded shadow-sm">
+            <img src="<?= $imgS ?>" alt="<?= h($l['name']) ?>"
+                 class="bi-list-thumb rounded" width="120" height="90" loading="lazy">
+            <div class="flex-grow-1">
+              <h5 class="fw-700 mb-1">
+                <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
+                   class="text-decoration-none text-dark"><?= h($l['name']) ?></a>
+              </h5>
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <?= $starsS ?>
+                <span class="text-muted small">(<?= (int)($l['review_count'] ?? 0) ?>)</span>
+                <span class="badge bg-light text-dark border small"><?= h($l['category_name']) ?></span>
+              </div>
+              <p class="text-muted small mb-2">
+                <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($l['city'] ?? '') ?>
+              </p>
+              <div class="d-flex gap-2 flex-wrap">
+                <?php if ($l['phone']): ?>
+                  <a href="tel:<?= h($l['phone']) ?>" class="btn btn-danger btn-sm fw-600">
+                    <i class="bi bi-telephone-fill me-1"></i>Call
+                  </a>
+                <?php endif; ?>
+                <?php if ($l['whatsapp']): ?>
+                  <a href="<?= formatWhatsAppUrl($l['whatsapp']) ?>"
+                     target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm fw-600">
+                    <i class="bi bi-whatsapp me-1"></i>WhatsApp
+                  </a>
+                <?php endif; ?>
+                <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
+                   class="btn btn-outline-warning btn-sm fw-600">
+                  View Details
+                </a>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <!-- Pagination -->
+      <?php if ($totalPages > 1): ?>
+        <nav class="mt-4">
+          <ul class="pagination justify-content-center">
+            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+              <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+                <a class="page-link"
+                   href="<?= APP_URL ?>index.php?page=search&q=<?= urlencode($query) ?>&city=<?= urlencode($city) ?>&cat=<?= $selectedCatId ?><?= !empty($featuredOnly) ? '&featured=1' : '' ?>&p=<?= $p ?>">
+                  <?= $p ?>
+                </a>
+              </li>
+            <?php endfor; ?>
+          </ul>
+        </nav>
+      <?php endif; ?>
+
+    <?php endif; ?>
+
+  </div>
+</section>
+
+<?php
+$extraFooter = '<script>
+document.getElementById("gridViewBtn").addEventListener("click",function(){
+  document.getElementById("gridView").style.display="";
+  document.getElementById("listView").style.display="none";
+  this.classList.add("active");
+  document.getElementById("listViewBtn").classList.remove("active");
+});
+document.getElementById("listViewBtn").addEventListener("click",function(){
+  document.getElementById("gridView").style.display="none";
+  document.getElementById("listView").style.display="";
+  this.classList.add("active");
+  document.getElementById("gridViewBtn").classList.remove("active");
+});
+</script>';
+include BASE_PATH . 'views/partials/footer.php'; ?>

@@ -1,0 +1,811 @@
+<?php
+// ============================================================
+// index.php – Front Controller
+// ============================================================
+
+define('BASE_PATH', __DIR__ . '/');
+
+require_once BASE_PATH . 'config/env_loader.php';
+
+// ── Environment & Debug mode ──────────────────────────────────
+$reqHost    = strtolower($_SERVER['HTTP_HOST'] ?? '');
+$hostNoPort = preg_replace('/:\d+$/', '', $reqHost);
+$remoteAddr = $_SERVER['REMOTE_ADDR'] ?? '';
+$baseNorm   = str_replace('\\', '/', BASE_PATH);
+$isProdHost = str_contains($baseNorm, '/home/u194459539')
+           || str_contains($baseNorm, 'domains/beauticianindex.com')
+           || str_contains($hostNoPort, 'beauticianindex.com');
+$isLoopback = in_array($remoteAddr, ['127.0.0.1', '::1'], true)
+           || (bool)preg_match('/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/', $remoteAddr);
+
+$isLocalDev = !$isProdHost
+    && $isLoopback
+    && (empty($hostNoPort)
+        || in_array($hostNoPort, ['localhost', '127.0.0.1', '::1'], true)
+        || (function_exists('str_ends_with') ? (str_ends_with($hostNoPort, '.local') || str_ends_with($hostNoPort, '.test') || str_ends_with($hostNoPort, '.localhost')) : false)
+        || (bool)preg_match('/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/', $hostNoPort));
+
+$debugSecret  = getenv('BI_DEBUG_SECRET') ?: '';
+$debugEnabled = filter_var(getenv('BI_DEBUG_ENABLED') ?: false, FILTER_VALIDATE_BOOLEAN)
+    || ($isLocalDev && isset($_GET['debug']))
+    || (!empty($debugSecret) && hash_equals($debugSecret, (string)($_GET['debug'] ?? '')));
+
+if ($debugEnabled) {
+    ini_set('display_errors', 1);
+    error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', 0);
+    error_reporting(0);
+}
+
+// ── Global Exception Handler ──────────────────────────────────
+set_exception_handler(function (\Throwable $e) use ($debugEnabled) {
+    // Log the error securely
+    $logFile = BASE_PATH . 'config/error.log';
+    $timestamp = date('Y-m-d H:i:s');
+    error_log("[$timestamp] " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine() . "\n", 3, $logFile);
+
+    // If strictly in debug mode, show it
+    if ($debugEnabled) {
+        echo '<pre style="padding:20px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;">';
+        echo "<b>Fatal Error:</b> " . htmlspecialchars($e->getMessage()) . "\n\n";
+        echo htmlspecialchars($e->getTraceAsString());
+        echo '</pre>';
+        exit;
+    }
+
+    // Generic safe 500 response
+    http_response_code(500);
+    echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>500 Internal Error</title>';
+    echo '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8f9fa;color:#212529;display:flex;align-items:center;justify-content:center;height:100vh;margin:0} .box{background:#fff;padding:2rem 3rem;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.08);text-align:center;} h1{color:#dc3545;margin-top:0;} p{color:#6c757d;margin-bottom:0;}</style></head>';
+    echo '<body><div class="box"><h1>Server Error</h1><p>Something went wrong on our end. Our team has been notified.</p></div></body></html>';
+    exit;
+});
+
+// ── Auto-detect APP_URL (with Host header allowlist) ─────────
+// Prefers BI_APP_URL from .env when set; otherwise validates HTTP_HOST.
+(function () use ($isLocalDev, $hostNoPort) {
+    $envAppUrl = trim((string)(getenv('BI_APP_URL') ?: ''));
+    if ($envAppUrl !== '' && filter_var($envAppUrl, FILTER_VALIDATE_URL)) {
+        define('APP_URL', rtrim($envAppUrl, '/') . '/');
+        return;
+    }
+
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+              || (($_SERVER['SERVER_PORT'] ?? 80) == 443)
+              || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        ? 'https' : 'http';
+
+    $allowedRaw = (string)(getenv('BI_ALLOWED_HOSTS') ?: 'beauticianindex.com,www.beauticianindex.com');
+    $allowedHosts = array_filter(array_map('strtolower', array_map('trim', explode(',', $allowedRaw))));
+
+    $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $isValidHost = preg_match('/^[a-zA-Z0-9.\-:\[\]]+$/', $rawHost)
+        && ($isLocalDev || in_array($hostNoPort, $allowedHosts, true));
+
+    if (!$isValidHost) {
+        $rawHost = $allowedHosts[0] ?? 'beauticianindex.com';
+        $scheme  = 'https';
+    }
+
+    $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
+    $url = $scheme . '://' . $rawHost . ($dir !== '' ? $dir . '/' : '/');
+    define('APP_URL', $url);
+})();
+
+require_once BASE_PATH . 'config/constants.php';
+require_once BASE_PATH . 'config/security.php';
+require_once BASE_PATH . 'config/session.php';
+require_once BASE_PATH . 'config/db_config.php';
+require_once BASE_PATH . 'config/object_cache.php';
+
+
+// ── Clean RESTful & Query URL Router ──────────────────────────
+$requestUri  = $_SERVER['REQUEST_URI'] ?? '/';
+$scriptName  = $_SERVER['SCRIPT_NAME'] ?? '';
+$scriptDir   = str_replace('\\', '/', dirname($scriptName));
+
+// Extract path without query string
+$requestPath = parse_url($requestUri, PHP_URL_PATH) ?? '/';
+
+// Strip base directory prefix (supports both domain root and subfolders like /beauty/)
+if ($scriptDir !== '/' && $scriptDir !== '.' && $scriptDir !== '') {
+    if (str_starts_with($requestPath, $scriptDir)) {
+        $requestPath = substr($requestPath, strlen($scriptDir));
+    }
+}
+$requestPath = trim($requestPath, '/');
+if ($requestPath === 'index.php') {
+    $requestPath = '';
+}
+
+// 1. Explicit query parameter has highest priority for 100% backward compatibility
+if (isset($_GET['page']) && trim($_GET['page']) !== '') {
+    $page = trim($_GET['page']);
+} elseif ($requestPath === '') {
+    $page = 'home';
+} else {
+    // 2. Parse clean RESTful URL segments
+    $segments = explode('/', $requestPath);
+    $seg0 = strtolower($segments[0]);
+
+    // Normalize kebab-case URL aliases
+    $aliases = [
+        'add-listing'           => 'add_listing',
+        'create-account'        => 'create_account',
+        'reset-listing'         => 'reset_listing_form',
+        'privacy-policy'        => 'privacy',
+        'terms-and-conditions'  => 'terms',
+        'terms-conditions'      => 'terms',
+        'refund-policy'         => 'refund',
+        'advertising-policy'    => 'advertising_policy',
+        'subscription-info'     => 'subscription_info',
+        'google-auth'           => 'google_auth',
+        'google-callback'       => 'google_callback',
+        'my-dashboard'          => 'dashboard',
+    ];
+    if (isset($aliases[$seg0])) {
+        $seg0 = $aliases[$seg0];
+    }
+
+    // Dynamic RESTful parameters
+    if ($seg0 === 'listing') {
+        $page = 'listing';
+        if (!empty($segments[1])) {
+            $_GET['slug'] = $segments[1];
+        }
+    } elseif ($seg0 === 'category') {
+        $page = 'search';
+        if (!empty($segments[1])) {
+            $_GET['cat_slug'] = $segments[1];
+        }
+    } elseif ($seg0 === 'browse') {
+        $page = 'search';
+    } else {
+        $page = $seg0;
+    }
+}
+
+// Expose resolved route globally
+$GLOBALS['currentPage'] = $page;
+$method = $_SERVER['REQUEST_METHOD'];
+
+// Detect oversized POST bodies wiped by PHP post_max_size before CSRF check runs
+if ($method === 'POST' && empty($_POST) && empty($_FILES) && !empty($_SERVER['CONTENT_LENGTH'])) {
+    $parseIniBytes = static function (string $val): int {
+        $val = trim($val);
+        if ($val === '') return 0;
+        $unit = strtolower(substr($val, -1));
+        $num  = (int)$val;
+        return match ($unit) {
+            'g'     => $num * 1024 * 1024 * 1024,
+            'm'     => $num * 1024 * 1024,
+            'k'     => $num * 1024,
+            default => $num,
+        };
+    };
+    $maxPostBytes = $parseIniBytes((string)ini_get('post_max_size'));
+    if ($maxPostBytes > 0 && (int)$_SERVER['CONTENT_LENGTH'] > $maxPostBytes) {
+        $limitMb = round($maxPostBytes / 1048576, 1);
+        flash("Upload too large. Total request size must be under {$limitMb} MB.", FLASH_ERROR);
+        $referer = $_SERVER['HTTP_REFERER'] ?? APP_URL;
+        $refHost = parse_url($referer, PHP_URL_HOST);
+        $appHost = parse_url(APP_URL, PHP_URL_HOST);
+        redirect(($refHost && $appHost && strcasecmp($refHost, $appHost) === 0) ? $referer : APP_URL);
+        exit;
+    }
+}
+
+// ── Route table ──────────────────────────────────────────────
+switch ($page) {
+
+    // ── Home ─────────────────────────────────────────────────
+    case 'home':
+    case '':
+        require_once BASE_PATH . 'controllers/HomeController.php';
+        (new HomeController())->index();
+        break;
+
+    // ── Search ───────────────────────────────────────────────
+    case 'search':
+        $allowedParams = [
+            'q'        => $_GET['q'] ?? '',
+            'city'     => $_GET['city'] ?? '',
+            'cat'      => $_GET['cat'] ?? '',
+            'cat_slug' => $_GET['cat_slug'] ?? '',
+            'featured' => $_GET['featured'] ?? '',
+            'p'        => $_GET['p'] ?? 1
+        ];
+        
+        // Save user's searched city context globally
+        if (isset($_GET['city'])) {
+            $userCity = trim($_GET['city']);
+            $isCookieSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['SERVER_PORT'] ?? 80) == 443)
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+            setcookie('user_city', $userCity, [
+                'expires'  => time() + 86400 * 30,
+                'path'     => '/',
+                'secure'   => $isCookieSecure,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+            $_COOKIE['user_city'] = $userCity; 
+        }
+
+        $qHash     = md5(json_encode($allowedParams));
+        $cacheFile = BASE_PATH . 'cache/search_' . $qHash . '.html';
+        $cacheTime = 300; // 5 mins
+        
+        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime && !isLoggedIn()) {
+            readfile($cacheFile);
+            break;
+        }
+        if (!isLoggedIn()) {
+            ob_start();
+        }
+
+        // Search rate limiting (Anti-scraping: 30 searches per minute)
+        if (!RateLimiter::check('search', 30, 60)) {
+            http_response_code(429);
+            echo "Too Many Requests. Please slow down your searches.";
+            if (!isLoggedIn()) ob_end_flush();
+            break;
+        }
+
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->search();
+
+        if (!isLoggedIn()) {
+            $html = ob_get_contents();
+            ob_end_flush();
+            file_put_contents($cacheFile, $html);
+        }
+        break;
+
+    // ── Search Autocomplete (JSON) ───────────────────────────
+    case 'autocomplete':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->autocomplete();
+        break;
+
+    // ── Listing Detail ────────────────────────────────────────
+    case 'listing':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        $slug = $_GET['slug'] ?? '';
+        (new ListingController())->show($slug);
+        break;
+
+    case 'submit_review':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->submitReview((int)($_POST['listing_id'] ?? 0));
+        break;
+
+    // ── Auth ─────────────────────────────────────────────────
+    case 'login':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        $ctrl = new AuthController();
+        ($method === 'POST') ? $ctrl->handleLogin() : $ctrl->showLogin();
+        break;
+
+    case 'forgot_password':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        $ctrl = new AuthController();
+        ($method === 'POST') ? $ctrl->handleForgotPassword() : $ctrl->showForgotPassword();
+        break;
+
+    case 'reset_password':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        $ctrl = new AuthController();
+        ($method === 'POST') ? $ctrl->handleResetPassword() : $ctrl->showResetPassword();
+        break;
+
+    // ── Dev Login (explicitly opted-in loopback localhost only) ──
+    case 'dev_login':
+        $devIp = $_SERVER['REMOTE_ADDR'] ?? '';
+        $isDevIpLoopback = in_array($devIp, ['127.0.0.1', '::1'], true)
+            || (bool)preg_match('/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/', $devIp);
+        if (!defined('LOCAL_DEV_LOGIN') || LOCAL_DEV_LOGIN !== true || !$isDevIpLoopback || $isProdHost) {
+            http_response_code(403);
+            flash('Dev login is not available in this environment.', FLASH_ERROR);
+            redirect(APP_URL);
+            break;
+        }
+
+        $devRole = ($_GET['role'] ?? 'admin') === 'business' ? ROLE_BUSINESS : ROLE_ADMIN;
+        $devEmail = $devRole === ROLE_ADMIN ? 'dev-admin@localhost.test' : 'dev-business@localhost.test';
+        $devName  = $devRole === ROLE_ADMIN ? 'Dev Admin' : 'Dev Business';
+
+        require_once BASE_PATH . 'models/UserModel.php';
+        $userModel = new UserModel();
+        $devUser = $userModel->findByEmail($devEmail);
+
+        if (!$devUser) {
+            // Auto-create the dev user in the database
+            $userId = $userModel->create([
+                'name'          => $devName,
+                'email'         => $devEmail,
+                'phone'         => '0000000000',
+                'password_hash' => password_hash('dev_password_localhost', PASSWORD_BCRYPT, ['cost' => 10]),
+                'role'          => $devRole,
+            ]);
+            $devUser = $userModel->findById($userId);
+        }
+
+        loginUser($devUser);
+        flash('🛠️ Dev login active as ' . h($devName) . ' (' . $devRole . ')', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=' . ($devRole === ROLE_ADMIN ? 'admin' : 'dashboard'));
+        break;
+
+    case 'logout':
+        if ($method !== 'POST') {
+            http_response_code(405);
+            redirect(APP_URL);
+            break;
+        }
+        verifyCsrf();
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        (new AuthController())->handleLogout();
+        break;
+
+    case 'register':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        $ctrl = new AuthController();
+        ($method === 'POST') ? $ctrl->handleRegister() : $ctrl->showRegister();
+        break;
+
+    // ── Account creation page (post-payment) ──────────────────
+    case 'create_account':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        $ctrl    = new AuthController();
+        $orderId = $_GET['order_id'] ?? ($_SESSION['pending_order_id'] ?? '');
+        if ($method === 'POST') {
+            $ctrl->handleSignup();
+        } else {
+            $errors = $_SESSION['signup_errors'] ?? [];
+            unset($_SESSION['signup_errors']);
+            include BASE_PATH . 'views/auth/create_account.php';
+        }
+        break;
+
+    // ── Google OAuth ──────────────────────────────────────────
+    case 'google_auth':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        (new AuthController())->googleRedirect();
+        break;
+
+    case 'google_callback':
+        require_once BASE_PATH . 'controllers/AuthController.php';
+        (new AuthController())->googleCallback();
+        break;
+
+    // ── Add Listing (multi-step wizard) ───────────────────────
+    case 'add_listing':
+        require_once BASE_PATH . 'controllers/AddListingController.php';
+        $ctrl = new AddListingController();
+        $step = (int)($_GET['step'] ?? 1);
+        ($method === 'POST') ? $ctrl->process($step) : $ctrl->show($step);
+        break;
+
+    case 'reset_listing_form':
+        requireLogin();
+        require_once BASE_PATH . 'controllers/AddListingController.php';
+        (new AddListingController())->reset();
+        break;
+
+    // ── Payment ───────────────────────────────────────────────
+    case 'payment_verify':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->verifyPayment();
+        break;
+
+    case 'payment_failed':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->paymentFailed();
+        break;
+
+    // ── Business Dashboard ────────────────────────────────────
+    case 'dashboard':
+        require_once BASE_PATH . 'controllers/DashboardController.php';
+        (new DashboardController())->index();
+        break;
+
+    case 'edit_listing':
+        require_once BASE_PATH . 'controllers/DashboardController.php';
+        $ctrl = new DashboardController();
+        $id   = (int)($_GET['id'] ?? 0);
+        ($method === 'POST') ? $ctrl->update($id) : $ctrl->showEdit($id);
+        break;
+
+    case 'delete_listing':
+        require_once BASE_PATH . 'controllers/DashboardController.php';
+        (new DashboardController())->delete((int)($_POST['listing_id'] ?? 0));
+        break;
+
+    // ── Admin ─────────────────────────────────────────────────
+    case 'admin':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->index();
+        break;
+
+    case 'admin_users':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->users();
+        break;
+
+    case 'admin_listings':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->listings();
+        break;
+
+    case 'admin_toggle_featured':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleFeatured((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_status':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleStatus((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_delete_listing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteListing((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_add_listing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        $ctrl = new AdminController();
+        ($method === 'POST') ? $ctrl->addListing() : $ctrl->showAddListing();
+        break;
+
+    case 'admin_edit_listing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->showEditListing((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_update_listing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->updateListing((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_categories':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->categories();
+        break;
+
+    case 'admin_add_category':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->addCategory();
+        break;
+
+    case 'admin_delete_category':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteCategory((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_reviews':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->reviews();
+        break;
+
+    case 'admin_delete_review':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteReview((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_approve_review':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->approveReview((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_ads':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->ads();
+        break;
+
+    // ── Admin: Products / Shop ─────────────────────────────────
+    case 'admin_products':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->products();
+        break;
+
+    case 'admin_add_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->showAddProduct();
+        break;
+
+    case 'admin_store_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->storeProduct();
+        break;
+
+    case 'admin_edit_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->showEditProduct((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_update_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->updateProduct((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleProduct((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_delete_product':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteProduct((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_add_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->addAd();
+        break;
+
+    case 'admin_delete_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteAd((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleAd((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_carousel':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleCarousel();
+        break;
+
+    case 'admin_edit_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->editAd((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_save_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->saveAd((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_update_ad_order':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->updateAdOrder();
+        break;
+
+    // ── Admin: Advanced Ads (Ad Carousel) ─────────────────────────
+    case 'admin_advanced_ads':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->advancedAds();
+        break;
+
+    case 'admin_add_advanced_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->addAdvancedAd();
+        break;
+
+    case 'admin_delete_advanced_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteAdvancedAd((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_advanced_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleAdvancedAd((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_edit_advanced_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->editAdvancedAd((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_save_advanced_ad':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->saveAdvancedAd((int)($_POST['id'] ?? 0));
+        break;
+
+    // ── Pricing & Offers ──────────────────────────────────────
+    case 'admin_pricing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->pricing();
+        break;
+
+    case 'admin_save_pricing':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->savePricing();
+        break;
+
+    case 'admin_promotions':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->promotions();
+        break;
+
+    case 'admin_save_promotion':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->savePromotion();
+        break;
+
+    case 'admin_delete_promotion':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deletePromotion((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_coupons':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->coupons();
+        break;
+
+    case 'admin_save_coupon':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->saveCoupon();
+        break;
+
+    case 'admin_delete_coupon':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteCoupon((int)($_POST['id'] ?? 0));
+        break;
+
+    // ── Pop Ups ──────────────────────────────────────────────
+    case 'admin_popups':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->popups();
+        break;
+
+    case 'admin_popups_action':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->handlePopupAction();
+        break;
+
+    // ── Admin Events ─────────────────────────────────────────
+    case 'admin_events':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->events();
+        break;
+
+    case 'admin_add_event':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->addEvent();
+        break;
+
+    case 'admin_edit_event':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->showEditEvent((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_update_event':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->updateEvent((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_event':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleEvent((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_toggle_home_events':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->toggleHomeEvents();
+        break;
+
+    case 'admin_delete_event':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteEvent((int)($_POST['id'] ?? 0));
+        break;
+
+    case 'admin_payment_report':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->paymentReport();
+        break;
+
+    // ── Coupon Sales Tracker ─────────────────────────────────
+    case 'admin_coupon_sales':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->couponSales();
+        break;
+
+    case 'admin_save_coupon_sale':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->saveCouponSale();
+        break;
+
+
+
+    case 'admin_export_coupon_sales':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->exportCouponSalesCsv();
+        break;
+
+    case 'admin_add_coupon_field':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->addCouponField();
+        break;
+
+    case 'admin_delete_coupon_field':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->deleteCouponField();
+        break;
+
+    case 'admin_change_password':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->showChangePassword();
+        break;
+
+    case 'admin_update_password':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->updatePassword();
+        break;
+
+    // ── Public Events page ────────────────────────────────────
+    case 'events':
+        require_once BASE_PATH . 'models/EventModel.php';
+        $events = (new EventModel())->getActive();
+        include BASE_PATH . 'views/events.php';
+        break;
+
+    // ── Public Shop page ──────────────────────────────────────
+    case 'shop':
+        $_GET['cat'] = 4;
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->search();
+        break;
+
+    // ── Apply Coupon (AJAX) ───────────────────────────────────
+    case 'apply_coupon':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->applyCoupon();
+        break;
+
+    // ── Payment (clean URLs – bypasses Cloudflare WAF on add_listing/payment_verify)
+    case 'checkout':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->createOrder();
+        break;
+
+    case 'pay_done':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->verifyPayment();
+        break;
+
+    case 'pay_fail':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->paymentFailed();
+        break;
+
+    case 'razorpay_webhook':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->handleWebhook();
+        break;
+
+    // ── Geocode proxy (server-side Nominatim call) ────────────
+    case 'geocode':
+        include BASE_PATH . 'geocode.php';
+        break;
+
+    // ── Legal pages ───────────────────────────────────────────
+    case 'privacy':
+        include BASE_PATH . 'views/legal/privacy.php';
+        break;
+
+    case 'terms':
+        include BASE_PATH . 'views/legal/terms.php';
+        break;
+
+    case 'refund':
+        include BASE_PATH . 'views/legal/refund.php';
+        break;
+
+    case 'advertising_policy':
+        include BASE_PATH . 'views/legal/advertising.php';
+        break;
+
+    case 'subscription_info':
+        include BASE_PATH . 'views/legal/subscription.php';
+        break;
+
+    // ── 404 ──────────────────────────────────────────────────
+    default:
+        http_response_code(404);
+        include BASE_PATH . 'views/404.php';
+}

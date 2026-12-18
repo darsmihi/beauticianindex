@@ -1,0 +1,386 @@
+<?php
+// ============================================================
+// controllers/PaymentController.php
+// ============================================================
+
+require_once BASE_PATH . 'models/PaymentModel.php';
+
+class PaymentController {
+
+    // ── Step 5 (internal): Create Razorpay Order ─────────────
+    public function createOrder(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . 'index.php?page=add_listing');
+            return;
+        }
+
+        verifyCsrf();
+
+        if (empty($_POST['agree_subscription'])) {
+            flash('Please agree to the subscription terms before proceeding to payment.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=add_listing&step=5');
+            return;
+        }
+
+        // Enforce 1-listing-per-user rule inside createOrder() as well (prevents concurrent two-tab double payment)
+        if (isLoggedIn()) {
+            $user = currentUser();
+            if ($user['role'] !== ROLE_ADMIN) {
+                require_once BASE_PATH . 'models/ListingModel.php';
+                if ((new ListingModel())->hasListingForUser((int)$user['user_id'])) {
+                    flash('You already have a listing associated with your account.', FLASH_ERROR);
+                    redirect(APP_URL . 'index.php?page=dashboard');
+                    return;
+                }
+            }
+        }
+
+        $listingData = $_SESSION['pending_listing'] ?? [];
+        if (empty($listingData)) {
+            flash('No listing data found. Please start again.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=add_listing');
+            return;
+        }
+
+        // Fetch dynamic pricing
+        require_once BASE_PATH . 'models/PricingModel.php';
+        $pricingModel = new PricingModel();
+        
+        $couponCode = $_SESSION['applied_coupon_code'] ?? null;
+        $priceData = $pricingModel->calculateFinalPrice($couponCode);
+        $finalAmountPaise = $priceData['final_amount'];
+
+        // Persist pricing snapshot (duration, coupon, promo) inside temp_listing_data for atomic finalization & webhook recovery
+        $listingData['duration_days']   = max(1, (int)($priceData['duration_days'] ?? 365));
+        $listingData['original_amount'] = (int)($priceData['original_amount'] ?? $finalAmountPaise);
+        $listingData['discount_amount'] = (int)($priceData['discount'] ?? 0);
+        if ($couponCode && $priceData['applied'] === 'coupon') {
+            $listingData['applied_coupon'] = strtoupper(trim($couponCode));
+        } else {
+            unset($listingData['applied_coupon']);
+        }
+        if ($priceData['active_promo_name'] && $priceData['applied'] === 'promotion') {
+            $listingData['applied_promo'] = $priceData['active_promo_name'];
+        } else {
+            unset($listingData['applied_promo']);
+        }
+
+        // ── ₹0 FREE ENROLLMENT — bypass Razorpay entirely ───────
+        if ($finalAmountPaise === 0) {
+            $pm = new PaymentModel();
+            $freeOrderId = $pm->createFreeOrder([
+                'user_id'           => isLoggedIn() ? currentUser()['user_id'] : null,
+                'temp_listing_data' => $listingData,
+            ]);
+
+            if (isLoggedIn()) {
+                $this->createListingForLoggedInUser($freeOrderId);
+            } else {
+                // Record coupon usage atomically once on verified free order
+                $pm->markPaidAndRecordCoupon($freeOrderId, 'FREE_PAYMENT', 'FREE_BYPASS');
+                unset($_SESSION['applied_coupon_code']);
+                $_SESSION['pending_order_id'] = $freeOrderId;
+                redirect(APP_URL . 'index.php?page=create_account');
+            }
+            return;
+        }
+        // ────────────────────────────────────────────────────────
+
+        // ── LOCALHOST-ONLY PAYMENT BYPASS (DEV ONLY) ────────────
+        if (isEligibleForLocalPaymentBypass()) {
+            $pm = new PaymentModel();
+            $devOrderId = $pm->createDevSimulatedOrder([
+                'user_id'           => isLoggedIn() ? currentUser()['user_id'] : null,
+                'amount'            => $finalAmountPaise,
+                'temp_listing_data' => $listingData,
+            ]);
+
+            if (isLoggedIn()) {
+                $this->createListingForLoggedInUser($devOrderId);
+            } else {
+                $pm->markPaidAndRecordCoupon($devOrderId, 'pay_sim_guest', 'DEV_SIMULATED_LOCAL_BYPASS');
+                unset($_SESSION['applied_coupon_code']);
+                $_SESSION['pending_order_id'] = $devOrderId;
+                flash('🧪 [Development Mode] Local payment simulated successfully!', FLASH_SUCCESS);
+                redirect(APP_URL . 'index.php?page=create_account');
+            }
+            return;
+        }
+        // ────────────────────────────────────────────────────────
+
+        // Create Razorpay order via REST API (no Composer SDK required)
+        $orderData = [
+            'amount'   => $finalAmountPaise,
+            'currency' => 'INR',
+            'receipt'  => 'bi_' . time(),
+            'notes'    => ['purpose' => 'Beautician Index Listing Fee'],
+        ];
+
+        $response = $this->razorpayCreateOrder($orderData);
+
+        if (!$response || empty($response['id'])) {
+            flash('Unable to create payment order. Please try again.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=add_listing&step=5');
+            return;
+        }
+
+        $razorpayOrderId = $response['id'];
+
+        // Save payment record (listing not yet created — temp data stored as JSON)
+        $pm = new PaymentModel();
+        $pm->create([
+            'user_id'           => isLoggedIn() ? currentUser()['user_id'] : null,
+            'razorpay_order_id' => $razorpayOrderId,
+            'amount'            => $finalAmountPaise,
+            'currency'          => 'INR',
+            'temp_listing_data' => $listingData,
+        ]);
+
+        // Bind order ID to current session to prevent third-party pay_fail / order tampering
+        $_SESSION['checkout_order_id'] = $razorpayOrderId;
+
+        // Show payment page
+        $key          = RAZORPAY_KEY_ID;
+        $amount       = $finalAmountPaise;
+        $businessName = $listingData['name'] ?? $listingData['display_name'] ?? 'Your Listing';
+        
+        // Pass dynamic price elements for invoice display
+        $originalAmount = $priceData['original_amount'];
+        $discountAmount = $priceData['discount'];
+        $durationDays   = $listingData['duration_days'];
+
+        include BASE_PATH . 'views/payment.php';
+    }
+
+    // ── Razorpay Callback: Verify & finalise ─────────────────
+    public function verifyPayment(): void {
+        verifyCsrf();
+
+        // Fields are named pmt_* (not razorpay_*) to prevent Cloudflare WAF
+        // from blocking the POST — razorpay_signature is a 64-char hex string
+        // that WAF pattern-matches as a potential injection attempt.
+        $orderId   = trim((string)($_POST['pmt_oid'] ?? ''));
+        $paymentId = trim((string)($_POST['pmt_pid'] ?? ''));
+        $signature = trim((string)($_POST['pmt_sig'] ?? ''));
+
+        if (!$orderId || !$paymentId || !$signature) {
+            flash('Payment verification failed — missing data.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=add_listing');
+            return;
+        }
+
+        // Verify HMAC signature (or validate local simulated bypass)
+        $isSimulatedDev = isEligibleForLocalPaymentBypass() && $signature === 'DEV_SIMULATED_LOCAL_BYPASS';
+        if (!$isSimulatedDev) {
+            $expected = hash_hmac('sha256', $orderId . '|' . $paymentId, RAZORPAY_KEY_SECRET);
+            if (!hash_equals($expected, $signature)) {
+                $sessionOrderId = (string)($_SESSION['checkout_order_id'] ?? '');
+                if ($sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
+                    (new PaymentModel())->markFailed($orderId);
+                }
+                flash('Payment signature invalid. Please contact support.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=add_listing');
+                return;
+            }
+        }
+
+        // Atomically mark payment paid & record coupon usage once
+        $pm = new PaymentModel();
+        $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
+        if (!$payment) {
+            flash('Payment record not found. Please contact support.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=add_listing');
+            return;
+        }
+
+        unset($_SESSION['checkout_order_id'], $_SESSION['applied_coupon_code']);
+
+        // If user is already logged in → create listing atomically (idempotent)
+        if (isLoggedIn()) {
+            $this->createListingForLoggedInUser($orderId);
+        } else {
+            // Redirect to account creation (session-bound order)
+            $_SESSION['pending_order_id'] = $orderId;
+            redirect(APP_URL . 'index.php?page=create_account');
+        }
+    }
+
+    // ── Razorpay Server-to-Server Webhook (payment.captured / order.paid) ──
+    public function handleWebhook(): void {
+        header('Content-Type: application/json');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+            return;
+        }
+
+        $webhookSecret = defined('RAZORPAY_WEBHOOK_SECRET') ? RAZORPAY_WEBHOOK_SECRET : '';
+        if ($webhookSecret === '') {
+            http_response_code(503);
+            echo json_encode(['ok' => false, 'error' => 'Webhook not configured']);
+            return;
+        }
+
+        $rawBody   = file_get_contents('php://input') ?: '';
+        $signature = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] ?? '';
+        $expected  = hash_hmac('sha256', $rawBody, $webhookSecret);
+        if ($signature === '' || !hash_equals($expected, $signature)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid signature']);
+            return;
+        }
+
+        $payload = json_decode($rawBody, true);
+        if (!is_array($payload) || empty($payload['event'])) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid payload']);
+            return;
+        }
+
+        $event = $payload['event'];
+        if (!in_array($event, ['payment.captured', 'order.paid'], true)) {
+            echo json_encode(['ok' => true, 'ignored' => $event]);
+            return;
+        }
+
+        $paymentEntity = $payload['payload']['payment']['entity'] ?? [];
+        $orderEntity   = $payload['payload']['order']['entity']   ?? [];
+        $orderId       = (string)($paymentEntity['order_id'] ?? $orderEntity['id'] ?? '');
+        $paymentId     = (string)($paymentEntity['id'] ?? '');
+        if ($orderId === '' || $paymentId === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Missing order or payment ID']);
+            return;
+        }
+
+        $pm      = new PaymentModel();
+        $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
+        if (!$payment) {
+            // Return 200 so Razorpay doesn't retry forever for unknown orders
+            echo json_encode(['ok' => false, 'error' => 'Order not found']);
+            return;
+        }
+
+        // If user_id is already attached (logged-in checkout where browser closed), activate listing immediately
+        if (!empty($payment['user_id']) && empty($payment['listing_id'])) {
+            $pm->finalizePaidOrder($orderId, (int)$payment['user_id']);
+        }
+
+        echo json_encode(['ok' => true, 'order_id' => $orderId]);
+    }
+
+    // ── Payment failed callback ──────────────────────────────
+    public function paymentFailed(): void {
+        verifyCsrf();
+        $orderId        = trim((string)($_POST['pmt_oid'] ?? ''));
+        $sessionOrderId = (string)($_SESSION['checkout_order_id'] ?? '');
+        if ($orderId !== '' && $sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
+            (new PaymentModel())->markFailed($orderId);
+            unset($_SESSION['checkout_order_id']);
+        }
+        flash('Payment was not completed. Please try again.', FLASH_ERROR);
+        redirect(APP_URL . 'index.php?page=add_listing');
+    }
+
+    // ── Apply Coupon (AJAX JSON) ─────────────────────────────
+    public function applyCoupon(): void {
+        header('Content-Type: application/json');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+            return;
+        }
+
+        $token = $_POST['csrf_token'] ?? '';
+        if (empty($token) || !hash_equals(csrfToken(), $token)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Security token invalid. Please refresh the page.']);
+            return;
+        }
+
+        if (!RateLimiter::check('coupon', 15, 60)) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => 'Too many coupon attempts. Please try again in a minute.']);
+            return;
+        }
+
+        require_once BASE_PATH . 'models/PricingModel.php';
+        $code    = trim($_POST['coupon_code'] ?? '');
+        $pricing = new PricingModel();
+
+        if ($code === '') {
+            unset($_SESSION['applied_coupon_code']);
+            echo json_encode([
+                'success'   => true,
+                'message'   => 'Coupon removed',
+                'priceData' => $pricing->calculateFinalPrice(null),
+            ]);
+            return;
+        }
+
+        $priceData = $pricing->calculateFinalPrice($code);
+        if ($priceData['error']) {
+            echo json_encode([
+                'success'   => false,
+                'message'   => $priceData['error'],
+                'priceData' => $pricing->calculateFinalPrice(null),
+            ]);
+            return;
+        }
+
+        $_SESSION['applied_coupon_code'] = strtoupper($code);
+        echo json_encode([
+            'success'   => true,
+            'message'   => 'Coupon applied successfully!',
+            'priceData' => $priceData,
+        ]);
+    }
+
+    // ── Private helpers ──────────────────────────────────────
+
+    /**
+     * Delegates listing creation to PaymentModel::finalizePaidOrder() inside a single DB transaction.
+     */
+    private function createListingForLoggedInUser(string $orderId): void {
+        $pm     = new PaymentModel();
+        $userId = (int)currentUser()['user_id'];
+        $res    = $pm->finalizePaidOrder($orderId, $userId);
+
+        if (!$res['ok']) {
+            flash('Listing could not be saved after payment. Please contact support. (Ref: ' . $orderId . ')', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+
+        unset($_SESSION['pending_listing'], $_SESSION['form_errors'], $_SESSION['applied_coupon_code']);
+
+        if ($res['already_linked']) {
+            flash('Your payment was already processed and your listing is live!', FLASH_SUCCESS);
+        } else {
+            $successMsg = str_starts_with($orderId, 'DEV_SIM_')
+                ? '🧪 [Development Mode] Local payment simulated successfully! Your listing is now live.'
+                : '🎉 Payment successful! Your listing is now live.';
+            flash($successMsg, FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=dashboard');
+    }
+
+    private function razorpayCreateOrder(array $data): ?array {
+        $ch = curl_init('https://api.razorpay.com/v1/orders');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_USERPWD        => RAZORPAY_KEY_ID . ':' . RAZORPAY_KEY_SECRET,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_POSTFIELDS     => json_encode($data),
+        ]);
+        $resp = curl_exec($ch);
+        $err  = curl_error($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($err || $code < 200 || $code >= 300) return null;
+        return json_decode($resp, true) ?: null;
+    }
+}

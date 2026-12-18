@@ -1,0 +1,261 @@
+/**
+ * Beautician Index – main.js
+ * Global site interactivity:
+ *  1. Auto-detect district via Geolocation + OpenStreetMap Nominatim
+ *  2. Password visibility toggle
+ *  3. Flash message auto-dismiss
+ */
+
+(function () {
+    'use strict';
+
+    /* ── 1. Geolocation: Auto-fill city fields ───────────────────
+     *  Uses navigator.geolocation (modern Web API), then calls our
+     *  PHP proxy (?page=geocode) which reverse-geocodes via
+     *  OpenStreetMap Nominatim server-side (no CORS issues, correct UA).
+     *  Extracts the district field and fills every [name="city"] input.
+     * ─────────────────────────────────────────────────────────── */
+    function fillCityFields(districtName) {
+        document.querySelectorAll('input[name="city"]').forEach(function (el) {
+            // Only auto-fill if the user hasn't typed anything yet
+            if (!el.value || el.dataset.autoFilled === 'true') {
+                el.value = districtName;
+                el.dataset.autoFilled = 'true';
+                // Subtle highlight to show it was auto-filled
+                el.style.transition = 'background .4s';
+                el.style.background = 'rgba(219,108,124,.10)';
+                setTimeout(function () { el.style.background = ''; }, 1400);
+            }
+        });
+    }
+
+    function setDetectIcon(cls) {
+        var icon = document.getElementById('homeDetectCityIcon');
+        if (icon) icon.className = cls;
+    }
+
+    function reverseGeocode(lat, lon, onDone) {
+        // Call our own PHP proxy — avoids CORS & Nominatim UA restrictions
+        var proxyUrl = (window.APP_URL || '/') + 'index.php?page=geocode'
+            + '&lat=' + encodeURIComponent(lat)
+            + '&lon=' + encodeURIComponent(lon);
+
+        fetch(proxyUrl, { cache: 'no-store' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                if (data.district) {
+                    fillCityFields(data.district);
+                    try { sessionStorage.setItem('bi_detected_city', data.district); } catch (e) { }
+                } else if (data.error) {
+                    console.warn('Geocode proxy:', data.error);
+                }
+            })
+            .catch(function (err) {
+                console.warn('Geolocation reverse-geocode failed:', err);
+            })
+            .finally(function () {
+                setDetectIcon('bi bi-crosshair');
+                if (typeof onDone === 'function') onDone();
+            });
+    }
+
+    function doGeolocate(onDone) {
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser.');
+            if (typeof onDone === 'function') onDone();
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                reverseGeocode(pos.coords.latitude, pos.coords.longitude, onDone);
+            },
+            function (err) {
+                setDetectIcon('bi bi-crosshair');
+                var msg = 'Location access denied or unavailable.';
+                if (err.code === err.PERMISSION_DENIED) msg = 'Location permission denied. Please allow access and try again.';
+                if (err.code === err.POSITION_UNAVAILABLE) msg = 'Location information is unavailable.';
+                if (err.code === err.TIMEOUT) msg = 'Location request timed out.';
+                alert(msg);
+                if (typeof onDone === 'function') onDone();
+            },
+            { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
+        );
+    }
+
+    function initGeolocation() {
+        // Restore previously detected city from sessionStorage without prompting visitors on load
+        try {
+            var cached = sessionStorage.getItem('bi_detected_city');
+            if (cached) { fillCityFields(cached); }
+        } catch (e) { }
+    }
+
+    // Run after DOM is ready
+    function onDomReady() {
+        initGeolocation();
+        initScrollFeatures();
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onDomReady);
+    } else {
+        onDomReady();
+    }
+
+    // Home page manual detect button
+    document.addEventListener('DOMContentLoaded', function () {
+        var homeDetectBtn = document.getElementById('homeDetectCityBtn');
+        if (!homeDetectBtn) return;
+        homeDetectBtn.addEventListener('click', function () {
+            setDetectIcon('bi bi-arrow-repeat spin-anim');
+            // Clear cache so we force a fresh lookup
+            try { sessionStorage.removeItem('bi_detected_city'); } catch (e) { }
+            doGeolocate();
+        });
+    });
+
+    /* ── 2. Password visibility toggle ──────────────────────────── */
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-toggle-password]');
+        if (!btn) return;
+        var targetId = btn.getAttribute('data-toggle-password');
+        var input = document.getElementById(targetId);
+        if (!input) return;
+        var isText = input.type === 'text';
+        input.type = isText ? 'password' : 'text';
+        var icon = btn.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('bi-eye', isText);
+            icon.classList.toggle('bi-eye-slash', !isText);
+        }
+    });
+
+    /* ── 3. Flash message auto-dismiss (5 seconds) ──────────────── */
+    document.querySelectorAll('.alert.alert-dismissible').forEach(function (el) {
+        setTimeout(function () {
+            var bsAlert = bootstrap && bootstrap.Alert ? bootstrap.Alert.getOrCreateInstance(el) : null;
+            if (bsAlert) { bsAlert.close(); }
+            else { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 400); }
+        }, 5000);
+    });
+
+    /* ── 4. Smooth Scroll-to-Top & Navbar Elevation ─────────────── */
+    function initScrollFeatures() {
+        var backToTopBtn = document.getElementById('biBackToTop');
+        var navbar = document.querySelector('.bi-navbar');
+        var ticking = false;
+
+        function updateOnScroll() {
+            var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+
+            // Back to top visibility (threshold 250px)
+            if (backToTopBtn) {
+                if (scrollY > 250) {
+                    backToTopBtn.classList.add('visible');
+                } else {
+                    backToTopBtn.classList.remove('visible');
+                }
+            }
+
+            // Navbar elevation on scroll
+            if (navbar) {
+                if (scrollY > 24) {
+                    navbar.classList.add('scrolled');
+                } else {
+                    navbar.classList.remove('scrolled');
+                }
+            }
+
+            ticking = false;
+        }
+
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                window.requestAnimationFrame(updateOnScroll);
+                ticking = true;
+            }
+        }, { passive: true });
+
+        // Initial check
+        updateOnScroll();
+
+        // Smooth Scroll to Top Click Handler
+        if (backToTopBtn) {
+            backToTopBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
+            });
+        }
+
+        /* ── 5. Subtle Viewport Entry Animation (Minimal, Professional) ── */
+        if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var revealElements = document.querySelectorAll('.bi-section, .bi-adv-section');
+            if (revealElements.length > 0) {
+                var observer = new IntersectionObserver(function (entries, obs) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('bi-revealed');
+                            obs.unobserve(entry.target);
+                        }
+                    });
+                }, {
+                    rootMargin: '0px 0px -40px 0px',
+                    threshold: 0.04
+                });
+
+                revealElements.forEach(function (el) {
+                    el.classList.add('bi-reveal-init');
+                    observer.observe(el);
+                });
+            }
+        }
+    }
+
+    /* ── 6. Form Submission Loading States (Double-Submit Prevention) ── */
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+
+        // Skip search filter forms or GET forms where instant response is expected
+        if (form.method && form.method.toUpperCase() === 'GET') return;
+
+        // Check if form is valid (HTML5 validation)
+        if (form.checkValidity && !form.checkValidity()) {
+            return;
+        }
+
+        var btn = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (!btn || btn.classList.contains('is-loading')) return;
+
+        // Wrap button contents in .btn-text-content if not already wrapped
+        if (!btn.querySelector('.btn-text-content')) {
+            var span = document.createElement('span');
+            span.className = 'btn-text-content';
+            while (btn.firstChild) {
+                span.appendChild(btn.firstChild);
+            }
+            btn.appendChild(span);
+        }
+
+        btn.classList.add('is-loading');
+        btn.setAttribute('aria-busy', 'true');
+
+        // Disable on next tick to allow native submit event to complete
+        setTimeout(function () {
+            btn.disabled = true;
+        }, 0);
+
+        // Safety fallback: re-enable after 12s if user didn't navigate away
+        setTimeout(function () {
+            btn.classList.remove('is-loading');
+            btn.removeAttribute('aria-busy');
+            btn.disabled = false;
+        }, 12000);
+    });
+
+})();

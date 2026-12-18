@@ -1,0 +1,78 @@
+<?php
+// ============================================================
+// views/partials/listing_card.php
+// Include with: $listing array in scope
+// ============================================================
+$imgSrc  = !empty($listing['image'])
+    ? UPLOAD_URL . h($listing['image'])
+    : APP_URL . 'assets/images/placeholder.jpg';
+
+$stars = '';
+$avg   = round((float)($listing['avg_rating'] ?? 0));
+for ($i = 1; $i <= 5; $i++) {
+    $stars .= '<i class="bi bi-star' . ($i <= $avg ? '-fill text-warning' : ' text-muted') . '"></i>';
+}
+$reviewCount = (int)($listing['review_count'] ?? 0);
+$phone  = h($listing['phone']    ?? '');
+$wa     = h($listing['whatsapp'] ?? $listing['phone'] ?? '');
+$addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? ''));
+?>
+<div class="col">
+  <div class="bi-listing-card card h-100 border-0 shadow-sm">
+
+    <!-- Image -->
+    <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>" class="bi-card-img-wrap">
+      <img src="<?= $imgSrc ?>" class="card-img-top" alt="<?= h($listing['name']) ?>" loading="lazy">
+      <?php if ($listing['is_featured']): ?>
+        <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
+      <?php endif; ?>
+      <span class="bi-cat-badge">
+        <i class="<?= h($listing['category_icon'] ?? 'bi-stars') ?> me-1"></i>
+        <?= h($listing['category_name'] ?? '') ?>
+      </span>
+    </a>
+
+    <!-- Body -->
+    <div class="card-body d-flex flex-column pb-0">
+      <h5 class="card-title fw-700 mb-1">
+        <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>"
+           class="text-decoration-none text-dark">
+          <?= h($listing['name']) ?>
+        </a>
+      </h5>
+
+      <!-- Rating -->
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="bi-stars"><?= $stars ?></div>
+        <span class="text-muted small">(<?= $reviewCount ?> review<?= $reviewCount !== 1 ? 's' : '' ?>)</span>
+      </div>
+
+      <?php if (!empty($listing['city'])): ?>
+        <p class="text-muted small mb-2">
+          <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($listing['city']) ?>
+        </p>
+      <?php endif; ?>
+    </div>
+
+    <!-- CTA Buttons -->
+    <div class="card-footer bg-transparent border-0 pt-2">
+      <div class="d-flex gap-2">
+        <?php if ($phone): ?>
+          <a href="tel:<?= $phone ?>" class="btn btn-danger btn-sm flex-fill fw-600">
+            <i class="bi bi-telephone-fill me-1"></i>Call
+          </a>
+        <?php endif; ?>
+        <?php if ($wa): ?>
+          <a href="<?= formatWhatsAppUrl($wa) ?>" target="_blank" rel="noopener noreferrer"
+             class="btn btn-success btn-sm flex-fill fw-600">
+            <i class="bi bi-whatsapp me-1"></i>WhatsApp
+          </a>
+        <?php endif; ?>
+        <a href="<?= MAPS_BASE . $addr ?>" target="_blank"
+           class="btn btn-primary btn-sm flex-fill fw-600">
+          <i class="bi bi-map me-1"></i>Map
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
