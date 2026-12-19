@@ -2494,8 +2494,15 @@ textarea.bi-form-input {
   border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-radius);
   padding: 1.1rem 1.25rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   transition: box-shadow var(--bi-t-base) var(--bi-ease), transform var(--bi-t-base) var(--bi-ease);
   will-change: transform;
+}
+
+.bi-detail-section p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .bi-review-card:hover {

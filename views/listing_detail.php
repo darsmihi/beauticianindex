@@ -107,7 +107,7 @@ include BASE_PATH . 'views/partials/header.php';
   </nav>
 </div>
 
-<section class="bi-section pb-5">
+<section class="bi-section pb-5" data-no-reveal="1">
   <div class="container-xl">
 
     <?php if (($listing['status'] ?? '') !== STATUS_ACTIVE): ?>
@@ -301,22 +301,36 @@ include BASE_PATH . 'views/partials/header.php';
           <?php if (empty($reviews)): ?>
             <p class="text-muted">No reviews yet. Be the first!</p>
           <?php else: ?>
-            <?php foreach ($reviews as $rev): ?>
-              <div class="bi-review-card mb-3">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <div>
-                    <span class="fw-700"><?= h($rev['user_name']) ?></span>
-                    <div class="d-flex gap-1 mt-1">
-                      <?php for ($i=1;$i<=5;$i++): ?>
-                        <i class="bi bi-star<?= $i<=(int)$rev['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
-                      <?php endfor; ?>
+            <?php
+              $initialReviewCap = 8;
+              $extraReviewCount = max(0, count($reviews) - $initialReviewCap);
+            ?>
+            <div id="biReviewsList">
+              <?php foreach ($reviews as $rIdx => $rev): ?>
+                <div class="bi-review-card mb-3<?= $rIdx >= $initialReviewCap ? ' d-none bi-review-extra' : '' ?>">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                      <span class="fw-700"><?= h($rev['user_name']) ?></span>
+                      <div class="d-flex gap-1 mt-1">
+                        <?php for ($i=1;$i<=5;$i++): ?>
+                          <i class="bi bi-star<?= $i<=(int)$rev['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
+                        <?php endfor; ?>
+                      </div>
                     </div>
+                    <span class="text-muted small"><?= date('d M Y', strtotime($rev['created_at'])) ?></span>
                   </div>
-                  <span class="text-muted small"><?= date('d M Y', strtotime($rev['created_at'])) ?></span>
+                  <p class="mb-0 text-muted"><?= h($rev['comment'] ?? '') ?></p>
                 </div>
-                <p class="mb-0 text-muted"><?= h($rev['comment'] ?? '') ?></p>
+              <?php endforeach; ?>
+            </div>
+            <?php if ($extraReviewCount > 0): ?>
+              <div class="text-center mt-2 mb-3">
+                <button type="button" id="toggleMoreReviewsBtn" class="btn btn-outline-secondary btn-sm fw-600 rounded-pill px-4"
+                        data-remaining="<?= $extraReviewCount ?>">
+                  <i class="bi bi-chevron-down me-1"></i>Show remaining <?= $extraReviewCount ?> review<?= $extraReviewCount !== 1 ? 's' : '' ?>
+                </button>
               </div>
-            <?php endforeach; ?>
+            <?php endif; ?>
           <?php endif; ?>
 
           <!-- Write a review form -->
@@ -325,6 +339,10 @@ include BASE_PATH . 'views/partials/header.php';
             <form action="<?= APP_URL ?>index.php?page=submit_review" method="POST">
               <?= csrfField() ?>
               <input type="hidden" name="listing_id" value="<?= (int)$listing['listing_id'] ?>">
+              <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true">
+                <label for="reviewWebsiteTrap">Website</label>
+                <input type="text" name="review_website_url" id="reviewWebsiteTrap" tabindex="-1" autocomplete="off" value="">
+              </div>
               <div class="mb-3">
                 <label class="form-label fw-600 d-block mb-1">Your Rating <span class="text-danger">*</span></label>
                 <div class="d-flex align-items-center gap-2">
@@ -497,6 +515,19 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>
                         ratingText.classList.remove("text-muted");
                         ratingText.classList.add("text-warning", "fw-700");
                       });
+                    });
+                  }
+                  var moreRevBtn = document.getElementById("toggleMoreReviewsBtn");
+                  if (moreRevBtn) {
+                    moreRevBtn.addEventListener("click", function() {
+                      var extras = document.querySelectorAll("#biReviewsList .bi-review-extra");
+                      var expanding = moreRevBtn.getAttribute("data-expanded") !== "1";
+                      extras.forEach(function(el) { el.classList.toggle("d-none", !expanding); });
+                      moreRevBtn.setAttribute("data-expanded", expanding ? "1" : "0");
+                      var rem = moreRevBtn.getAttribute("data-remaining") || "";
+                      moreRevBtn.innerHTML = expanding
+                        ? "<i class=\"bi bi-chevron-up me-1\"></i>Show fewer reviews"
+                        : "<i class=\"bi bi-chevron-down me-1\"></i>Show remaining " + rem + " reviews";
                     });
                   }
                 });</script>';

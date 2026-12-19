@@ -61,16 +61,29 @@ class ListingController {
             return;
         }
 
-        $userName = trim($_POST['reviewer_name']  ?? '');
-        $email    = trim($_POST['reviewer_email'] ?? '');
+        // Silent honeypot check against automated review spam bots
+        if (trim((string)($_POST['review_website_url'] ?? '')) !== '') {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked honeypot review spam attempt', ['listing_id' => $listingId]);
+            }
+            flash('Review submission could not be accepted.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'] ?? ''));
+            return;
+        }
+
+        $userName = mb_substr(trim((string)($_POST['reviewer_name']  ?? '')), 0, 80);
+        $email    = mb_substr(trim((string)($_POST['reviewer_email'] ?? '')), 0, 150);
         $rating   = (int)($_POST['rating']        ?? 0);
-        $comment  = trim($_POST['comment']        ?? '');
+        $comment  = mb_substr(trim((string)($_POST['comment']        ?? '')), 0, 1500);
 
         $errors   = [];
         if (strlen($userName) < 2) $errors[] = 'Please enter your name.';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email address.';
         if ($rating < 1 || $rating > 5) $errors[] = 'Please give a rating between 1 and 5.';
         if (strlen($comment) < 5)  $errors[] = 'Comment is too short.';
+        if (preg_match('/<\s*a\b|href=|https?:\/\/|t\.me\/|www\./i', $comment . ' ' . $userName)) {
+            $errors[] = 'Reviews cannot include website links or HTML markup.';
+        }
 
         if (empty($errors)) {
             (new ReviewModel())->create([

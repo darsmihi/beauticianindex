@@ -215,29 +215,58 @@
             }
         }
 
-        /* ── 5. Subtle Viewport Entry Animation (Minimal, Professional) ── */
+        /* ── 5. Subtle Viewport Entry Animation (Safe for Tall & Above-the-Fold Pages) ── */
         if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            var revealElements = document.querySelectorAll('.bi-section, .bi-adv-section');
+            var allSections = Array.prototype.slice.call(document.querySelectorAll('.bi-section, .bi-adv-section'));
+            var vpH = window.innerHeight || document.documentElement.clientHeight || 800;
+
+            // Only animate lower, compact sections on multi-section pages (never primary page wrappers or tall content)
+            var revealElements = allSections.filter(function (el) {
+                if (allSections.length <= 1) return false;
+                if (el.hasAttribute('data-no-reveal')) return false;
+                var rect = el.getBoundingClientRect();
+                if (rect.top < vpH * 0.92) return false;
+                if (el.offsetHeight > vpH * 1.35) return false;
+                return true;
+            });
+
             if (revealElements.length > 0) {
+                var revealNow = function (target) {
+                    target.classList.add('bi-revealed');
+                    setTimeout(function () {
+                        target.style.willChange = 'auto';
+                    }, 600);
+                };
+
                 var observer = new IntersectionObserver(function (entries, obs) {
                     entries.forEach(function (entry) {
                         if (entry.isIntersecting) {
-                            entry.target.classList.add('bi-revealed');
-                            setTimeout(function () {
-                                entry.target.style.willChange = 'auto';
-                            }, 600);
+                            revealNow(entry.target);
                             obs.unobserve(entry.target);
                         }
                     });
                 }, {
-                    rootMargin: '0px 0px -40px 0px',
-                    threshold: 0.04
+                    rootMargin: '80px 0px 80px 0px',
+                    threshold: 0
                 });
 
                 revealElements.forEach(function (el) {
                     el.classList.add('bi-reveal-init');
                     observer.observe(el);
                 });
+
+                // Safety fallback: ensure no section can ever stay hidden if observer skips a frame/resize
+                setTimeout(function () {
+                    revealElements.forEach(function (el) {
+                        if (!el.classList.contains('bi-revealed')) {
+                            var r = el.getBoundingClientRect();
+                            if (r.top < (window.innerHeight || 800) + 120) {
+                                revealNow(el);
+                                observer.unobserve(el);
+                            }
+                        }
+                    });
+                }, 900);
             }
         }
     }
