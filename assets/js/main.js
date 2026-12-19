@@ -210,8 +210,8 @@
                     }
                     setTimeout(function () {
                         fabListing.classList.remove('is-spotlight');
-                    }, 1800);
-                }, 700);
+                    }, 1600);
+                }, 550);
             }
         }
 
@@ -223,6 +223,9 @@
                     entries.forEach(function (entry) {
                         if (entry.isIntersecting) {
                             entry.target.classList.add('bi-revealed');
+                            setTimeout(function () {
+                                entry.target.style.willChange = 'auto';
+                            }, 600);
                             obs.unobserve(entry.target);
                         }
                     });

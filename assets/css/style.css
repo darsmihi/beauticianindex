@@ -64,9 +64,11 @@
 
   /* ── Motion tokens ─────────────────────────── */
   --bi-ease: cubic-bezier(.4, 0, .2, 1);
-  --bi-t-fast: 150ms;
-  --bi-t-base: 250ms;
-  --bi-t-slow: 400ms;
+  --bi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bi-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bi-t-fast: 160ms;
+  --bi-t-base: 260ms;
+  --bi-t-slow: 420ms;
 
   /* ── Shadows (Apple-restrained depth) ──────── */
   --bi-shadow-sm: 0 1px 2px rgba(24, 8, 16, 0.04), 0 4px 12px rgba(24, 8, 16, 0.03);
@@ -757,57 +759,71 @@ h6 {
   transform: translateY(0);
 }
 
-/* ── 7. Navigation arrows ─────────────────────────────────────── */
+/* ── 7. Navigation arrows (unified frosted circular pills) ───────── */
 .bi-car-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 30;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, .92) !important;
+  background: rgba(255, 255, 255, .90) !important;
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
   background-image: none !important;
-  border: none;
+  border: 1px solid rgba(166, 42, 96, .12);
   border-radius: 50%;
-  color: #a62a60;
+  color: var(--bi-hibiscus, #a62a60);
   font-size: 1.05rem;
   cursor: pointer;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, .15);
-  /* Fade in on hover, always visible on touch */
-  opacity: 0;
-  transition: opacity .25s ease, transform .25s cubic-bezier(0.25, 1, 0.5, 1), box-shadow .25s ease;
+  box-shadow: 0 2px 14px rgba(24, 8, 16, .14);
+  opacity: .88;
+  transition: opacity .22s ease,
+              transform .28s var(--bi-spring),
+              background-color .18s ease,
+              color .18s ease,
+              border-color .18s ease,
+              box-shadow .22s ease;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .bi-car-prev {
-  left: -1.25rem;
+  left: 1rem;
 }
 
 .bi-car-next {
-  right: -1.25rem;
+  right: 1rem;
 }
 
-/* Reveal on container hover (desktop) */
 .bi-carousel-wrap:hover .bi-car-arrow {
-  opacity: .90;
+  opacity: 1;
 }
 
-.bi-car-arrow:hover {
+.bi-car-arrow:hover,
+.bi-car-arrow:focus-visible {
   opacity: 1 !important;
-  transform: translateY(-50%) scale(1.1);
-  box-shadow: 0 4px 24px rgba(166, 42, 96, .3);
+  background: var(--bi-hibiscus, #a62a60) !important;
+  border-color: var(--bi-hibiscus, #a62a60);
+  color: #fff;
+  transform: translateY(-50%) scale(1.07);
+  box-shadow: 0 4px 18px rgba(166, 42, 96, .28);
 }
 
-/* Always visible on touch screens */
+.bi-car-arrow:active {
+  transform: translateY(-50%) scale(0.93);
+}
+
+/* Always clear & ergonomic on touch screens */
 @media (hover: none) {
   .bi-car-arrow {
-    opacity: .75;
+    opacity: .90;
     width: 36px;
     height: 36px;
-    font-size: .9rem;
+    font-size: .95rem;
   }
 
   .bi-car-prev {
@@ -819,27 +835,41 @@ h6 {
   }
 }
 
-/* ── 8. Dot indicators ────────────────────────────────────────── */
+/* ── 8. Expanding Pill + Dot indicators (shared across ALL carousels) ─ */
 .bi-car-dots {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: 1rem;
-  padding: 0;
+  gap: 7px;
+  margin-top: .85rem;
+  padding: 2px 0;
 }
 
 .bi-car-dot {
+  position: relative;
   width: 8px;
   height: 8px;
-  border-radius: 100px;
+  min-width: 8px !important;
+  min-height: 8px !important;
+  border-radius: 999px;
   background: #d4a8bf;
   border: none;
-  padding: 0;
+  padding: 0 !important;
   cursor: pointer;
   opacity: .55;
-  transition: width .35s cubic-bezier(0.25, 1, 0.5, 1), background .25s ease, opacity .25s ease;
+  transition: width .38s var(--bi-spring),
+              background-color .22s ease,
+              opacity .22s ease,
+              transform .2s var(--bi-ease-out);
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Expanded invisible touch area without inflating 8px dot geometry */
+.bi-car-dot::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
 }
 
 .bi-car-dot.active,
@@ -958,7 +988,7 @@ h6 {
   overflow-x: auto;
   overflow-y: visible;
   width: 100%;
-  padding: 2rem 0; /* space for center scale effect */
+  padding: 1.25rem 0 .85rem; /* clean room for center focus without excessive gap before dots */
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
@@ -1019,21 +1049,29 @@ h6 {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: #fff;
-  border: 1.5px solid var(--bi-beauty-bush, #ecb1bc);
-  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.16);
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: saturate(180%) blur(10px);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+  border: 1px solid rgba(166, 42, 96, 0.12);
+  box-shadow: 0 2px 14px rgba(24, 8, 16, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--bi-hibiscus, #a62a60);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   cursor: pointer;
   z-index: 12;
-  transition: opacity 0.25s ease, transform 0.22s cubic-bezier(0.25, 1, 0.5, 1), background 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-  opacity: 0.92;
+  padding: 0;
+  transition: opacity 0.22s ease,
+              transform 0.28s var(--bi-spring),
+              background-color 0.18s ease,
+              color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.22s ease;
+  opacity: 0.88;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1051,23 +1089,28 @@ h6 {
 }
 
 .bi-adv-nav:hover,
-.bi-adv-nav:focus-visible,
+.bi-adv-nav:focus-visible {
+  background: var(--bi-hibiscus, #a62a60);
+  color: #fff;
+  border-color: var(--bi-hibiscus, #a62a60);
+  transform: translateY(-50%) scale(1.07);
+  box-shadow: 0 4px 18px rgba(166, 42, 96, 0.28);
+  outline: none;
+}
+
 .bi-adv-nav:active {
   background: var(--bi-hibiscus, #a62a60);
   color: #fff;
   border-color: var(--bi-hibiscus, #a62a60);
-  transform: translateY(-50%) scale(1.06);
-  box-shadow: 0 6px 20px rgba(166, 42, 96, 0.3);
-  outline: none;
+  transform: translateY(-50%) scale(0.93);
 }
 
-.bi-adv-prev { left: -18px; }
-.bi-adv-next { right: -18px; }
+.bi-adv-prev { left: 8px; }
+.bi-adv-next { right: 8px; }
 
-@media (max-width: 1200px) {
-  .bi-adv-prev { left: 2px; }
-  .bi-adv-next { right: 2px; }
-  .bi-adv-nav { opacity: 0.94; }
+@media (min-width: 1280px) {
+  .bi-adv-prev { left: -14px; }
+  .bi-adv-next { right: -14px; }
 }
 
 @media (max-width: 767px) {
@@ -1075,14 +1118,14 @@ h6 {
     display: flex;
     width: 36px;
     height: 36px;
-    font-size: 1rem;
-    opacity: 0.95;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1.5px solid var(--bi-hibiscus, #a62a60);
-    box-shadow: 0 4px 12px rgba(166, 42, 96, 0.2);
+    font-size: .95rem;
+    opacity: 0.90;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(166, 42, 96, 0.12);
+    box-shadow: 0 2px 12px rgba(24, 8, 16, 0.14);
   }
-  .bi-adv-prev { left: 2px; }
-  .bi-adv-next { right: 2px; }
+  .bi-adv-prev { left: 6px; }
+  .bi-adv-next { right: 6px; }
 }
 
 
@@ -2476,11 +2519,11 @@ textarea.bi-form-input {
   color: var(--bi-hibiscus);
 }
 
-/* Footer bottom bar – clear generous space above bottom-center floating dock */
+/* Footer bottom bar – clear generous space above bottom-center floating dock + above-dock controls */
 .bi-footer-bottom {
   background: #fdf6f8;
   border-top: 1px solid var(--bi-hairline);
-  padding-bottom: max(98px, calc(98px + env(safe-area-inset-bottom, 0px))) !important;
+  padding-bottom: max(106px, calc(106px + env(safe-area-inset-bottom, 0px))) !important;
 }
 
 .bi-footer-copy {
@@ -3643,7 +3686,47 @@ a {
 /* ═══════════════════════════════════════════════════════════════
    BOTTOM-CENTER APPLE FLOATING NAVIGATION BAR
    Centered translucent glass capsule: Home | Browse | Add Listing | Account | WhatsApp
+   Scroll-to-top micro pill floats cleanly ABOVE the right shoulder away from screen edge.
    ═══════════════════════════════════════════════════════════════ */
+@keyframes biDockEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes biCtaSheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  20% {
+    opacity: 0.55;
+  }
+  75% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+@keyframes biCtaSpotlight {
+  0%, 100% {
+    box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: scale(1);
+  }
+  45% {
+    box-shadow: 0 0 0 6px rgba(166, 42, 96, 0.16), 0 8px 22px rgba(166, 42, 96, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: scale(1.03);
+  }
+}
+
 .bi-floating-nav-wrap {
   position: fixed;
   left: 50%;
@@ -3653,7 +3736,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: calc(100vw - 16px);
+  max-width: calc(100% - 32px);
   pointer-events: none;
 }
 
@@ -3669,15 +3752,16 @@ a {
   gap: 4px;
   padding: 6px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: saturate(180%) blur(22px);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
-  border: 1px solid rgba(45, 10, 24, 0.10);
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid rgba(166, 42, 96, 0.12);
   box-shadow:
-    0 12px 34px rgba(24, 8, 16, 0.11),
-    0 2px 6px rgba(166, 42, 96, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 12px 32px rgba(24, 8, 16, 0.10),
+    0 2px 8px rgba(166, 42, 96, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
   max-width: 100%;
+  animation: biDockEnter 0.52s var(--bi-ease-out) both;
 }
 
 /* Balanced left & right wings keep the center CTA geometrically centered */
@@ -3702,9 +3786,9 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 999px;
   text-decoration: none;
   color: var(--bi-text);
@@ -3713,35 +3797,50 @@ a {
   letter-spacing: -0.005em;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color var(--bi-t-fast) var(--bi-ease),
-              color var(--bi-t-fast) var(--bi-ease),
-              transform var(--bi-t-fast) var(--bi-ease);
+  transition: background-color 0.20s ease,
+              color 0.20s ease,
+              box-shadow 0.20s ease,
+              transform 0.24s var(--bi-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
-.bi-dock-item i {
+.bi-dock-item > i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   font-size: 1rem;
   line-height: 1;
+  transition: transform 0.26s var(--bi-spring);
 }
 
 .bi-dock-item:hover,
 .bi-dock-item:focus-visible {
-  background: rgba(166, 42, 96, 0.07);
+  background: rgba(166, 42, 96, 0.06);
   color: var(--bi-hibiscus);
 }
 
+.bi-dock-item:hover > i,
+.bi-dock-item:focus-visible > i {
+  transform: translateY(-1px);
+}
+
 .bi-dock-item.is-active {
-  background: rgba(166, 42, 96, 0.10);
+  background: rgba(166, 42, 96, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(166, 42, 96, 0.12);
   color: var(--bi-hibiscus);
   font-weight: 700;
 }
 
 .bi-dock-item:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 /* Center Prominent CTA: Add Listing / My Listing */
 .bi-dock-cta {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3751,7 +3850,7 @@ a {
   margin: 0 4px;
   border-radius: 999px;
   text-decoration: none;
-  background: var(--bi-hibiscus);
+  background: linear-gradient(180deg, #b8336e 0%, var(--bi-hibiscus) 100%);
   color: #fff;
   font-family: var(--bi-font-head);
   font-size: 0.84rem;
@@ -3759,12 +3858,25 @@ a {
   letter-spacing: 0.005em;
   white-space: nowrap;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28);
-  transition: background-color var(--bi-t-fast) var(--bi-ease),
-              transform var(--bi-t-fast) var(--bi-ease),
-              box-shadow var(--bi-t-fast) var(--bi-ease);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: background 0.20s ease,
+              transform 0.26s var(--bi-spring),
+              box-shadow 0.24s ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+.bi-dock-cta::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 44%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bi-dock-cta-icon {
@@ -3777,14 +3889,15 @@ a {
 
 .bi-dock-cta:hover,
 .bi-dock-cta:focus-visible {
-  background: var(--bi-hibiscus-dk);
+  background: linear-gradient(180deg, var(--bi-hibiscus) 0%, var(--bi-hibiscus-dk) 100%);
   color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(166, 42, 96, 0.36);
+  transform: translateY(-1.5px);
+  box-shadow: 0 7px 22px rgba(166, 42, 96, 0.36),
+              inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .bi-dock-cta:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 
 .bi-dock-cta.is-active {
@@ -3793,23 +3906,29 @@ a {
 }
 
 .bi-dock-cta.is-spotlight {
-  box-shadow: 0 0 0 5px rgba(166, 42, 96, 0.18), 0 6px 18px rgba(166, 42, 96, 0.32);
+  animation: biCtaSpotlight 1.5s var(--bi-ease-out);
+}
+
+.bi-dock-cta.is-spotlight::after {
+  animation: biCtaSheen 1.25s var(--bi-ease-out) forwards;
 }
 
 /* Integrated WhatsApp Action inside Dock */
 .bi-dock-wa-badge {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   background: rgba(31, 168, 85, 0.14);
   color: #169346;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.88rem;
+  font-size: 0.80rem;
+  line-height: 1;
   flex-shrink: 0;
-  transition: background-color var(--bi-t-fast) var(--bi-ease),
-              color var(--bi-t-fast) var(--bi-ease);
+  transition: background-color 0.20s ease,
+              color 0.20s ease,
+              transform 0.26s var(--bi-spring);
 }
 
 .bi-dock-whatsapp:hover,
@@ -3822,40 +3941,56 @@ a {
 .bi-dock-whatsapp:focus-visible .bi-dock-wa-badge {
   background: #1fa855;
   color: #fff;
+  transform: translateY(-1px) scale(1.06);
 }
 
-/* Scroll-to-Top Micro Control (absolutely anchored beside dock so dock never shifts horizontally) */
+/* Scroll-to-Top Micro Control (aligned cleanly ABOVE dock's right wing, well inset from screen edges) */
 .bi-dock-top-btn {
   position: absolute;
-  left: calc(100% + 10px);
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
+  left: auto;
+  right: 16px;
+  bottom: calc(100% + 12px);
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
   padding: 0;
-  border: 1px solid rgba(45, 10, 24, 0.10);
+  border: 1px solid rgba(166, 42, 96, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: saturate(180%) blur(18px);
-  -webkit-backdrop-filter: saturate(180%) blur(18px);
-  color: var(--bi-text);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  color: var(--bi-hibiscus);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1rem;
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transform: translateY(4px) scale(0.84);
-  box-shadow: 0 8px 24px rgba(24, 8, 16, 0.10);
-  transition: opacity 0.22s var(--bi-ease),
-              transform 0.24s var(--bi-ease),
-              background-color 0.15s ease,
-              color 0.15s ease,
-              border-color 0.15s ease;
+  transform: translateY(12px) scale(0.78);
+  box-shadow: 0 8px 22px rgba(24, 8, 16, 0.12),
+              inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  transition: opacity 0.24s ease,
+              visibility 0.24s ease,
+              transform 0.38s var(--bi-spring),
+              background-color 0.18s ease,
+              color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bi-dock-top-btn i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.26s var(--bi-spring);
 }
 
 .bi-dock-top-btn.visible {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translateY(0) scale(1);
 }
@@ -3865,6 +4000,16 @@ a {
   background: var(--bi-hibiscus);
   border-color: var(--bi-hibiscus);
   color: #fff;
+  box-shadow: 0 10px 26px rgba(166, 42, 96, 0.28);
+}
+
+.bi-dock-top-btn:hover i,
+.bi-dock-top-btn:focus-visible i {
+  transform: translateY(-2px);
+}
+
+.bi-dock-top-btn:active {
+  transform: scale(0.92);
 }
 
 /* Tablets (768px – 991px): compact horizontal pill */
@@ -3872,7 +4017,7 @@ a {
   .bi-dock-item {
     padding: 0 11px;
     font-size: 0.8rem;
-    gap: 6px;
+    gap: 5px;
   }
   .bi-dock-cta {
     padding: 0 15px;
@@ -3880,70 +4025,95 @@ a {
   }
 }
 
-/* Phones (<= 767px): Apple iOS stacked micro-label floating capsule */
+/* Phones (<= 767px): Apple iOS equal-grid stacked micro-label floating capsule */
 @media (max-width: 767px) {
   .bi-floating-nav-wrap {
-    bottom: max(12px, calc(10px + env(safe-area-inset-bottom, 0px)));
-    max-width: calc(100vw - 16px);
+    bottom: max(14px, calc(12px + env(safe-area-inset-bottom, 0px)));
+    width: min(calc(100% - 24px), 420px);
+    max-width: calc(100% - 24px);
   }
   .bi-floating-dock {
+    width: 100%;
     padding: 5px 6px;
+    gap: 3px;
+    border-radius: 999px;
+  }
+  .bi-dock-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
-    border-radius: 28px;
+    align-items: center;
   }
   .bi-dock-item {
     flex-direction: column;
+    width: 100%;
+    height: 46px;
+    min-width: 0;
     gap: 2px;
-    height: 48px;
-    min-width: 46px;
-    padding: 4px 6px;
-    border-radius: 22px;
-    font-size: 0.62rem;
+    padding: 4px 2px;
+    border-radius: 16px;
+    font-size: 0.60rem;
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.2;
   }
-  .bi-dock-item i {
-    font-size: 1.04rem;
+  .bi-dock-item > i {
+    width: 22px;
+    height: 22px;
+    font-size: 1.02rem;
   }
   .bi-dock-wa-badge {
     width: 22px;
     height: 22px;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
+  }
+  .bi-dock-text {
+    display: block;
+    line-height: 1.25;
+    padding-bottom: 1px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bi-dock-item.is-active {
+    border-radius: 16px;
   }
   .bi-dock-cta {
     height: 46px;
     padding: 0 11px;
     margin: 0 2px;
-    border-radius: 23px;
-    font-size: 0.74rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
     gap: 5px;
   }
   .bi-dock-cta-icon {
     font-size: 0.95rem;
   }
   .bi-dock-top-btn {
-    height: 42px;
+    right: 15px;
+    bottom: calc(100% + 10px);
     width: 42px;
     min-width: 42px;
-    left: calc(100% + 6px);
+    height: 42px;
   }
 }
 
-/* Phones <= 430px: float scroll-to-top micro pill neatly above right edge so 5-tab bar stays 100% centered */
+/* Phones <= 430px: refined spacing keeping scroll-to-top cleanly above dock & away from viewport edge */
 @media (max-width: 430px) {
   .bi-dock-top-btn {
-    left: auto;
-    right: 2px;
+    right: 15px;
     bottom: calc(100% + 10px);
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
   }
 }
 
-/* Small Phones (<= 374px): ensure 320px–374px never wraps or overflows */
+/* Small Phones (<= 374px): ensure 320px–374px never wraps or clips labels */
 @media (max-width: 374px) {
+  .bi-floating-nav-wrap {
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+  }
   .bi-floating-dock {
+    width: 100%;
     padding: 4px 5px;
     gap: 2px;
   }
@@ -3951,40 +4121,60 @@ a {
     gap: 1px;
   }
   .bi-dock-item {
-    min-width: 0;
-    flex: 1 1 0;
-    padding: 4px 3px;
-    font-size: 0.57rem;
+    height: 45px;
+    padding: 4px 1px;
+    font-size: 0.54rem;
+    border-radius: 14px;
+  }
+  .bi-dock-item.is-active {
+    border-radius: 14px;
   }
   .bi-dock-cta {
-    padding: 0 9px;
-    font-size: 0.69rem;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 0.67rem;
     gap: 4px;
     margin: 0 1px;
+  }
+  .bi-dock-top-btn {
+    right: 12px;
+    bottom: calc(100% + 9px);
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bi-floating-dock,
   .bi-dock-item,
+  .bi-dock-item > i,
+  .bi-dock-wa-badge,
   .bi-dock-cta,
-  .bi-dock-top-btn {
-    transition: none;
+  .bi-dock-cta::after,
+  .bi-dock-top-btn,
+  .bi-dock-top-btn i,
+  .bi-car-dot,
+  .bi-car-arrow,
+  .bi-adv-nav,
+  .bi-reveal-init {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
 /* ── Subtle Viewport Entry Animation (Minimal, Professional) ── */
 .bi-reveal-init {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+  transform: translateY(18px) scale(0.992);
+  transition: opacity 0.55s var(--bi-ease-out),
+              transform 0.55s var(--bi-ease-out);
   will-change: opacity, transform;
 }
 
 .bi-reveal-init.bi-revealed {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 /* ── Micro-Interactions & Tactile Polish ── */

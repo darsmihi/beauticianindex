@@ -27,24 +27,57 @@ document.addEventListener("DOMContentLoaded", function () {
   };
 
   /* ═══════════════════════════════════════════════════════════
-     1. HERO AD CAROUSEL (#biCar) — Smooth Dot Sync
+     1. HERO AD CAROUSEL (#biCar) — Dot Sync & Touch 5s Pause
      ═══════════════════════════════════════════════════════════ */
   (function () {
     const biCar = document.getElementById("biCar");
     if (!biCar) return;
-    const dots = document.querySelectorAll(".bi-car-dot");
-    if (!dots.length) return;
+    const dots = document.querySelectorAll(".bi-carousel-wrap .bi-car-dot");
 
-    biCar.addEventListener("slide.bs.carousel", function (e) {
+    function syncHeroDots(activeIdx) {
       dots.forEach(function (dot, idx) {
-        const isActive = idx === e.to;
+        const isActive = idx === activeIdx;
         dot.classList.toggle("active", isActive);
-        if (isActive) {
-          dot.setAttribute("aria-current", "true");
-        } else {
-          dot.removeAttribute("aria-current");
-        }
+        if (isActive) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
       });
+    }
+
+    if (dots.length) {
+      biCar.addEventListener("slide.bs.carousel", function (e) {
+        syncHeroDots(e.to);
+      });
+    }
+
+    // Match 5s idle resume after touch or manual indicator/arrow interaction
+    let heroResumeTimer = null;
+    function pauseHeroThenResume() {
+      if (REDUCED_MOTION || typeof bootstrap === "undefined" || !bootstrap.Carousel) return;
+      const inst = bootstrap.Carousel.getOrCreateInstance(biCar);
+      inst.pause();
+      if (heroResumeTimer) clearTimeout(heroResumeTimer);
+      heroResumeTimer = setTimeout(function () {
+        heroResumeTimer = null;
+        if (!document.hidden) inst.cycle();
+      }, INACTIVITY_RESUME_MS);
+    }
+
+    biCar.addEventListener("touchstart", function () {
+      if (typeof bootstrap !== "undefined" && bootstrap.Carousel) {
+        bootstrap.Carousel.getOrCreateInstance(biCar).pause();
+      }
+      if (heroResumeTimer) {
+        clearTimeout(heroResumeTimer);
+        heroResumeTimer = null;
+      }
+    }, { passive: true });
+    biCar.addEventListener("touchend", pauseHeroThenResume, { passive: true });
+    biCar.addEventListener("touchcancel", pauseHeroThenResume, { passive: true });
+    biCar.querySelectorAll(".bi-car-arrow").forEach(function (btn) {
+      btn.addEventListener("click", pauseHeroThenResume);
+    });
+    dots.forEach(function (dot) {
+      dot.addEventListener("click", pauseHeroThenResume);
     });
   })();
 
@@ -64,10 +97,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const wrapper = scroller.closest(".bi-adv-carousel-container") || scroller.parentElement;
     const prevBtn = wrapper ? wrapper.querySelector(opts.prevSelector || ".bi-adv-prev") : null;
     const nextBtn = wrapper ? wrapper.querySelector(opts.nextSelector || ".bi-adv-next") : null;
+    const dotsWrap = (wrapper && wrapper.parentElement
+      ? wrapper.parentElement.querySelector('.bi-car-dots[data-dots-for="' + opts.containerId + '"]')
+      : null) || document.querySelector('.bi-car-dots[data-dots-for="' + opts.containerId + '"]');
+    const dots = dotsWrap ? Array.from(dotsWrap.querySelectorAll(".bi-car-dot")) : [];
 
     const SETS     = opts.sets || 3;
     const INTERVAL = opts.interval || 3600;
-    const EASE_MS  = opts.easeMs || 520;
+    const EASE_MS  = opts.easeMs || 560;
     const useCenter = !!opts.centerFocus;
 
     const setCount = Math.floor(items.length / SETS);
@@ -83,27 +120,62 @@ document.addEventListener("DOMContentLoaded", function () {
     let isHovering = false;
     let isFocusInside = false;
     let isProgrammatic = false;
+    let isSeekingDots = false;
     let initialized = false;
+    let lastActiveDot = 0;
 
-    function highlightCenter() {
+    function getCenterPad() {
+      if (!useCenter || window.innerWidth < 576 || !items[0]) return 0;
+      return Math.max(0, Math.round((scroller.clientWidth - items[0].offsetWidth) / 2));
+    }
+
+    function syncDots(activeIdx) {
+      if (!dots.length || setCount <= 0) return;
+      const normalized = ((activeIdx % setCount) + setCount) % setCount;
+      lastActiveDot = normalized;
+      dots.forEach(function (dot, i) {
+        const isActive = i === normalized;
+        dot.classList.toggle("active", isActive);
+        if (isActive) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+      });
+    }
+
+    function syncDotsFromScroll() {
+      if (!dots.length || cardW <= 0 || setCount <= 0) return;
+      const rawIdx = Math.round((scroller.scrollLeft + getCenterPad()) / cardW);
+      syncDots(rawIdx);
+    }
+
+    function highlightCenter(skipDotSync) {
       if (!useCenter || window.innerWidth < 576) {
         items.forEach((it) => it.classList.remove("bi-adv-center"));
+        if (!skipDotSync) syncDotsFromScroll();
         return;
       }
       const rect = scroller.getBoundingClientRect();
       const cx = rect.left + scroller.clientWidth / 2;
       let best = null;
+      let bestIdx = -1;
       let bestDist = Infinity;
-      items.forEach((item) => {
+      items.forEach((item, idx) => {
         const r = item.getBoundingClientRect();
         const dist = Math.abs(cx - (r.left + r.width / 2));
         item.classList.remove("bi-adv-center");
         if (dist < bestDist) {
           bestDist = dist;
           best = item;
+          bestIdx = idx;
         }
       });
       if (best) best.classList.add("bi-adv-center");
+      if (!skipDotSync) {
+        if (bestIdx >= 0 && setCount > 0) {
+          syncDots(bestIdx);
+        } else {
+          syncDotsFromScroll();
+        }
+      }
     }
 
     function measure(resetToMiddle) {
@@ -123,30 +195,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
       oneSetW = hasLoop ? setCount * cardW : 0;
 
-      // Start at middle copy (Set 1) so users can swipe left OR right seamlessly
+      // Start at middle copy (Set 1) so users can swipe left OR right seamlessly.
+      // When centerFocus is enabled on tablet/desktop, center Set 1's first card (Dot 0).
       if (hasLoop && (resetToMiddle || !initialized)) {
+        let initialLeft = oneSetW;
+        if (useCenter && window.innerWidth >= 576 && items[setCount]) {
+          const firstMid = items[setCount];
+          initialLeft = Math.max(0, Math.round(firstMid.offsetLeft - (scroller.clientWidth - firstMid.offsetWidth) / 2));
+        }
         const prevSnap = scroller.style.scrollSnapType;
         scroller.style.scrollSnapType = "none";
         isProgrammatic = true;
-        scroller.scrollLeft = oneSetW;
+        scroller.scrollLeft = initialLeft;
         scroller.style.scrollSnapType = prevSnap;
         requestAnimationFrame(() => { isProgrammatic = false; });
         initialized = true;
       }
 
-      highlightCenter();
+      highlightCenter(false);
+    }
+
+    function wrapScrollValue(val) {
+      if (!hasLoop || oneSetW <= 0) return val;
+      const centerPad = getCenterPad();
+      const minBound = Math.max(0, oneSetW - centerPad) - cardW * 0.55;
+      const maxBound = oneSetW * 2 - centerPad;
+      if (val < minBound) return val + oneSetW;
+      if (val >= maxBound) return val - oneSetW;
+      return val;
     }
 
     function silentWrapIfNeeded() {
       if (!hasLoop || oneSetW <= 0 || isPointerDown || animId !== null) return;
       const cur = scroller.scrollLeft;
-      let next = cur;
-
-      if (cur < oneSetW * 0.45) {
-        next = cur + oneSetW;
-      } else if (cur >= oneSetW * 2) {
-        next = cur - oneSetW;
-      }
+      const next = wrapScrollValue(cur);
 
       if (next !== cur) {
         const prevSnap = scroller.style.scrollSnapType;
@@ -163,6 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
         cancelAnimationFrame(animId);
         animId = null;
       }
+      isSeekingDots = false;
     }
 
     function stopAuto() {
@@ -205,22 +288,26 @@ document.addEventListener("DOMContentLoaded", function () {
       }, INACTIVITY_RESUME_MS);
     }
 
-    function animateTo(target, onComplete) {
+    function animateTo(target, onComplete, lockDotSync) {
       cancelAnim();
       isProgrammatic = true;
+      isSeekingDots = !!lockDotSync;
       scroller.style.scrollSnapType = "none";
 
       const start = scroller.scrollLeft;
       const distance = target - start;
-      const t0 = performance.now();
+      let t0 = null;
 
       function tick(now) {
-        const progress = Math.min((now - t0) / EASE_MS, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
+        if (t0 === null) t0 = now;
+        const progress = Math.max(0, Math.min((now - t0) / EASE_MS, 1));
+        const eased = 1 - Math.pow(1 - progress, 4);
         scroller.scrollLeft = start + distance * eased;
 
         if (useCenter && window.innerWidth >= 576) {
-          highlightCenter();
+          highlightCenter(isSeekingDots);
+        } else if (!isSeekingDots) {
+          syncDotsFromScroll();
         }
 
         if (progress < 1) {
@@ -229,8 +316,9 @@ document.addEventListener("DOMContentLoaded", function () {
           scroller.scrollLeft = target;
           animId = null;
           if (typeof onComplete === "function") onComplete();
+          isSeekingDots = false;
           scroller.style.scrollSnapType = "";
-          highlightCenter();
+          highlightCenter(false);
           requestAnimationFrame(() => { isProgrammatic = false; });
         }
       }
@@ -243,6 +331,8 @@ document.addEventListener("DOMContentLoaded", function () {
       if (cardW <= 0) return;
       if (isAuto && isPaused()) return;
 
+      const centerPad = getCenterPad();
+
       // Wrap before animating backwards out of Set 0
       if (hasLoop && direction < 0 && scroller.scrollLeft < cardW * 0.5) {
         scroller.style.scrollSnapType = "none";
@@ -250,8 +340,9 @@ document.addEventListener("DOMContentLoaded", function () {
         scroller.scrollLeft += oneSetW;
       }
 
-      const currentIdx = Math.round(scroller.scrollLeft / cardW);
-      let target = (currentIdx + direction) * cardW;
+      const currentIdx = Math.round((scroller.scrollLeft + centerPad) / cardW);
+      const nextIdx = currentIdx + direction;
+      let target = nextIdx * cardW - centerPad;
 
       // Clamp gracefully for non-looping carousels
       if (!hasLoop) {
@@ -259,15 +350,13 @@ document.addEventListener("DOMContentLoaded", function () {
         target = Math.max(0, Math.min(maxScroll, target));
       }
 
+      if (setCount > 0) syncDots(nextIdx);
       animateTo(target, function () {
         if (hasLoop) {
-          if (target >= oneSetW * 2) {
-            scroller.scrollLeft = target - oneSetW;
-          } else if (target < oneSetW * 0.5) {
-            scroller.scrollLeft = target + oneSetW;
-          }
+          const wrapped = wrapScrollValue(target);
+          if (wrapped !== target) scroller.scrollLeft = wrapped;
         }
-      });
+      }, true);
     }
 
     function handleUserActivity(keepPausedNow) {
@@ -287,9 +376,45 @@ document.addEventListener("DOMContentLoaded", function () {
       scheduleResume();
     }
 
+    function goToSlide(targetIdx) {
+      if (cardW <= 0) measure(false);
+      if (cardW <= 0 || setCount <= 0) return;
+
+      const idx = ((targetIdx % setCount) + setCount) % setCount;
+      let target;
+      if (hasLoop) {
+        if (useCenter && window.innerWidth >= 576 && items[setCount + idx]) {
+          const item = items[setCount + idx];
+          target = Math.round(item.offsetLeft - (scroller.clientWidth - item.offsetWidth) / 2);
+        } else {
+          target = oneSetW + idx * cardW;
+        }
+      } else {
+        target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, idx * cardW));
+      }
+
+      syncDots(idx);
+      animateTo(target, function () {
+        if (hasLoop) {
+          const wrapped = wrapScrollValue(target);
+          if (wrapped !== target) scroller.scrollLeft = wrapped;
+        }
+      }, true);
+      scheduleResume();
+    }
+
     window["nav_" + opts.containerId] = handleNavClick;
     if (prevBtn) prevBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(-1); });
     if (nextBtn) nextBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(1); });
+    if (dots.length) {
+      dots.forEach(function (dot) {
+        dot.addEventListener("click", function (e) {
+          e.preventDefault();
+          const idx = parseInt(dot.getAttribute("data-slide-to") || "0", 10);
+          goToSlide(isNaN(idx) ? 0 : idx);
+        });
+      });
+    }
 
     // ── Desktop hover (fine pointers only — avoids sticky synthetic hover on touch devices) ──
     const hoverTarget = wrapper || scroller;
@@ -355,7 +480,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Track manual scrolling & silently wrap after momentum stops
     scroller.addEventListener("scroll", function () {
       if (useCenter && window.innerWidth >= 576) {
-        highlightCenter();
+        highlightCenter(isSeekingDots);
+      } else if (!isSeekingDots) {
+        syncDotsFromScroll();
       }
       if (!isProgrammatic) {
         scheduleResume();
@@ -364,7 +491,7 @@ document.addEventListener("DOMContentLoaded", function () {
       settleTimer = setTimeout(function () {
         if (!isPointerDown && animId === null) {
           silentWrapIfNeeded();
-          highlightCenter();
+          highlightCenter(false);
         }
       }, 180);
     }, { passive: true });
@@ -392,14 +519,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const oldW = cardW;
         measure(false);
         if (oldW !== cardW && hasLoop && cardW > 0) {
-          const idx = Math.round(scroller.scrollLeft / Math.max(1, oldW));
+          const pad = getCenterPad();
           scroller.style.scrollSnapType = "none";
           isProgrammatic = true;
-          scroller.scrollLeft = idx * cardW;
+          scroller.scrollLeft = Math.max(0, (setCount + lastActiveDot) * cardW - pad);
           scroller.style.scrollSnapType = "";
           requestAnimationFrame(() => { isProgrammatic = false; });
         }
-        highlightCenter();
+        highlightCenter(false);
       }, 120);
     }, { passive: true });
   }
@@ -413,7 +540,7 @@ document.addEventListener("DOMContentLoaded", function () {
     nextSelector: "#featuredNext",
     sets: 3,
     interval: 3500,
-    easeMs: 520,
+    easeMs: 560,
     centerFocus: false
   });
 
@@ -424,7 +551,7 @@ document.addEventListener("DOMContentLoaded", function () {
     itemSelector: ".bi-adv-item",
     sets: 3,
     interval: 3800,
-    easeMs: 520,
+    easeMs: 560,
     centerFocus: true
   });
 
@@ -434,7 +561,7 @@ document.addEventListener("DOMContentLoaded", function () {
     itemSelector: ".bi-adv-item",
     sets: 3,
     interval: 4000,
-    easeMs: 520,
+    easeMs: 560,
     centerFocus: true
   });
 
@@ -444,7 +571,7 @@ document.addEventListener("DOMContentLoaded", function () {
     itemSelector: ".bi-adv-item",
     sets: 3,
     interval: 3800,
-    easeMs: 520,
+    easeMs: 560,
     centerFocus: true
   });
 });

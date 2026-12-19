@@ -954,7 +954,7 @@
     .bi-adv-carousel {
         overflow-x: auto !important;
         overflow-y: hidden !important;
-        padding: 1rem 0 1.25rem;
+        padding: .75rem 0 .75rem;
         scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
@@ -977,20 +977,22 @@
         transform: none !important;
     }
 
-    /* Pink circular nav arrows neatly integrated on mobile */
+    /* Frosted circular nav arrows matching Hero Ad Carousel */
     .bi-adv-nav {
         display: flex !important;
         width: 36px !important;
         height: 36px !important;
-        font-size: 1rem !important;
-        opacity: 0.95 !important;
-        background: rgba(255, 255, 255, 0.96) !important;
-        border: 1.5px solid var(--bi-hibiscus, #a62a60) !important;
-        box-shadow: 0 4px 12px rgba(166, 42, 96, 0.22) !important;
+        font-size: .95rem !important;
+        opacity: 0.90 !important;
+        background: rgba(255, 255, 255, 0.90) !important;
+        backdrop-filter: saturate(180%) blur(10px);
+        -webkit-backdrop-filter: saturate(180%) blur(10px);
+        border: 1px solid rgba(166, 42, 96, 0.12) !important;
+        box-shadow: 0 2px 12px rgba(24, 8, 16, 0.14) !important;
     }
 
-    .bi-adv-prev { left: 2px !important; }
-    .bi-adv-next { right: 2px !important; }
+    .bi-adv-prev { left: 6px !important; }
+    .bi-adv-next { right: 6px !important; }
 }
 
 /* ── Tablets 576–767px: exactly 2 full items ────────────────── */
@@ -1025,11 +1027,11 @@
 
     .bi-adv-nav {
         display: flex !important;
-        opacity: 0.92 !important;
+        opacity: 0.90 !important;
     }
 
-    .bi-adv-prev { left: 2px !important; }
-    .bi-adv-next { right: 2px !important; }
+    .bi-adv-prev { left: 6px !important; }
+    .bi-adv-next { right: 6px !important; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1052,11 +1054,5 @@
         min-height: 42px;
         padding-top: 8px;
         padding-bottom: 8px;
-    }
-
-    /* Floating back-to-top only enforces 42px once revealed */
-    #biBackToTop.visible {
-        min-width: 42px;
-        min-height: 42px;
     }
 }

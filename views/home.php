@@ -109,7 +109,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
     <?php if (count($ads) > 1): ?>
     <div class="bi-car-dots" role="tablist" aria-label="Carousel indicators">
       <?php foreach ($ads as $i => $ad): ?>
-        <button class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+        <button type="button" class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
                 data-bs-target="#biCar"
                 data-bs-slide-to="<?= $i ?>"
                 role="tab"
@@ -211,12 +211,24 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
         </div>
       </div>
       
-      <!-- Pink Circular Nav Arrows (Desktop, Tablet & Mobile) -->
+      <!-- Frosted Circular Nav Arrows (Desktop, Tablet & Mobile) -->
       <?php if (count($advancedAds) > 1): ?>
         <button type="button" class="bi-adv-nav bi-adv-prev" id="advPrev" aria-label="Previous brand"><i class="bi bi-chevron-left"></i></button>
         <button type="button" class="bi-adv-nav bi-adv-next" id="advNext" aria-label="Next brand"><i class="bi bi-chevron-right"></i></button>
       <?php endif; ?>
     </div>
+    <?php if (count($advancedAds) > 1): ?>
+      <div class="bi-car-dots" data-dots-for="advCarousel" role="tablist" aria-label="Brand carousel indicators">
+        <?php foreach ($advancedAds as $i => $ad): ?>
+          <button type="button" class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+                  data-carousel-target="advCarousel"
+                  data-slide-to="<?= $i ?>"
+                  role="tab"
+                  <?= $i === 0 ? 'aria-current="true"' : '' ?>
+                  aria-label="Go to brand <?= $i + 1 ?>"></button>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 <?php endif; ?>
@@ -299,6 +311,18 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
         <button type="button" class="bi-adv-nav bi-adv-next" id="featuredNext" aria-label="Next featured listing"><i class="bi bi-chevron-right"></i></button>
       <?php endif; ?>
     </div>
+    <?php if (count($featured) > 1): ?>
+      <div class="bi-car-dots" data-dots-for="featuredMarqueeOuter" role="tablist" aria-label="Featured listing indicators">
+        <?php foreach ($featured as $i => $fl): ?>
+          <button type="button" class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+                  data-carousel-target="featuredMarqueeOuter"
+                  data-slide-to="<?= $i ?>"
+                  role="tab"
+                  <?= $i === 0 ? 'aria-current="true"' : '' ?>
+                  aria-label="Go to featured listing <?= $i + 1 ?>"></button>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
 
   </div>
 </section>
@@ -510,10 +534,22 @@ if ($homeEventsEnabled && !empty($events)):
         </div>
       </div>
       <?php if (count($events) > 1): ?>
-        <button type="button" class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous event"><i class="bi bi-chevron-left"></i></button>
-        <button type="button" class="bi-adv-nav bi-adv-next shadow" aria-label="Next event"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-prev" aria-label="Previous event"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next" aria-label="Next event"><i class="bi bi-chevron-right"></i></button>
       <?php endif; ?>
     </div>
+    <?php if (count($events) > 1): ?>
+      <div class="bi-car-dots" data-dots-for="eventCarousel" role="tablist" aria-label="Event carousel indicators">
+        <?php foreach ($events as $i => $evItem): ?>
+          <button type="button" class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+                  data-carousel-target="eventCarousel"
+                  data-slide-to="<?= $i ?>"
+                  role="tab"
+                  <?= $i === 0 ? 'aria-current="true"' : '' ?>
+                  aria-label="Go to event <?= $i + 1 ?>"></button>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 <?php endif; ?>
@@ -574,10 +610,22 @@ if ($homeEventsEnabled && !empty($events)):
         </div>
       </div>
       <?php if (count($products) > 1): ?>
-        <button type="button" class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous product"><i class="bi bi-chevron-left"></i></button>
-        <button type="button" class="bi-adv-nav bi-adv-next shadow" aria-label="Next product"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-prev" aria-label="Previous product"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next" aria-label="Next product"><i class="bi bi-chevron-right"></i></button>
       <?php endif; ?>
     </div>
+    <?php if (count($products) > 1): ?>
+      <div class="bi-car-dots" data-dots-for="shopCarousel" role="tablist" aria-label="Beauty shop indicators">
+        <?php foreach ($products as $i => $prodItem): ?>
+          <button type="button" class="bi-car-dot <?= $i === 0 ? 'active' : '' ?>"
+                  data-carousel-target="shopCarousel"
+                  data-slide-to="<?= $i ?>"
+                  role="tab"
+                  <?= $i === 0 ? 'aria-current="true"' : '' ?>
+                  aria-label="Go to product <?= $i + 1 ?>"></button>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
 <?php endif; ?>
