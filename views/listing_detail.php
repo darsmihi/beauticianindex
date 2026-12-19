@@ -136,85 +136,97 @@ include BASE_PATH . 'views/partials/header.php';
 
       <!-- Main content -->
       <div class="col-lg-8">
-        <h1 class="fw-800 mb-2"><?= h($listing['name']) ?></h1>
+        <div class="bi-detail-section bi-detail-profile-card mb-4 text-center">
+          <h1 class="fw-800 mb-2 bi-detail-title"><?= h($listing['name']) ?></h1>
 
-        <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
-          <div class="d-flex align-items-center gap-1">
-            <?= $stars ?>
-            <span class="fw-700 ms-1"><?= number_format($avgRating, 1) ?></span>
-            <span class="text-muted small">(<?= $revCount ?> reviews)</span>
+          <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap mb-3 bi-detail-meta">
+            <div class="d-flex align-items-center justify-content-center gap-1">
+              <?= $stars ?>
+              <span class="fw-700 ms-1"><?= number_format($avgRating, 1) ?></span>
+              <span class="text-muted small">(<?= $revCount ?> review<?= $revCount !== 1 ? 's' : '' ?>)</span>
+            </div>
+            <?php if ($listing['city']): ?>
+              <span class="text-muted small d-inline-flex align-items-center">
+                <i class="bi bi-geo-alt text-danger me-1"></i><?= h(trim((string)$listing['city'])) ?><?= !empty($listing['state']) ? ', ' . h(trim((string)$listing['state'])) : '' ?>
+              </span>
+            <?php endif; ?>
           </div>
-          <?php if ($listing['city']): ?>
-            <span class="text-muted small">
-              <i class="bi bi-geo-alt text-danger me-1"></i><?= h($listing['city']) ?>
-              <?= !empty($listing['state']) ? ', ' . h($listing['state']) : '' ?>
-            </span>
-          <?php endif; ?>
-          <?php if (!empty($listing['specialization'])): ?>
-            <span class="badge bg-light text-dark border"><?= h($listing['specialization']) ?></span>
-          <?php endif; ?>
-        </div>
 
-        <!-- CTA Buttons -->
-        <div class="d-flex gap-2 flex-wrap mb-4">
-          <?php $detailLid = (int)$listing['listing_id']; ?>
-          <?php if ($listing['phone']): ?>
-            <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn fw-700 px-4" style="background:var(--bi-hibiscus);color:#fff;border:none;">
-              <i class="bi bi-telephone-fill me-2"></i>Call Now
-            </a>
+          <?php if (!empty($listing['specialization'])): ?>
+            <?php
+              $specItems = array_values(array_filter(array_map('trim', explode(',', (string)$listing['specialization']))));
+              if (empty($specItems)) {
+                  $specItems = [trim((string)$listing['specialization'])];
+              }
+            ?>
+            <div class="bi-spec-chips mb-4" aria-label="Specializations">
+              <?php foreach ($specItems as $specTag): ?>
+                <span class="bi-spec-chip"><?= h($specTag) ?></span>
+              <?php endforeach; ?>
+            </div>
           <?php endif; ?>
-          <?php if ($listing['whatsapp']): ?>
-            <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="whatsapp"
-               target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700 px-4">
-              <i class="bi bi-whatsapp me-2"></i>WhatsApp
-            </a>
-          <?php endif; ?>
+
+          <!-- CTA Buttons (symmetric space-filling grid) -->
           <?php
+            $detailLid = (int)$listing['listing_id'];
             $directionsHref = !empty($listing['map_url'])
                 ? safeUrl($listing['map_url'])
                 : ((!empty($listing['lat']) && !empty($listing['lng']))
                     ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
                     : MAPS_BASE . $addr);
           ?>
-          <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600 px-4">
-            <i class="bi bi-map me-2" style="color:var(--bi-hibiscus)"></i>Directions
-          </a>
-          <?php if ($listing['website']): ?>
-            <a href="<?= safeUrl($listing['website']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="website" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600 px-4">
-              <i class="bi bi-globe me-2"></i>Website
+          <div class="bi-detail-actions">
+            <?php if ($listing['phone']): ?>
+              <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn fw-700" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                <i class="bi bi-telephone-fill"></i><span>Call Now</span>
+              </a>
+            <?php endif; ?>
+            <?php if ($listing['whatsapp']): ?>
+              <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="whatsapp"
+                 target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700">
+                <i class="bi bi-whatsapp"></i><span>WhatsApp</span>
+              </a>
+            <?php endif; ?>
+            <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600">
+              <i class="bi bi-map" style="color:var(--bi-hibiscus)"></i><span>Directions</span>
             </a>
-          <?php endif; ?>
-        </div>
+            <?php if ($listing['website']): ?>
+              <a href="<?= safeUrl($listing['website']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="website" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600">
+                <i class="bi bi-globe"></i><span>Website</span>
+              </a>
+            <?php endif; ?>
+          </div>
 
-        <!-- Social Links -->
-        <?php if (!empty($listing['instagram']) || !empty($listing['facebook']) || !empty($listing['telegram']) || !empty($listing['youtube'])): ?>
-        <div class="d-flex gap-2 flex-wrap mb-4">
-          <?php if (!empty($listing['instagram'])): ?>
-            <a href="https://instagram.com/<?= rawurlencode(ltrim($listing['instagram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-               class="btn btn-outline-secondary btn-sm fw-600">
-              <i class="bi bi-instagram me-1" style="color:#E1306C"></i>@<?= h($listing['instagram']) ?>
-            </a>
-          <?php endif; ?>
-          <?php if (!empty($listing['facebook'])): ?>
-            <a href="https://facebook.com/<?= rawurlencode(ltrim($listing['facebook'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-               class="btn btn-outline-secondary btn-sm fw-600">
-              <i class="bi bi-facebook me-1" style="color:#1877F2"></i>@<?= h($listing['facebook']) ?>
-            </a>
-          <?php endif; ?>
-          <?php if (!empty($listing['telegram'])): ?>
-            <a href="https://t.me/<?= rawurlencode(ltrim($listing['telegram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-               class="btn btn-outline-secondary btn-sm fw-600">
-              <i class="bi bi-telegram me-1" style="color:#229ED9"></i>@<?= h($listing['telegram']) ?>
-            </a>
-          <?php endif; ?>
-          <?php if (!empty($listing['youtube'])): ?>
-            <a href="<?= safeUrl($listing['youtube']) ?>" target="_blank" rel="noopener noreferrer"
-               class="btn btn-outline-secondary btn-sm fw-600">
-              <i class="bi bi-youtube me-1" style="color:#FF0000"></i>YouTube
-            </a>
+          <!-- Social Links -->
+          <?php if (!empty($listing['instagram']) || !empty($listing['facebook']) || !empty($listing['telegram']) || !empty($listing['youtube'])): ?>
+          <div class="bi-detail-socials mt-3 pt-3">
+            <?php if (!empty($listing['instagram'])): ?>
+              <a href="https://instagram.com/<?= rawurlencode(ltrim($listing['instagram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+                 class="btn btn-outline-secondary btn-sm fw-600">
+                <i class="bi bi-instagram me-1" style="color:#E1306C"></i>@<?= h($listing['instagram']) ?>
+              </a>
+            <?php endif; ?>
+            <?php if (!empty($listing['facebook'])): ?>
+              <a href="https://facebook.com/<?= rawurlencode(ltrim($listing['facebook'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+                 class="btn btn-outline-secondary btn-sm fw-600">
+                <i class="bi bi-facebook me-1" style="color:#1877F2"></i>@<?= h($listing['facebook']) ?>
+              </a>
+            <?php endif; ?>
+            <?php if (!empty($listing['telegram'])): ?>
+              <a href="https://t.me/<?= rawurlencode(ltrim($listing['telegram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
+                 class="btn btn-outline-secondary btn-sm fw-600">
+                <i class="bi bi-telegram me-1" style="color:#229ED9"></i>@<?= h($listing['telegram']) ?>
+              </a>
+            <?php endif; ?>
+            <?php if (!empty($listing['youtube'])): ?>
+              <a href="<?= safeUrl($listing['youtube']) ?>" target="_blank" rel="noopener noreferrer"
+                 class="btn btn-outline-secondary btn-sm fw-600">
+                <i class="bi bi-youtube me-1" style="color:#FF0000"></i>YouTube
+              </a>
+            <?php endif; ?>
+          </div>
           <?php endif; ?>
         </div>
-        <?php endif; ?>
 
         <!-- Description -->
         <?php if (!empty($listing['description'])): ?>
@@ -353,7 +365,7 @@ include BASE_PATH . 'views/partials/header.php';
       <!-- Sidebar -->
       <div class="col-lg-4">
         <div class="bi-sidebar-card card border-0 shadow-sm position-sticky" style="top:90px">
-          <div class="card-body p-4">
+          <div class="card-body p-3 p-md-4">
 
             <!-- Logo -->
             <?php if ($logoSrc): ?>
@@ -363,7 +375,7 @@ include BASE_PATH . 'views/partials/header.php';
             </div>
             <?php endif; ?>
 
-            <h5 class="fw-700 mb-3"><i class="bi bi-info-circle me-2" style="color:var(--bi-hibiscus)"></i>Business Info</h5>
+            <h5 class="fw-700 mb-3 text-center text-lg-start"><i class="bi bi-info-circle me-2" style="color:var(--bi-hibiscus)"></i>Business Info</h5>
 
             <?php if ($listing['display_name'] && $listing['display_name'] !== $listing['name']): ?>
             <div class="d-flex gap-2 mb-3">
