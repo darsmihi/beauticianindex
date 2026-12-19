@@ -64,8 +64,8 @@ include BASE_PATH . 'views/partials/header.php';
               <a href="<?= h($listingUrl) ?>" class="btn btn-lg fw-700" style="background:var(--bi-hibiscus);color:#fff">
                 <i class="bi bi-eye me-2"></i>View Live Listing
               </a>
-              <a href="<?= APP_URL ?>index.php?page=<?= isLoggedIn() ? 'dashboard' : 'login' ?>" class="btn btn-lg btn-outline-dark fw-600">
-                <i class="bi bi-speedometer2 me-2"></i><?= isLoggedIn() ? 'Open Dashboard' : 'Sign In to Manage' ?>
+              <a href="<?= APP_URL ?>index.php?page=<?= isAdmin() ? 'admin_client_listings' : (isLoggedIn() ? 'dashboard' : 'login') ?>" class="btn btn-lg btn-outline-dark fw-600">
+                <i class="bi bi-speedometer2 me-2"></i><?= isAdmin() ? 'Client Onboarding' : (isLoggedIn() ? 'Open Dashboard' : 'Sign In to Manage') ?>
               </a>
             </div>
           </div>
@@ -106,9 +106,14 @@ include BASE_PATH . 'views/partials/header.php';
                   <input type="hidden" name="t" value="<?= h($rawToken) ?>">
                   <input type="hidden" name="submode" value="create_password">
                   <div class="row g-2">
+                    <?php $claimEmail = (string)($draft['approved_email'] ?: ($draft['client_email'] ?? '')); ?>
                     <div class="col-md-12">
                       <label class="form-label small fw-600">Email</label>
-                      <input type="email" name="email" class="form-control" required value="<?= h($draft['client_email'] ?? '') ?>">
+                      <input type="email" name="email" class="form-control<?= $claimEmail !== '' ? ' bg-white' : '' ?>" required
+                             value="<?= h($claimEmail) ?>" <?= $claimEmail !== '' ? 'readonly' : '' ?>>
+                      <?php if ($claimEmail !== ''): ?>
+                        <div class="form-text">Password login uses your registered business email. Use Google Sign-In above to connect any Gmail instead.</div>
+                      <?php endif; ?>
                     </div>
                     <div class="col-md-6">
                       <label class="form-label small fw-600">New Password (min 8 chars)</label>

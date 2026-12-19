@@ -238,6 +238,7 @@ class AddListingController {
         $errors  = [];
         $slug    = $existing['cat_slug'] ?? '';
         $maxPics = ($slug === 'beauty-academy') ? 3 : 5;
+        $deferDeleteOld = !empty($existing['_draft_id']);
 
         /* ── Services (Parlour only) ── */
         if ($slug === 'beauty-parlour') {
@@ -257,7 +258,7 @@ class AddListingController {
             $res = uploadFile($files['cover_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
             if (!$res['ok']) $errors[] = 'Cover image: ' . $res['error'];
             else {
-                if (!empty($coverPath) && $coverPath !== $res['path']) deleteUploadFile($coverPath);
+                if (!$deferDeleteOld && !empty($coverPath) && $coverPath !== $res['path']) deleteUploadFile($coverPath);
                 $coverPath = $res['path'];
             }
         } elseif (empty($coverPath)) {
@@ -270,7 +271,7 @@ class AddListingController {
             $res = uploadFile($files['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
             if (!$res['ok']) $errors[] = 'Logo image: ' . $res['error'];
             else {
-                if (!empty($logoPath) && $logoPath !== $res['path']) deleteUploadFile($logoPath);
+                if (!$deferDeleteOld && !empty($logoPath) && $logoPath !== $res['path']) deleteUploadFile($logoPath);
                 $logoPath = $res['path'];
             }
         } elseif (empty($logoPath)) {
@@ -285,8 +286,10 @@ class AddListingController {
         if (!empty($removePending) && is_array($removePending)) {
             $validRemovals = array_values(array_intersect($removePending, $workPhotos));
             $workPhotos    = array_values(array_diff($workPhotos, $validRemovals));
-            foreach ($validRemovals as $rp) {
-                deleteUploadFile($rp);
+            if (!$deferDeleteOld) {
+                foreach ($validRemovals as $rp) {
+                    deleteUploadFile($rp);
+                }
             }
         }
 
@@ -318,7 +321,7 @@ class AddListingController {
         /* ── Work Video: allow removing pending video, or replacing ── */
         $videoPath = $existing['video_path'] ?? null;
         if (!empty($post['remove_pending_video']) && $post['remove_pending_video'] === '1') {
-            if (!empty($videoPath)) deleteUploadFile($videoPath);
+            if (!$deferDeleteOld && !empty($videoPath)) deleteUploadFile($videoPath);
             $videoPath = null;
         }
         if (!empty($files['work_video']['name']) && ($files['work_video']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
@@ -329,7 +332,7 @@ class AddListingController {
             );
             if (!$res['ok']) $errors[] = 'Video: ' . $res['error'];
             else {
-                if (!empty($videoPath) && $videoPath !== $res['path']) deleteUploadFile($videoPath);
+                if (!$deferDeleteOld && !empty($videoPath) && $videoPath !== $res['path']) deleteUploadFile($videoPath);
                 $videoPath = $res['path'];
             }
         }

@@ -27,7 +27,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
           Prepare a full business listing on a client's behalf, apply coupons, let them approve their own Google Sign-In, and send a safe Razorpay link (or activate live directly).
         </p>
       </div>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap gap-2">
         <?php if (!empty($pending)): ?>
           <a href="<?= APP_URL ?>index.php?page=admin_client_listings&new=1" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-plus-lg me-1"></i>Start Fresh Draft
@@ -73,13 +73,15 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
             </div>
           </div>
 
-          <div class="input-group mb-2">
-            <input type="text" class="form-control bg-light fw-600" id="biGeneratedShareUrl"
-                   value="<?= h($lastLinkBanner['url']) ?>" readonly onclick="this.select()">
-            <button type="button" class="btn btn-dark fw-600" id="biCopyShareUrlBtn">
-              <i class="bi bi-clipboard me-1"></i>Copy Link
-            </button>
-            <a href="<?= h($waHref) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-600">
+          <div class="d-flex flex-column flex-md-row gap-2 mb-2">
+            <div class="input-group flex-grow-1">
+              <input type="text" class="form-control bg-light fw-600" id="biGeneratedShareUrl"
+                     value="<?= h($lastLinkBanner['url']) ?>" readonly onclick="this.select()">
+              <button type="button" class="btn btn-dark fw-600" id="biCopyShareUrlBtn">
+                <i class="bi bi-clipboard me-1"></i>Copy Link
+              </button>
+            </div>
+            <a href="<?= h($waHref) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-600 flex-shrink-0">
               <i class="bi bi-whatsapp me-1"></i>Send on WhatsApp
             </a>
           </div>
@@ -100,13 +102,15 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
           <p class="small text-muted mb-2">
             The listing is now live under the client's account. Send them this 7-day private link so they can approve and attach their Google account with one click:
           </p>
-          <div class="input-group">
-            <input type="text" class="form-control bg-light fw-600" id="biClaimShareUrl"
-                   value="<?= h($generatedClaimBanner['url']) ?>" readonly onclick="this.select()">
-            <button type="button" class="btn btn-dark fw-600" onclick="biCopyInput('biClaimShareUrl', 'biClaimCopyMsg')">
-              <i class="bi bi-clipboard me-1"></i>Copy Link
-            </button>
-            <a href="<?= 'https://wa.me/?text=' . rawurlencode($claimWaText) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-600">
+          <div class="d-flex flex-column flex-md-row gap-2">
+            <div class="input-group flex-grow-1">
+              <input type="text" class="form-control bg-light fw-600" id="biClaimShareUrl"
+                     value="<?= h($generatedClaimBanner['url']) ?>" readonly onclick="this.select()">
+              <button type="button" class="btn btn-dark fw-600" onclick="biCopyInput('biClaimShareUrl', 'biClaimCopyMsg')">
+                <i class="bi bi-clipboard me-1"></i>Copy Link
+              </button>
+            </div>
+            <a href="<?= 'https://wa.me/?text=' . rawurlencode($claimWaText) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-600 flex-shrink-0">
               <i class="bi bi-whatsapp me-1"></i>WhatsApp Client
             </a>
           </div>
@@ -211,7 +215,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                       <span class="fw-600">₹<span id="summaryOrigPrice"><?= number_format($origPrice) ?></span></span>
                     </div>
 
-                    <div class="d-flex justify-content-between mb-3 text-success" id="summaryDiscountRow" style="<?= $discount > 0 ? '' : 'display:none' ?>">
+                    <div class="d-flex justify-content-between mb-3 text-success<?= $discount > 0 ? '' : ' d-none' ?>" id="summaryDiscountRow">
                       <span id="summaryDiscountLabel">
                         <?php if ($couponCode) echo 'Coupon (' . h($couponCode) . ')'; elseif ($promoName) echo 'Offer (' . h($promoName) . ')'; else echo 'Discount'; ?>
                       </span>
@@ -249,7 +253,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                                placeholder="Owner's full name">
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label fw-600 small">Client WhatsApp / Mobile <span class="text-danger">*</span></label>
+                        <label class="form-label fw-600 small">Client WhatsApp / Mobile <span class="text-muted fw-400">(Email or Mobile)</span></label>
                         <input type="tel" name="client_phone" class="form-control"
                                value="<?= h($pending['_client_phone'] ?? $pending['owner_phone'] ?? '') ?>"
                                placeholder="+91 98765 43210">
@@ -557,8 +561,9 @@ function biCopyInput(inputId, msgId) {
         var disc = pd.discount / 100;
 
         document.getElementById('summaryFinalPrice').innerText = '₹' + finalAmt.toLocaleString('en-IN');
-        if (hiddenCode) hiddenCode.value = res.success && pd.coupon_code ? pd.coupon_code : (code === '' ? '' : (hiddenCode.value || ''));
-        if (res.success && code === '' && hiddenCode) hiddenCode.value = '';
+        if (hiddenCode) {
+          hiddenCode.value = (res.success && pd.coupon_code) ? pd.coupon_code : '';
+        }
         if (payBtnText) {
           payBtnText.innerText = finalAmt <= 0
             ? 'Admin Activate Free (₹0)'
@@ -567,14 +572,14 @@ function biCopyInput(inputId, msgId) {
 
         var dRow = document.getElementById('summaryDiscountRow');
         if (disc > 0) {
-          dRow.style.display = '';
+          dRow.classList.remove('d-none');
           document.getElementById('summaryDiscountAmount').innerText = disc.toLocaleString('en-IN');
           var lbl = 'Discount';
           if (pd.applied === 'coupon' && pd.coupon_code) lbl = 'Coupon (' + pd.coupon_code + ')';
           else if (pd.applied === 'promotion' && pd.active_promo_name) lbl = 'Offer (' + pd.active_promo_name + ')';
           document.getElementById('summaryDiscountLabel').innerText = lbl;
         } else {
-          dRow.style.display = 'none';
+          dRow.classList.add('d-none');
         }
       })
       .catch(function(){

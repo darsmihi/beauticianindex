@@ -1783,11 +1783,11 @@ class AdminController {
         $paymentMode = ($actionType === 'admin_pay') ? 'admin_pay' : 'client_link';
 
         // Save entered values back into session so form state survives validation feedback
-        $pending['_client_name']  = $clientName;
-        $pending['_client_email'] = $clientEmail;
-        $pending['_client_phone'] = $clientPhone;
-        $pending['_login_mode']   = $loginMode;
-        $_SESSION['admin_client_draft'] = $pending;
+        $pending['_client_name']         = $clientName;
+        $pending['_client_email']        = $clientEmail;
+        $pending['_client_phone']        = $clientPhone;
+        $pending['_login_mode']          = $loginMode;
+        $_SESSION['admin_client_draft']  = $pending;
 
         if ($clientName === '') {
             $errors[] = 'Client / Owner full name is required.';
@@ -1808,6 +1808,8 @@ class AdminController {
         // Coupon validation via server-side PricingModel (never trust client price)
         $couponCode = strtoupper(trim((string)($_POST['coupon_code_override'] ?? ($_SESSION['applied_coupon_code'] ?? ''))));
         if ($couponCode === '') $couponCode = null;
+        $pending['_applied_coupon_code'] = $couponCode ?? '';
+        $_SESSION['admin_client_draft']  = $pending;
         $pricingModel = new PricingModel();
         $priceData    = $pricingModel->calculateFinalPrice($couponCode);
         if ($couponCode !== null && !empty($priceData['error'])) {
@@ -2016,7 +2018,7 @@ class AdminController {
         if ($draft['status'] === 'completed') {
             $listingUrl = !empty($draft['listing_slug'])
                 ? APP_URL . 'index.php?page=listing&slug=' . urlencode($draft['listing_slug'])
-                : APP_URL . 'index.php?page=listings';
+                : APP_URL . 'index.php?page=search';
             $sent = MailHelper::sendClientGoogleClaimInvite(
                 $draft['client_email'],
                 (string)$draft['client_name'],

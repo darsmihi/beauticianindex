@@ -107,7 +107,7 @@ $couponCode = $priceData['coupon_code'];
       <span class="fw-600">₹<span id="summaryOrigPrice"><?= number_format($origPrice) ?></span></span>
     </div>
 
-    <div class="d-flex justify-content-between mb-3 text-success" id="summaryDiscountRow" style="<?= $discount > 0 ? '' : 'display:none' ?>">
+    <div class="d-flex justify-content-between mb-3 text-success<?= $discount > 0 ? '' : ' d-none' ?>" id="summaryDiscountRow">
       <span id="summaryDiscountLabel">
         <?php if ($couponCode) echo 'Coupon (' . h($couponCode) . ')'; elseif ($promoName) echo 'Offer (' . h($promoName) . ')'; else echo 'Discount'; ?>
       </span>
@@ -252,7 +252,7 @@ $couponCode = $priceData['coupon_code'];
 
         let dRow = document.getElementById('summaryDiscountRow');
         if (disc > 0) {
-            dRow.style.display = '';
+            dRow.classList.remove('d-none');
             document.getElementById('summaryDiscountAmount').innerText = disc.toLocaleString('en-IN');
             
             let label = 'Discount';
@@ -261,7 +261,7 @@ $couponCode = $priceData['coupon_code'];
             
             document.getElementById('summaryDiscountLabel').innerText = label;
         } else {
-            dRow.style.display = 'none';
+            dRow.classList.add('d-none');
         }
       })
       .catch(err => {

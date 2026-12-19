@@ -84,7 +84,8 @@ class ClientDraftModel {
                 login_mode = ?,
                 payment_mode = ?,
                 applied_coupon_code = ?,
-                listing_payload = ?
+                listing_payload = ?,
+                razorpay_order_id = NULL
             WHERE draft_id = ? AND status <> 'completed'
         ");
         return $stmt->execute([
@@ -259,6 +260,7 @@ class ClientDraftModel {
                 approved_email = ?,
                 google_approved_at = NOW(),
                 status = CASE WHEN status IN ('draft','awaiting_client') THEN 'awaiting_payment' ELSE status END,
+                razorpay_order_id = CASE WHEN status = 'completed' THEN razorpay_order_id ELSE NULL END,
                 claim_allowed = CASE WHEN status = 'completed' THEN 0 ELSE claim_allowed END
             WHERE draft_id = ?
         ");
@@ -273,7 +275,9 @@ class ClientDraftModel {
             UPDATE admin_client_drafts_tbl
             SET approved_user_id = ?,
                 approved_email = ?,
-                status = CASE WHEN status IN ('draft','awaiting_client') THEN 'awaiting_payment' ELSE status END
+                status = CASE WHEN status IN ('draft','awaiting_client') THEN 'awaiting_payment' ELSE status END,
+                razorpay_order_id = CASE WHEN status = 'completed' THEN razorpay_order_id ELSE NULL END,
+                claim_allowed = CASE WHEN status = 'completed' THEN 0 ELSE claim_allowed END
             WHERE draft_id = ?
         ");
         return $stmt->execute([$userId, strtolower(trim($email)), $draftId]);

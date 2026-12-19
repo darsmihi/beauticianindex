@@ -74,7 +74,7 @@ class ClientOnboardingController {
             $payload    = json_decode($draft['listing_payload'] ?? '{}', true) ?: [];
             $listingUrl = !empty($draft['listing_slug'])
                 ? APP_URL . 'index.php?page=listing&slug=' . urlencode($draft['listing_slug'])
-                : APP_URL . 'index.php?page=listings';
+                : APP_URL . 'index.php?page=search';
             include BASE_PATH . 'views/client/pay_link.php';
             return;
         }
@@ -214,15 +214,18 @@ class ClientOnboardingController {
                 redirect($backUrl);
                 return;
             }
-            if (strcasecmp((string)$ownerUser['email'], $email) !== 0 && $um->findByEmail($email)) {
-                flash('That email belongs to another existing account.', FLASH_ERROR);
+            if (!empty($ownerUser['email']) && strcasecmp((string)$ownerUser['email'], $email) !== 0) {
+                flash('Password setup on an active listing must use the registered account email (' . $ownerUser['email'] . '). Use "Approve & Connect My Google Account" above to link a different Gmail.', FLASH_ERROR);
                 redirect($backUrl);
                 return;
             }
             $upd = ['password_hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 12])];
-            if (!$um->findByEmail($email)) $upd['email'] = $email;
+            if (empty($ownerUser['email'])) {
+                $upd['email'] = $email;
+            }
             $um->update($ownerUid, $upd);
-            $draftMdl->markAccountApproved($draftId, $ownerUid, $email);
+            $finalEmail = (string)($ownerUser['email'] ?: $email);
+            $draftMdl->markAccountApproved($draftId, $ownerUid, $finalEmail);
             $fresh = $um->findById($ownerUid);
             if (!isAdmin()) {
                 loginUser($fresh);

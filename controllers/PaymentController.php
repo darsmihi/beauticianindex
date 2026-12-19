@@ -559,6 +559,9 @@ class PaymentController {
 
         if ($code === '') {
             unset($_SESSION['applied_coupon_code']);
+            if (isset($_SESSION['admin_client_draft']) && is_array($_SESSION['admin_client_draft'])) {
+                $_SESSION['admin_client_draft']['_applied_coupon_code'] = '';
+            }
             echo json_encode([
                 'success'   => true,
                 'message'   => 'Coupon removed',
@@ -569,6 +572,10 @@ class PaymentController {
 
         $priceData = $pricing->calculateFinalPrice($code);
         if ($priceData['error']) {
+            unset($_SESSION['applied_coupon_code']);
+            if (isset($_SESSION['admin_client_draft']) && is_array($_SESSION['admin_client_draft'])) {
+                $_SESSION['admin_client_draft']['_applied_coupon_code'] = '';
+            }
             echo json_encode([
                 'success'   => false,
                 'message'   => $priceData['error'],
@@ -578,6 +585,9 @@ class PaymentController {
         }
 
         $_SESSION['applied_coupon_code'] = strtoupper($code);
+        if (isset($_SESSION['admin_client_draft']) && is_array($_SESSION['admin_client_draft'])) {
+            $_SESSION['admin_client_draft']['_applied_coupon_code'] = strtoupper($code);
+        }
         echo json_encode([
             'success'   => true,
             'message'   => 'Coupon applied successfully!',
@@ -630,11 +640,13 @@ class PaymentController {
 
         $draftId  = (int)($tempData['client_draft_id'] ?? 0);
         $channel  = (string)($tempData['onboarding_channel'] ?? 'client_link');
-        $ownerId  = (int)($tempData['client_user_id'] ?? $payment['user_id'] ?? 0);
+        $ownerId  = (int)(!empty($payment['user_id'])
+            ? $payment['user_id']
+            : ($tempData['client_user_id'] ?? 0));
         $draftMdl = new ClientDraftModel();
         $draft    = $draftMdl->getById($draftId);
 
-        if ($draft && !empty($draft['approved_user_id'])) {
+        if ($ownerId <= 0 && $draft && !empty($draft['approved_user_id'])) {
             $ownerId = (int)$draft['approved_user_id'];
         }
 
@@ -660,7 +672,7 @@ class PaymentController {
         $listing   = (new ListingModel())->getById($listingId);
         $listingUrl = $listing && !empty($listing['slug'])
             ? APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'])
-            : APP_URL . 'index.php?page=listings';
+            : APP_URL . 'index.php?page=search';
         $bizName = $tempData['display_name'] ?? $tempData['name'] ?? ($draft['business_name'] ?? 'Listing');
 
         $returnToken = $_SESSION['client_pay_return_token'] ?? '';

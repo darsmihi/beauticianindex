@@ -77,6 +77,11 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-credit-card me-2"></i>Pay ₹<?= number_format($amount / 100) ?> Securely
             </button>
 
+            <button type="button" id="cancelPayBtn" class="btn btn-link btn-sm text-muted text-decoration-none mt-2"
+                    onclick="document.getElementById('f_order_id').value='<?= h($razorpayOrderId) ?>';document.getElementById('failForm').submit();">
+              <i class="bi bi-arrow-left me-1"></i>Cancel &amp; Return
+            </button>
+
             <!-- Accepted Payment Methods -->
             <div class="mt-3 pt-2">
               <div class="small text-muted d-flex align-items-center justify-content-center gap-2 flex-wrap">
