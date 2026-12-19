@@ -1646,4 +1646,466 @@ class AdminController {
         flash('Password updated successfully.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin');
     }
+
+    // ══════════════════════════════════════════════════════════
+    // ADMIN-ASSISTED CLIENT ONBOARDING & SAFE PAYMENT LINKS
+    // ══════════════════════════════════════════════════════════
+
+    public function clientOnboarding(): void {
+        requireAdmin();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+        require_once BASE_PATH . 'controllers/AddListingController.php';
+
+        $draftMdl   = new ClientDraftModel();
+        $tableReady = $draftMdl->tableExists();
+
+        // Optional start-fresh reset
+        if (!empty($_GET['new'])) {
+            unset($_SESSION['admin_client_draft'], $_SESSION['admin_client_errors'], $_SESSION['applied_coupon_code']);
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=1');
+            return;
+        }
+
+        // Load an existing unpaid draft into wizard session for editing
+        if (!empty($_GET['draft_id']) && $tableReady) {
+            $loadId = (int)$_GET['draft_id'];
+            $draft  = $draftMdl->getById($loadId);
+            if ($draft) {
+                if (($draft['status'] ?? '') === 'completed') {
+                    flash('That draft has already been paid & activated as a live listing and is now locked.', FLASH_WARNING);
+                    redirect(APP_URL . 'index.php?page=admin_client_listings');
+                    return;
+                }
+                $decoded = json_decode($draft['listing_payload'] ?? '{}', true);
+                if (!is_array($decoded)) $decoded = [];
+                $decoded['_draft_id']            = $loadId;
+                $decoded['_client_name']         = $draft['client_name'] ?? '';
+                $decoded['_client_email']        = $draft['client_email'] ?? '';
+                $decoded['_client_phone']        = $draft['client_phone'] ?? '';
+                $decoded['_login_mode']          = $draft['login_mode'] ?? 'google_approval';
+                $decoded['_applied_coupon_code'] = $draft['applied_coupon_code'] ?? '';
+                $_SESSION['admin_client_draft']  = $decoded;
+                if (!empty($draft['applied_coupon_code'])) {
+                    $_SESSION['applied_coupon_code'] = $draft['applied_coupon_code'];
+                } else {
+                    unset($_SESSION['applied_coupon_code']);
+                }
+                $targetStep = max(1, min(LISTING_STEPS, (int)($_GET['step'] ?? 5)));
+                redirect(APP_URL . 'index.php?page=admin_client_listings&step=' . $targetStep);
+                return;
+            }
+        }
+
+        $pending = is_array($_SESSION['admin_client_draft'] ?? null) ? $_SESSION['admin_client_draft'] : [];
+        $step    = (int)($_GET['step'] ?? (!empty($pending['cat_slug']) ? 2 : 1));
+        $step    = max(1, min(LISTING_STEPS, $step));
+        if ($step > 1 && empty($pending['cat_slug'])) {
+            $step = 1;
+        }
+
+        $errors = $_SESSION['admin_client_errors'] ?? [];
+        unset($_SESSION['admin_client_errors']);
+
+        $lastLinkBanner = $_SESSION['admin_client_last_link'] ?? null;
+        unset($_SESSION['admin_client_last_link']);
+
+        $generatedClaimBanner = $_SESSION['admin_generated_claim'] ?? null;
+        unset($_SESSION['admin_generated_claim']);
+
+        $drafts = $tableReady ? $draftMdl->getAllRecent(100) : [];
+
+        include BASE_PATH . 'views/admin/client_listings.php';
+    }
+
+    public function clientOnboardingStep(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'controllers/AddListingController.php';
+
+        if (!empty($_POST['reset_draft'])) {
+            unset($_SESSION['admin_client_draft'], $_SESSION['admin_client_errors'], $_SESSION['applied_coupon_code']);
+            flash('Draft cleared. Start a new client listing below.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=1');
+            return;
+        }
+
+        $step = (int)($_GET['step'] ?? 1);
+        if ($step < 1 || $step > 4) {
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=5');
+            return;
+        }
+
+        $pending = is_array($_SESSION['admin_client_draft'] ?? null) ? $_SESSION['admin_client_draft'] : [];
+        $res     = AddListingController::validateAndBuildStep($step, $pending, $_POST, $_FILES);
+
+        $_SESSION['admin_client_draft'] = $res['pending'];
+        if (!empty($res['errors'])) {
+            $_SESSION['admin_client_errors'] = $res['errors'];
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=' . $step);
+            return;
+        }
+
+        redirect(APP_URL . 'index.php?page=admin_client_listings&step=' . ($step + 1));
+    }
+
+    public function clientOnboardingFinalize(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+        require_once BASE_PATH . 'controllers/AddListingController.php';
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        require_once BASE_PATH . 'helpers/MailHelper.php';
+
+        $draftMdl = new ClientDraftModel();
+        if (!$draftMdl->tableExists()) {
+            flash('Database migration 0004_admin_client_drafts.sql is required before saving client onboarding drafts.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=5');
+            return;
+        }
+
+        $pending = is_array($_SESSION['admin_client_draft'] ?? null) ? $_SESSION['admin_client_draft'] : [];
+        $errors  = AddListingController::validateCompletedDraft($pending);
+
+        $clientName  = trim((string)($_POST['client_name']  ?? ($pending['applicant_name'] ?? '')));
+        $clientEmail = strtolower(trim((string)($_POST['client_email'] ?? ($pending['email'] ?? ''))));
+        $clientPhone = trim((string)($_POST['client_phone'] ?? ($pending['owner_phone'] ?? '')));
+        $loginMode   = trim((string)($_POST['login_mode']   ?? 'google_approval'));
+        $actionType  = trim((string)($_POST['action_type']  ?? 'generate_link'));
+
+        if (!in_array($loginMode, ['google_approval', 'email_password', 'existing_account'], true)) {
+            $loginMode = 'google_approval';
+        }
+        if (!in_array($actionType, ['generate_link', 'save_email', 'admin_pay'], true)) {
+            $actionType = 'generate_link';
+        }
+        $paymentMode = ($actionType === 'admin_pay') ? 'admin_pay' : 'client_link';
+
+        // Save entered values back into session so form state survives validation feedback
+        $pending['_client_name']  = $clientName;
+        $pending['_client_email'] = $clientEmail;
+        $pending['_client_phone'] = $clientPhone;
+        $pending['_login_mode']   = $loginMode;
+        $_SESSION['admin_client_draft'] = $pending;
+
+        if ($clientName === '') {
+            $errors[] = 'Client / Owner full name is required.';
+        }
+        if ($clientEmail !== '' && !filter_var($clientEmail, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Client email address format is invalid.';
+        }
+        if ($clientEmail === '' && in_array($actionType, ['save_email', 'admin_pay'], true)) {
+            $errors[] = 'Client email address is required to email the invite or pre-link client ownership.';
+        }
+        if ($clientPhone !== '' && !preg_match('/^[\d\+\-\s]{7,25}$/', $clientPhone)) {
+            $errors[] = 'Client mobile number format is invalid.';
+        }
+        if ($clientPhone === '' && $actionType === 'generate_link' && $clientEmail === '') {
+            $errors[] = 'Enter at least a Client Email or WhatsApp Mobile Number.';
+        }
+
+        // Coupon validation via server-side PricingModel (never trust client price)
+        $couponCode = strtoupper(trim((string)($_POST['coupon_code_override'] ?? ($_SESSION['applied_coupon_code'] ?? ''))));
+        if ($couponCode === '') $couponCode = null;
+        $pricingModel = new PricingModel();
+        $priceData    = $pricingModel->calculateFinalPrice($couponCode);
+        if ($couponCode !== null && !empty($priceData['error'])) {
+            $errors[] = 'Coupon error: ' . $priceData['error'];
+        }
+
+        if (!empty($errors)) {
+            $_SESSION['admin_client_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_client_listings&step=5');
+            return;
+        }
+
+        // Build clean listing payload without internal admin session helpers
+        $cleanPayload = $pending;
+        foreach (array_keys($cleanPayload) as $k) {
+            if (str_starts_with((string)$k, '_')) unset($cleanPayload[$k]);
+        }
+
+        $draftId = !empty($pending['_draft_id']) ? (int)$pending['_draft_id'] : 0;
+        $adminId = (int)(currentUser()['user_id'] ?? 0);
+        $bizName = $cleanPayload['name'] ?? $cleanPayload['display_name'] ?? 'Business Listing';
+
+        $draftRecord = [
+            'created_by_admin_id' => $adminId,
+            'client_name'         => $clientName,
+            'client_email'        => $clientEmail,
+            'client_phone'        => $clientPhone,
+            'category_id'         => $cleanPayload['category_id'] ?? null,
+            'category_slug'       => $cleanPayload['cat_slug'] ?? '',
+            'business_name'       => $bizName,
+            'login_mode'          => $loginMode,
+            'payment_mode'        => $paymentMode,
+            'applied_coupon_code' => $couponCode,
+            'listing_payload'     => $cleanPayload,
+        ];
+
+        if ($draftId > 0) {
+            $existing = $draftMdl->getById($draftId);
+            if (!$existing || ($existing['status'] ?? '') === 'completed') {
+                $draftId = 0;
+            }
+        }
+
+        if ($draftId > 0) {
+            $draftMdl->updateDraft($draftId, $draftRecord);
+        } else {
+            $draftRecord['status'] = ($paymentMode === 'admin_pay') ? 'awaiting_payment' : 'awaiting_client';
+            $draftId = $draftMdl->createDraft($draftRecord);
+        }
+
+        // ── SCENARIO 2: Admin/Staff Pays Now or ₹0 Free Activation ──────
+        if ($paymentMode === 'admin_pay') {
+            $userPrep = $this->resolveOrCreateClientUserForAdminPay($clientEmail, $clientName, $clientPhone);
+            if (!$userPrep['ok']) {
+                $_SESSION['admin_client_errors'] = [$userPrep['error']];
+                $_SESSION['admin_client_draft']['_draft_id'] = $draftId;
+                redirect(APP_URL . 'index.php?page=admin_client_listings&step=5');
+                return;
+            }
+            $clientUserId = (int)$userPrep['user_id'];
+            $draftMdl->markAccountApproved($draftId, $clientUserId, $clientEmail);
+
+            $checkoutRes = (new PaymentController())->startDraftCheckout(
+                $draftId,
+                $clientUserId,
+                $cleanPayload,
+                $couponCode,
+                'admin_pay'
+            );
+            if (empty($checkoutRes['ok'])) {
+                $_SESSION['admin_client_errors'] = [$checkoutRes['error'] ?? 'Could not initiate checkout.'];
+                $_SESSION['admin_client_draft']['_draft_id'] = $draftId;
+                redirect(APP_URL . 'index.php?page=admin_client_listings&step=5');
+                return;
+            }
+            return;
+        }
+
+        // ── SCENARIO 1: Generate Safe One-Time Link for Client ───────────
+        $rawToken = $draftMdl->issueToken($draftId, 7, 'awaiting_client');
+        $shareUrl = ClientDraftModel::buildShareUrl($rawToken);
+        $amtStr   = ((int)$priceData['final_amount'] === 0)
+            ? '₹0 (Free via Coupon)'
+            : '₹' . number_format($priceData['final_amount'] / 100);
+        $cityState = trim(($cleanPayload['city'] ?? '') . (!empty($cleanPayload['state']) ? ', ' . $cleanPayload['state'] : ''));
+
+        $emailSent = false;
+        if ($actionType === 'save_email' && $clientEmail !== '') {
+            $emailSent = MailHelper::sendClientOnboardingInvite(
+                $clientEmail,
+                $clientName,
+                $bizName,
+                (string)($cleanPayload['cat_name'] ?? 'Business'),
+                $cityState,
+                $amtStr,
+                $shareUrl,
+                7
+            );
+        }
+
+        $_SESSION['admin_client_last_link'] = [
+            'draft_id'       => $draftId,
+            'url'            => $shareUrl,
+            'business_name'  => $bizName,
+            'client_name'    => $clientName,
+            'client_email'   => $clientEmail,
+            'client_phone'   => $clientPhone,
+            'amount_display' => $amtStr,
+            'email_sent'     => $emailSent,
+            'email_tried'    => ($actionType === 'save_email'),
+        ];
+
+        unset($_SESSION['admin_client_draft'], $_SESSION['applied_coupon_code']);
+        $this->auditLog('Issued admin client onboarding link', [
+            'draft_id'   => $draftId,
+            'uid'        => $adminId,
+            'login_mode' => $loginMode,
+            'coupon'     => $couponCode,
+            'email_sent' => $emailSent,
+        ]);
+
+        if ($actionType === 'save_email') {
+            flash($emailSent
+                ? "Client onboarding link generated and emailed to {$clientEmail}!"
+                : "Link generated! Email delivery failed on this server — please copy or WhatsApp the link below manually.",
+                $emailSent ? FLASH_SUCCESS : FLASH_WARNING
+            );
+        } else {
+            flash('Safe client payment & Google approval link generated! Copy or share it via WhatsApp below.', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    public function clientOnboardingRegenerate(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+
+        $draftId  = (int)($_POST['draft_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->getById($draftId);
+
+        if (!$draft) {
+            flash('Client draft not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+        if (($draft['status'] ?? '') === 'completed' && !empty($draft['google_approved_at'])) {
+            flash('This listing is already live and its Google Login is already connected.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        $statusOverride = ($draft['status'] === 'completed') ? 'completed' : 'awaiting_client';
+        $rawToken       = $draftMdl->issueToken($draftId, 7, $statusOverride);
+        $shareUrl       = ClientDraftModel::buildShareUrl($rawToken);
+        $priceData      = (new PricingModel())->calculateFinalPrice($draft['applied_coupon_code'] ?: null);
+        $amtStr         = ((int)$priceData['final_amount'] === 0) ? '₹0 (Free)' : '₹' . number_format($priceData['final_amount'] / 100);
+
+        $_SESSION['admin_client_last_link'] = [
+            'draft_id'       => $draftId,
+            'url'            => $shareUrl,
+            'business_name'  => $draft['business_name'] ?? 'Business Listing',
+            'client_name'    => $draft['client_name'] ?? '',
+            'client_email'   => $draft['client_email'] ?? '',
+            'client_phone'   => $draft['client_phone'] ?? '',
+            'amount_display' => $amtStr,
+            'email_sent'     => false,
+            'email_tried'    => false,
+            'is_claim'       => ($draft['status'] === 'completed'),
+        ];
+
+        $this->auditLog('Regenerated client onboarding token', ['draft_id' => $draftId]);
+        flash('A fresh 7-day link has been generated (any previous link for this draft is now disabled).', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    public function clientOnboardingEmail(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+        require_once BASE_PATH . 'helpers/MailHelper.php';
+
+        $draftId  = (int)($_POST['draft_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->getById($draftId);
+        if (!$draft || empty($draft['client_email']) || !filter_var($draft['client_email'], FILTER_VALIDATE_EMAIL)) {
+            flash('Draft has no valid client email address saved.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+        if (($draft['status'] ?? '') === 'completed' && !empty($draft['google_approved_at'])) {
+            flash('This listing is already live and Google Login is already linked.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        // Rotate token cleanly so no plaintext token ever lives in DB
+        $statusOverride = ($draft['status'] === 'completed') ? 'completed' : 'awaiting_client';
+        $rawToken       = $draftMdl->issueToken($draftId, 7, $statusOverride);
+        $shareUrl       = ClientDraftModel::buildShareUrl($rawToken);
+        $payload        = json_decode($draft['listing_payload'] ?? '{}', true) ?: [];
+
+        if ($draft['status'] === 'completed') {
+            $listingUrl = !empty($draft['listing_slug'])
+                ? APP_URL . 'index.php?page=listing&slug=' . urlencode($draft['listing_slug'])
+                : APP_URL . 'index.php?page=listings';
+            $sent = MailHelper::sendClientGoogleClaimInvite(
+                $draft['client_email'],
+                (string)$draft['client_name'],
+                (string)$draft['business_name'],
+                $listingUrl,
+                $shareUrl,
+                7
+            );
+        } else {
+            $priceData = (new PricingModel())->calculateFinalPrice($draft['applied_coupon_code'] ?: null);
+            $amtStr    = ((int)$priceData['final_amount'] === 0) ? '₹0 (Free)' : '₹' . number_format($priceData['final_amount'] / 100);
+            $cityState = trim(($payload['city'] ?? '') . (!empty($payload['state']) ? ', ' . $payload['state'] : ''));
+            $sent = MailHelper::sendClientOnboardingInvite(
+                $draft['client_email'],
+                (string)$draft['client_name'],
+                (string)$draft['business_name'],
+                (string)($payload['cat_name'] ?? 'Business'),
+                $cityState,
+                $amtStr,
+                $shareUrl,
+                7
+            );
+        }
+
+        $_SESSION['admin_client_last_link'] = [
+            'draft_id'       => $draftId,
+            'url'            => $shareUrl,
+            'business_name'  => $draft['business_name'] ?? '',
+            'client_name'    => $draft['client_name'] ?? '',
+            'client_email'   => $draft['client_email'] ?? '',
+            'client_phone'   => $draft['client_phone'] ?? '',
+            'amount_display' => '',
+            'email_sent'     => $sent,
+            'email_tried'    => true,
+            'is_claim'       => ($draft['status'] === 'completed'),
+        ];
+
+        $this->auditLog('Emailed client onboarding link', ['draft_id' => $draftId, 'sent' => $sent]);
+        flash(
+            $sent ? 'Invite emailed to ' . $draft['client_email'] . '!' : 'SMTP email failed — copy or WhatsApp the freshly generated link shown below.',
+            $sent ? FLASH_SUCCESS : FLASH_WARNING
+        );
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    public function clientOnboardingRevoke(): void {
+        requireAdmin();
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+
+        $draftId  = (int)($_POST['draft_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        if ($draftId > 0) {
+            $draftMdl->revokeToken($draftId);
+            $this->auditLog('Revoked client onboarding link', ['draft_id' => $draftId]);
+            flash('Client link revoked immediately.', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    /**
+     * Resolves or creates a non-admin client user account before Admin completes
+     * Scenario 2 payment (never overwrites admin accounts, respects 1-listing-per-user).
+     */
+    private function resolveOrCreateClientUserForAdminPay(string $email, string $name, string $phone): array {
+        $um = new UserModel();
+        $lm = new ListingModel();
+
+        $existing = $um->findByEmail($email);
+        if ($existing) {
+            if (($existing['role'] ?? '') === ROLE_ADMIN) {
+                return ['ok' => false, 'error' => 'Cannot assign a business listing to an administrator email address.'];
+            }
+            if ($lm->hasListingForUser((int)$existing['user_id'])) {
+                return ['ok' => false, 'error' => "The user account for {$email} already owns a live listing (1-listing-per-user limit)."];
+            }
+            return ['ok' => true, 'user_id' => (int)$existing['user_id']];
+        }
+
+        // Pre-create locked ROLE_END account (random unusable password until client approves Google or sets password)
+        $userId = $um->create([
+            'name'          => $name,
+            'email'         => $email,
+            'phone'         => $phone ?: null,
+            'password_hash' => password_hash(bin2hex(random_bytes(24)), PASSWORD_BCRYPT, ['cost' => 12]),
+            'role'          => ROLE_END,
+            'google_id'     => null,
+            'avatar'        => null,
+        ]);
+        return ['ok' => true, 'user_id' => $userId];
+    }
 }

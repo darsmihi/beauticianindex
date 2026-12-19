@@ -15,6 +15,7 @@ $adminNavItems = [
   ['page'=>'admin_coupon_sales',  'icon'=>'bi-receipt-cutoff', 'label'=>'Coupon Sales Tracker'],
   ['page'=>'admin_products',      'icon'=>'bi-cart',           'label'=>'Shop Items'],
   ['page'=>'admin_add_listing',   'icon'=>'bi-plus-circle',    'label'=>'Add Listing'],
+  ['page'=>'admin_client_listings','icon'=>'bi-person-plus',   'label'=>'Client Onboarding'],
   ['page'=>'admin_change_password','icon'=>'bi-shield-lock',    'label'=>'Security'],
 ];
 

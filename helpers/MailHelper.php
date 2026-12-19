@@ -109,6 +109,155 @@ class MailHelper {
         return self::deliver($toEmail, $subject, $body);
     }
 
+    /**
+     * Scenario 1 invite: sends prepared listing review, Google Login approval,
+     * and safe Razorpay payment link to client.
+     */
+    public static function sendClientOnboardingInvite(
+        string $toEmail,
+        string $clientName,
+        string $businessName,
+        string $catName,
+        string $cityState,
+        string $amountDisplay,
+        string $portalUrl,
+        int $ttlDays = 7
+    ): bool {
+        $subject = "Complete Your Business Listing ({$businessName}) - " . APP_NAME;
+        $greet   = $clientName !== '' ? htmlspecialchars($clientName) : 'Business Partner';
+        $bizEsc  = htmlspecialchars($businessName);
+        $catEsc  = htmlspecialchars($catName);
+        $locEsc  = htmlspecialchars($cityState);
+        $amtEsc  = htmlspecialchars($amountDisplay);
+        $urlEsc  = htmlspecialchars($portalUrl);
+
+        $body = "
+<!DOCTYPE html>
+<html>
+<head><meta charset='utf-8'><title>" . htmlspecialchars($subject) . "</title></head>
+<body style='font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background-color:#f8f9fa;margin:0;padding:32px 16px;'>
+  <div style='max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);border:1px solid rgba(166,42,96,0.12);'>
+    <div style='background:linear-gradient(135deg,#a62a60 0%,#db6c7c 100%);padding:26px 24px;text-align:center;'>
+      <h1 style='color:#ffffff;margin:0;font-size:21px;font-weight:700;'>" . htmlspecialchars(APP_NAME) . "</h1>
+      <p style='color:rgba(255,255,255,0.92);margin:6px 0 0;font-size:13px;'>Your Business Listing Is Ready To Go Live</p>
+    </div>
+    <div style='padding:30px 28px;'>
+      <h2 style='color:#2d0a18;font-size:18px;margin-top:0;'>Hello {$greet},</h2>
+      <p style='color:#4a5568;font-size:15px;line-height:1.6;'>Our team has prepared your <strong>{$catEsc}</strong> listing profile for <strong>{$bizEsc}</strong>" . ($locEsc !== '' ? " ({$locEsc})" : '') . " on " . htmlspecialchars(APP_NAME) . ".</p>
+      <div style='background:#fdf5f7;border:1px solid rgba(166,42,96,0.18);border-radius:12px;padding:16px 18px;margin:20px 0;'>
+        <div style='font-size:13px;color:#6c757d;margin-bottom:4px;'>Prepared Listing</div>
+        <div style='font-size:16px;font-weight:700;color:#2d0a18;margin-bottom:8px;'>{$bizEsc}</div>
+        <div style='font-size:14px;color:#4a5568;'>Total Payable: <strong style='color:#a62a60;'>{$amtEsc}</strong></div>
+      </div>
+      <p style='color:#4a5568;font-size:14px;line-height:1.6;'>Click below to review your details, approve your Google Sign-In account for future self-management, and complete secure payment via Razorpay:</p>
+      <div style='text-align:center;margin:28px 0;'>
+        <a href='{$urlEsc}' style='background:#a62a60;color:#ffffff;text-decoration:none;padding:14px 32px;font-weight:700;font-size:15px;border-radius:999px;display:inline-block;'>Review, Approve Login &amp; Pay</a>
+      </div>
+      <p style='color:#718096;font-size:12px;line-height:1.5;'>This private link stays active for <strong>{$ttlDays} days</strong>. Only you can authorize your Google Sign-In.</p>
+      <hr style='border:none;border-top:1px solid #edf2f7;margin:20px 0;'>
+      <p style='color:#a0aec0;font-size:12px;margin-bottom:0;word-break:break-all;'>Direct link:<br><a href='{$urlEsc}' style='color:#a62a60;'>{$urlEsc}</a></p>
+    </div>
+    <div style='background:#fdf2f4;padding:14px 24px;text-align:center;font-size:12px;color:#8a2150;'>
+      &copy; " . date('Y') . " " . htmlspecialchars(APP_NAME) . ". All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
+";
+        return self::deliver($toEmail, $subject, $body);
+    }
+
+    /**
+     * Scenario 2 invite: listing is already paid & live, owner just needs to
+     * approve/attach their Google Login so they can edit it anytime.
+     */
+    public static function sendClientGoogleClaimInvite(
+        string $toEmail,
+        string $clientName,
+        string $businessName,
+        string $listingUrl,
+        string $claimUrl,
+        int $ttlDays = 7
+    ): bool {
+        $subject = "Connect Google Sign-In to Manage {$businessName} - " . APP_NAME;
+        $greet   = $clientName !== '' ? htmlspecialchars($clientName) : 'Business Partner';
+        $bizEsc  = htmlspecialchars($businessName);
+        $urlEsc  = htmlspecialchars($claimUrl);
+        $liveEsc = htmlspecialchars($listingUrl);
+
+        $body = "
+<!DOCTYPE html>
+<html>
+<head><meta charset='utf-8'><title>" . htmlspecialchars($subject) . "</title></head>
+<body style='font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background-color:#f8f9fa;margin:0;padding:32px 16px;'>
+  <div style='max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);border:1px solid rgba(166,42,96,0.12);'>
+    <div style='background:linear-gradient(135deg,#a62a60 0%,#db6c7c 100%);padding:26px 24px;text-align:center;'>
+      <h1 style='color:#ffffff;margin:0;font-size:21px;font-weight:700;'>" . htmlspecialchars(APP_NAME) . "</h1>
+      <p style='color:rgba(255,255,255,0.92);margin:6px 0 0;font-size:13px;'>Your Business Listing Is Now Live!</p>
+    </div>
+    <div style='padding:30px 28px;'>
+      <h2 style='color:#2d0a18;font-size:18px;margin-top:0;'>Hello {$greet},</h2>
+      <p style='color:#4a5568;font-size:15px;line-height:1.6;'>Great news! Your business listing <strong>{$bizEsc}</strong> is now live on " . htmlspecialchars(APP_NAME) . ".</p>
+      <p style='color:#4a5568;font-size:14px;line-height:1.6;'>To update your photos, contact numbers, working hours, or track leads directly from your dashboard, click below to securely approve and connect your Google Sign-In:</p>
+      <div style='text-align:center;margin:26px 0;'>
+        <a href='{$urlEsc}' style='background:#a62a60;color:#ffffff;text-decoration:none;padding:14px 32px;font-weight:700;font-size:15px;border-radius:999px;display:inline-block;'>Approve &amp; Connect Google Login</a>
+      </div>
+      <p style='color:#718096;font-size:12px;line-height:1.5;'>View your live listing: <a href='{$liveEsc}' style='color:#a62a60;'>{$liveEsc}</a><br>This private link stays active for <strong>{$ttlDays} days</strong>.</p>
+    </div>
+    <div style='background:#fdf2f4;padding:14px 24px;text-align:center;font-size:12px;color:#8a2150;'>
+      &copy; " . date('Y') . " " . htmlspecialchars(APP_NAME) . ". All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
+";
+        return self::deliver($toEmail, $subject, $body);
+    }
+
+    /**
+     * Post-payment confirmation once client listing goes live.
+     */
+    public static function sendClientListingActivated(
+        string $toEmail,
+        string $clientName,
+        string $businessName,
+        string $listingUrl,
+        string $dashboardUrl
+    ): bool {
+        $subject = "Welcome to " . APP_NAME . " - {$businessName} Is Live!";
+        $greet   = $clientName !== '' ? htmlspecialchars($clientName) : 'Business Partner';
+        $bizEsc  = htmlspecialchars($businessName);
+        $liveEsc = htmlspecialchars($listingUrl);
+        $dashEsc = htmlspecialchars($dashboardUrl);
+
+        $body = "
+<!DOCTYPE html>
+<html>
+<head><meta charset='utf-8'><title>" . htmlspecialchars($subject) . "</title></head>
+<body style='font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background-color:#f8f9fa;margin:0;padding:32px 16px;'>
+  <div style='max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);border:1px solid rgba(166,42,96,0.12);'>
+    <div style='background:linear-gradient(135deg,#a62a60 0%,#db6c7c 100%);padding:26px 24px;text-align:center;'>
+      <h1 style='color:#ffffff;margin:0;font-size:21px;font-weight:700;'>" . htmlspecialchars(APP_NAME) . "</h1>
+      <p style='color:rgba(255,255,255,0.92);margin:6px 0 0;font-size:13px;'>Listing Activated &amp; Live</p>
+    </div>
+    <div style='padding:30px 28px;'>
+      <h2 style='color:#2d0a18;font-size:18px;margin-top:0;'>Hello {$greet},</h2>
+      <p style='color:#4a5568;font-size:15px;line-height:1.6;'>Congratulations! Your listing <strong>{$bizEsc}</strong> is now live and visible to customers across " . htmlspecialchars(APP_NAME) . ".</p>
+      <div style='text-align:center;margin:26px 0;'>
+        <a href='{$liveEsc}' style='background:#a62a60;color:#ffffff;text-decoration:none;padding:12px 26px;font-weight:700;font-size:14px;border-radius:999px;display:inline-block;margin:4px;'>View Live Listing</a>
+        <a href='{$dashEsc}' style='background:#fdf5f7;color:#a62a60;border:1px solid #a62a60;text-decoration:none;padding:11px 24px;font-weight:700;font-size:14px;border-radius:999px;display:inline-block;margin:4px;'>Manage Dashboard</a>
+      </div>
+    </div>
+    <div style='background:#fdf2f4;padding:14px 24px;text-align:center;font-size:12px;color:#8a2150;'>
+      &copy; " . date('Y') . " " . htmlspecialchars(APP_NAME) . ". All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
+";
+        return self::deliver($toEmail, $subject, $body);
+    }
+
     private static function deliver(string $toEmail, string $subject, string $body): bool {
         // Guard against CR/LF email header injection
         $safeTo      = preg_replace('/[\r\n]+/', '', trim($toEmail));

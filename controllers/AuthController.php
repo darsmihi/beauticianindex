@@ -397,8 +397,8 @@ class AuthController {
 
     // ── Google OAuth Initiate ────────────────────────────────
     public function googleRedirect(): void {
-        // Clear any stale admin link nonce when initiating regular login OAuth
-        unset($_SESSION['admin_google_link']);
+        // Clear any stale admin link or client onboarding nonces when initiating regular login OAuth
+        unset($_SESSION['admin_google_link'], $_SESSION['client_onboard']);
 
         // Bind OAuth order linking ONLY to the verified session pending_order_id (never untrusted GET)
         $sessionOrderId = (string)($_SESSION['pending_order_id'] ?? '');
@@ -513,6 +513,14 @@ class AuthController {
             }
             flash('Google account (' . h($googleEmail) . ') is now approved and linked for administrator sign-in.', FLASH_SUCCESS);
             redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        // ── Branch C: Client Onboarding Explicit Google Consent ───────
+        if (!empty($_SESSION['client_onboard']) && is_array($_SESSION['client_onboard'])) {
+            $clientCtx = $_SESSION['client_onboard'];
+            unset($_SESSION['client_onboard']);
+            $this->handleClientOnboardingGoogleCallback($clientCtx);
             return;
         }
 
@@ -640,6 +648,182 @@ class AuthController {
     }
 
     // ── Private helpers ──────────────────────────────────────
+    private function handleClientOnboardingGoogleCallback(array $ctx): void {
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/ListingModel.php';
+
+        $draftId       = (int)($ctx['draft_id'] ?? 0);
+        $rawToken      = (string)($ctx['raw_token'] ?? '');
+        $expectedState = (string)($ctx['state'] ?? '');
+        $returnedState = (string)($_GET['state'] ?? '');
+        $expires       = (int)($ctx['expires'] ?? 0);
+        $backUrl       = APP_URL . 'index.php?page=client_pay&t=' . urlencode($rawToken);
+
+        if (
+            $draftId <= 0 || $rawToken === '' ||
+            $expectedState === '' || $returnedState === '' ||
+            !hash_equals($expectedState, $returnedState) ||
+            time() > $expires
+        ) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Client onboarding OAuth state invalid or expired', ['draft_id' => $draftId]);
+            }
+            flash('Google approval session expired or could not be verified. Please try again.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $code = (string)($_GET['code'] ?? '');
+        if ($code === '') {
+            flash('Google Sign-In approval was cancelled.', FLASH_WARNING);
+            redirect($backUrl);
+            return;
+        }
+
+        $tokenResp = $this->googleTokenExchange($code);
+        if (!$tokenResp || empty($tokenResp['id_token'])) {
+            flash('Failed to retrieve verification token from Google.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $profile = $this->verifyGoogleIdToken($tokenResp['id_token']);
+        if (!$profile) {
+            flash('Failed to verify Google account securely.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $emailVerified = ($profile['email_verified'] ?? false) === true || ($profile['email_verified'] ?? '') === 'true';
+        if (!$emailVerified) {
+            flash('Your Google email address is not verified.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->findByRawToken($rawToken);
+        if (!$draft || (int)$draft['draft_id'] !== $draftId || !ClientDraftModel::isTokenValidForPortal($draft)) {
+            flash('This onboarding link is expired, revoked, or no longer valid.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $googleId    = (string)$profile['sub'];
+        $googleEmail = strtolower(trim((string)$profile['email']));
+        $googleName  = trim((string)($profile['name'] ?? $googleEmail));
+        $avatar      = $profile['picture'] ?? null;
+
+        $byGoogle = $this->users->findByGoogleId($googleId);
+        $byEmail  = $this->users->findByEmail($googleEmail);
+
+        // Strictly forbid linking client listings onto Administrator accounts
+        if (($byGoogle && ($byGoogle['role'] ?? '') === ROLE_ADMIN) || ($byEmail && ($byEmail['role'] ?? '') === ROLE_ADMIN)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked client onboarding Google approval onto admin account', ['draft_id' => $draftId, 'email' => $googleEmail]);
+            }
+            flash('Administrator Google accounts cannot be used for client business listings.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        if (($byGoogle && !(int)($byGoogle['is_active'] ?? 0)) || ($byEmail && !(int)($byEmail['is_active'] ?? 0))) {
+            flash('That account has been disabled. Contact support.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $lm         = new ListingModel();
+        $targetUser = null;
+
+        if (($draft['status'] ?? '') === 'completed' && !empty($draft['approved_user_id']) && !empty($draft['listing_id'])) {
+            // Scenario 2: Listing is already live — attach client's Google ID to owning account
+            $ownerUid  = (int)$draft['approved_user_id'];
+            $ownerUser = $this->users->findById($ownerUid);
+            if (!$ownerUser || ($ownerUser['role'] ?? '') === ROLE_ADMIN) {
+                flash('Target account is not eligible for Google linking.', FLASH_ERROR);
+                redirect($backUrl);
+                return;
+            }
+            if ($byGoogle && (int)$byGoogle['user_id'] !== $ownerUid) {
+                flash("This Google account ({$googleEmail}) is already linked to another user account. Please choose a different Google account.", FLASH_ERROR);
+                redirect($backUrl);
+                return;
+            }
+            $upd = ['google_id' => $googleId, 'avatar' => $avatar];
+            if (!$byEmail && $googleEmail !== '') {
+                $upd['email'] = $googleEmail;
+            }
+            $this->users->update($ownerUid, $upd);
+            $targetUser = $this->users->findById($ownerUid);
+        } else {
+            // Scenario 1: Pre-payment Google consent & user creation/link
+            if ($byGoogle) {
+                if ($lm->hasListingForUser((int)$byGoogle['user_id'])) {
+                    flash("This Google account ({$googleEmail}) already owns an active listing. Each account supports one listing — please select a different Google account.", FLASH_ERROR);
+                    redirect($backUrl);
+                    return;
+                }
+                $this->users->update((int)$byGoogle['user_id'], ['avatar' => $avatar]);
+                $targetUser = $this->users->findById((int)$byGoogle['user_id']);
+            } elseif ($byEmail) {
+                if (!empty($byEmail['google_id']) && $byEmail['google_id'] !== $googleId) {
+                    flash('That email is already linked to a different Google account.', FLASH_ERROR);
+                    redirect($backUrl);
+                    return;
+                }
+                if ($lm->hasListingForUser((int)$byEmail['user_id'])) {
+                    flash("The account ({$googleEmail}) already owns an active listing. Please select a different Google account.", FLASH_ERROR);
+                    redirect($backUrl);
+                    return;
+                }
+                $this->users->update((int)$byEmail['user_id'], ['google_id' => $googleId, 'avatar' => $avatar]);
+                $targetUser = $this->users->findById((int)$byEmail['user_id']);
+            } else {
+                $uid = $this->users->create([
+                    'name'          => $googleName !== '' ? $googleName : ($draft['client_name'] ?: 'Business Owner'),
+                    'email'         => $googleEmail,
+                    'phone'         => ($draft['client_phone'] ?? '') ?: null,
+                    'password_hash' => null,
+                    'role'          => ROLE_END,
+                    'google_id'     => $googleId,
+                    'avatar'        => $avatar,
+                ]);
+                $targetUser = $this->users->findById($uid);
+            }
+        }
+
+        if (!$targetUser) {
+            flash('Unable to prepare your account. Please contact support.', FLASH_ERROR);
+            redirect($backUrl);
+            return;
+        }
+
+        $draftMdl->markGoogleApproved($draftId, (int)$targetUser['user_id'], $googleEmail);
+
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Client onboarding Google account approved', [
+                'draft_id' => $draftId,
+                'uid'      => (int)$targetUser['user_id'],
+                'email'    => $googleEmail,
+            ]);
+        }
+
+        if (!isAdmin()) {
+            loginUser($targetUser);
+            flash("Google Sign-In approved ({$googleEmail})! Complete payment below to publish your listing.", FLASH_SUCCESS);
+        } else {
+            $_SESSION['client_portal_verified'][$draftId] = (int)$targetUser['user_id'];
+            flash("Google account ({$googleEmail}) approved for this client draft (your Admin session was kept active).", FLASH_SUCCESS);
+        }
+
+        if (($draft['status'] ?? '') === 'completed') {
+            flash("Google Sign-In ({$googleEmail}) is now connected to your live listing!", FLASH_SUCCESS);
+        }
+
+        redirect($backUrl);
+    }
+
     private function googleTokenExchange(string $code): ?array {
         $ch = curl_init('https://oauth2.googleapis.com/token');
         curl_setopt_array($ch, [

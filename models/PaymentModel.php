@@ -222,6 +222,24 @@ class PaymentModel {
                 return ['ok' => false, 'listing_id' => null, 'already_linked' => false, 'error' => 'Missing listing data snapshot.'];
             }
 
+            // Guard against duplicate completion of an Admin Client Onboarding draft
+            $clientDraftId  = !empty($tempData['client_draft_id']) ? (int)$tempData['client_draft_id'] : 0;
+            $hasDraftTable  = false;
+            if ($clientDraftId > 0) {
+                $hasDraftTable = (bool)$this->db->query(
+                    "SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'admin_client_drafts_tbl' LIMIT 1"
+                )->fetchColumn();
+                if ($hasDraftTable) {
+                    $dSel = $this->db->prepare('SELECT draft_id, status, listing_id FROM admin_client_drafts_tbl WHERE draft_id = ? LIMIT 1 FOR UPDATE');
+                    $dSel->execute([$clientDraftId]);
+                    $draftRow = $dSel->fetch();
+                    if ($draftRow && !empty($draftRow['listing_id']) && ($draftRow['status'] ?? '') === 'completed') {
+                        if ($ownTx) $this->db->rollBack();
+                        return ['ok' => false, 'listing_id' => (int)$draftRow['listing_id'], 'already_linked' => false, 'error' => 'Client onboarding draft already completed with a live listing.'];
+                    }
+                }
+            }
+
             // ── Self-Serve Subscription Renewal Branch ────────────────
             if (($tempData['mode'] ?? '') === 'renewal' && !empty($tempData['listing_id'])) {
                 $targetId     = (int)$tempData['listing_id'];
@@ -344,8 +362,30 @@ class PaymentModel {
             $roleStmt = $this->db->prepare("UPDATE users_tbl SET role = ? WHERE user_id = ? AND role = ?");
             $roleStmt->execute([ROLE_BUSINESS, $userId, ROLE_END]);
 
+            // Sync linked Admin Client Onboarding draft atomically (keeps claim_allowed = 1
+            // in Scenario 2 if login_mode is google_approval and Google isn't linked yet)
+            if ($clientDraftId > 0 && $hasDraftTable) {
+                $draftUpd = $this->db->prepare("
+                    UPDATE admin_client_drafts_tbl
+                    SET status = 'completed',
+                        listing_id = ?,
+                        approved_user_id = COALESCE(approved_user_id, ?),
+                        razorpay_order_id = COALESCE(razorpay_order_id, ?),
+                        claim_allowed = CASE
+                            WHEN login_mode = 'google_approval' AND google_approved_at IS NULL THEN 1
+                            ELSE 0
+                        END
+                    WHERE draft_id = ?
+                ");
+                $draftUpd->execute([$listingId, $userId, $orderId, $clientDraftId]);
+            }
+
             if ($ownTx) {
                 $this->db->commit();
+            }
+
+            if (function_exists('cacheInvalidateAll')) {
+                cacheInvalidateAll();
             }
 
             if (isset($_SESSION['user']['user_id']) && (int)$_SESSION['user']['user_id'] === $userId && ($_SESSION['user']['role'] ?? '') === ROLE_END) {

@@ -59,19 +59,18 @@ class AddListingController {
         }
 
         verifyCsrf();
-        $errors = [];
+        $pending = is_array($_SESSION['pending_listing'] ?? null) ? $_SESSION['pending_listing'] : [];
 
-        switch ($step) {
-            case 1: $errors = $this->processStep1(); break;
-            case 2: $errors = $this->processStep2(); break;
-            case 3: $errors = $this->processStep3(); break;
-            case 4: $errors = $this->processStep4(); break;
-            case 5:
-                // Step 5 review page submits directly to page=checkout.
-                // If submitted here by mistake, redirect to Step 5 review page.
-                redirect(APP_URL . 'index.php?page=add_listing&step=5');
-                return;
+        if ($step === 5) {
+            // Step 5 review page submits directly to page=checkout.
+            // If submitted here by mistake, redirect to Step 5 review page.
+            redirect(APP_URL . 'index.php?page=add_listing&step=5');
+            return;
         }
+
+        $res = self::validateAndBuildStep($step, $pending, $_POST, $_FILES);
+        $_SESSION['pending_listing'] = $res['pending'];
+        $errors = $res['errors'];
 
         if (!empty($errors)) {
             $_SESSION['form_errors'] = $errors;
@@ -81,15 +80,31 @@ class AddListingController {
         }
     }
 
+    /**
+     * Shared stateless step validator & builder reused by both the public
+     * listing wizard and the Admin Client Onboarding wizard.
+     *
+     * @return array{pending: array, errors: array}
+     */
+    public static function validateAndBuildStep(int $step, array $pending, array $post, array $files): array {
+        switch ($step) {
+            case 1: return self::buildStep1($pending, $post);
+            case 2: return self::buildStep2($pending, $post);
+            case 3: return self::buildStep3($pending, $post);
+            case 4: return self::buildStep4($pending, $post, $files);
+            default:
+                return ['pending' => $pending, 'errors' => []];
+        }
+    }
+
     // ── Step 1: Category selection ───────────────────────────
-    private function processStep1(): array {
-        $slug = trim($_POST['cat_slug'] ?? '');
+    private static function buildStep1(array $existing, array $post): array {
+        $slug = trim((string)($post['cat_slug'] ?? ''));
         if (!in_array($slug, USER_CAT_SLUGS, true)) {
-            return ['Please select a valid listing type.'];
+            return ['pending' => $existing, 'errors' => ['Please select a valid listing type.']];
         }
 
         // Preserve already-entered details/media when switching categories
-        $existing = is_array($_SESSION['pending_listing'] ?? null) ? $_SESSION['pending_listing'] : [];
         $existing['cat_slug'] = $slug;
         $existing['cat_name'] = CAT_NAMES[$slug];
 
@@ -101,25 +116,24 @@ class AddListingController {
                 break;
             }
         }
-        $_SESSION['pending_listing'] = $existing;
-        return [];
+        return ['pending' => $existing, 'errors' => []];
     }
 
     // ── Step 2: Basic Details ────────────────────────────────
-    private function processStep2(): array {
+    private static function buildStep2(array $existing, array $post): array {
         $errors  = [];
-        $slug    = $_SESSION['pending_listing']['cat_slug'] ?? '';
-        $address = trim($_POST['address']        ?? '');
-        $city    = trim($_POST['city']           ?? '');
-        $state   = trim($_POST['state']          ?? '');
-        $ownerPh = trim($_POST['owner_phone']    ?? '');
-        $display = trim($_POST['display_name']   ?? '');
-        $appName = trim($_POST['applicant_name'] ?? '');
-        $spec    = trim($_POST['specialization'] ?? '');
-        $email   = trim($_POST['business_email'] ?? '');
-        $mapUrl  = trim($_POST['map_url']        ?? '');
-        $rawLat  = trim((string)($_POST['lat'] ?? ''));
-        $rawLng  = trim((string)($_POST['lng'] ?? ''));
+        $slug    = $existing['cat_slug'] ?? '';
+        $address = trim((string)($post['address']        ?? ''));
+        $city    = trim((string)($post['city']           ?? ''));
+        $state   = trim((string)($post['state']          ?? ''));
+        $ownerPh = trim((string)($post['owner_phone']    ?? ''));
+        $display = trim((string)($post['display_name']   ?? ''));
+        $appName = trim((string)($post['applicant_name'] ?? ''));
+        $spec    = trim((string)($post['specialization'] ?? ''));
+        $email   = trim((string)($post['business_email'] ?? ''));
+        $mapUrl  = trim((string)($post['map_url']        ?? ''));
+        $rawLat  = trim((string)($post['lat'] ?? ''));
+        $rawLng  = trim((string)($post['lng'] ?? ''));
 
         // Validate coordinates safely (never turn invalid text into 0.0)
         $lat = null;
@@ -153,7 +167,7 @@ class AddListingController {
         if ($mapUrl !== '' && !preg_match('#^https?://#i', $mapUrl)) $errors[] = 'Google Maps URL must start with http:// or https://.';
 
         // Listing name logic
-        $listingName = trim($_POST['listing_name'] ?? '');
+        $listingName = trim((string)($post['listing_name'] ?? ''));
         if ($slug === 'makeup-artist') {
             $listingName = $display; // MUA listing name = display name
         } elseif (empty($listingName)) {
@@ -161,7 +175,7 @@ class AddListingController {
         }
 
         // Always persist entered values so users never lose typed data on validation errors
-        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+        $updated = array_merge($existing, [
             'name'           => $listingName,
             'display_name'   => $display,
             'applicant_name' => $appName,
@@ -175,39 +189,39 @@ class AddListingController {
             'lat'            => $lat,
             'lng'            => $lng,
         ]);
-        return $errors;
+        return ['pending' => $updated, 'errors' => $errors];
     }
 
     // ── Step 3: Contact & Social ─────────────────────────────
-    private function processStep3(): array {
+    private static function buildStep3(array $existing, array $post): array {
         $errors = [];
-        $slug   = $_SESSION['pending_listing']['cat_slug'] ?? '';
-        $wa     = trim($_POST['whatsapp'] ?? '');
+        $slug   = $existing['cat_slug'] ?? '';
+        $wa     = trim((string)($post['whatsapp'] ?? ''));
 
         // Public phone required for parlour and academy
-        $phone = trim($_POST['phone'] ?? '');
+        $phone = trim((string)($post['phone'] ?? ''));
         if ($slug !== 'makeup-artist' && empty($phone)) {
             $errors[] = 'Public phone number is required.';
         }
         if ($slug === 'makeup-artist') {
-            $phone = $_SESSION['pending_listing']['owner_phone'] ?? '';
+            $phone = $existing['owner_phone'] ?? '';
         }
 
         if (!empty($phone) && !preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
         if (!empty($wa) && !preg_match('/^[\d\+\-\s]+$/', $wa)) $errors[] = 'Invalid WhatsApp format.';
 
-        $instagram     = ltrim(trim($_POST['instagram'] ?? ''), '@');
-        $facebook      = ltrim(trim($_POST['facebook']  ?? ''), '@');
-        $telegram      = ltrim(trim($_POST['telegram']  ?? ''), '@');
-        $youtube       = trim($_POST['youtube']         ?? '');
-        $working_hours = trim($_POST['working_hours']   ?? '');
+        $instagram     = ltrim(trim((string)($post['instagram'] ?? '')), '@');
+        $facebook      = ltrim(trim((string)($post['facebook']  ?? '')), '@');
+        $telegram      = ltrim(trim((string)($post['telegram']  ?? '')), '@');
+        $youtube       = trim((string)($post['youtube']         ?? ''));
+        $working_hours = trim((string)($post['working_hours']   ?? ''));
 
         if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) {
             $errors[] = 'YouTube URL must start with http:// or https://.';
         }
 
         // Always persist entered values so users never lose typed data on validation errors
-        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+        $updated = array_merge($existing, [
             'phone'         => $phone,
             'whatsapp'      => $wa,
             'instagram'     => $instagram,
@@ -216,31 +230,31 @@ class AddListingController {
             'youtube'       => $youtube,
             'working_hours' => $working_hours,
         ]);
-        return $errors;
+        return ['pending' => $updated, 'errors' => $errors];
     }
 
     // ── Step 4: Services & Media (file uploads) ───────────────
-    private function processStep4(): array {
+    private static function buildStep4(array $existing, array $post, array $files): array {
         $errors  = [];
-        $slug    = $_SESSION['pending_listing']['cat_slug'] ?? '';
+        $slug    = $existing['cat_slug'] ?? '';
         $maxPics = ($slug === 'beauty-academy') ? 3 : 5;
 
         /* ── Services (Parlour only) ── */
         if ($slug === 'beauty-parlour') {
-            $svcNames = $_POST['service_name'] ?? [];
+            $svcNames = $post['service_name'] ?? [];
             $services = [];
             foreach ($svcNames as $n) {
                 $n = trim((string)$n);
                 if ($n !== '') $services[] = ['name' => $n, 'price' => null];
             }
-            $_SESSION['pending_listing']['services'] = $services;
+            $existing['services'] = $services;
             if (empty($services)) $errors[] = 'Please add at least one service.';
         }
 
         /* ── Cover Image (required if not already uploaded) ── */
-        $coverPath = $_SESSION['pending_listing']['image'] ?? null;
-        if (!empty($_FILES['cover_image']['name']) && ($_FILES['cover_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $res = uploadFile($_FILES['cover_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
+        $coverPath = $existing['image'] ?? null;
+        if (!empty($files['cover_image']['name']) && ($files['cover_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $res = uploadFile($files['cover_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
             if (!$res['ok']) $errors[] = 'Cover image: ' . $res['error'];
             else {
                 if (!empty($coverPath) && $coverPath !== $res['path']) deleteUploadFile($coverPath);
@@ -251,9 +265,9 @@ class AddListingController {
         }
 
         /* ── Logo / Artist Square Image (required if not already uploaded) ── */
-        $logoPath = $_SESSION['pending_listing']['logo_path'] ?? null;
-        if (!empty($_FILES['logo_image']['name']) && ($_FILES['logo_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $res = uploadFile($_FILES['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
+        $logoPath = $existing['logo_path'] ?? null;
+        if (!empty($files['logo_image']['name']) && ($files['logo_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $res = uploadFile($files['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
             if (!$res['ok']) $errors[] = 'Logo image: ' . $res['error'];
             else {
                 if (!empty($logoPath) && $logoPath !== $res['path']) deleteUploadFile($logoPath);
@@ -264,10 +278,10 @@ class AddListingController {
         }
 
         /* ── Work Photos: remove marked pending photos first, then append up to $maxPics ── */
-        $workPhotos = $_SESSION['pending_listing']['work_photos'] ?? [];
+        $workPhotos = $existing['work_photos'] ?? [];
         if (!is_array($workPhotos)) $workPhotos = [];
 
-        $removePending = $_POST['remove_pending_photos'] ?? [];
+        $removePending = $post['remove_pending_photos'] ?? [];
         if (!empty($removePending) && is_array($removePending)) {
             $validRemovals = array_values(array_intersect($removePending, $workPhotos));
             $workPhotos    = array_values(array_diff($workPhotos, $validRemovals));
@@ -276,19 +290,19 @@ class AddListingController {
             }
         }
 
-        if (!empty($_FILES['work_photos']['name'][0])) {
+        if (!empty($files['work_photos']['name'][0])) {
             $remaining = max(0, $maxPics - count($workPhotos));
-            $count = count($_FILES['work_photos']['name']);
+            $count = count($files['work_photos']['name']);
             $added = 0;
             for ($i = 0; $i < $count; $i++) {
-                $errCode = $_FILES['work_photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+                $errCode = $files['work_photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE;
                 if ($errCode === UPLOAD_ERR_NO_FILE) continue;
                 if ($added >= $remaining) break;
                 $file = [
-                    'name'     => $_FILES['work_photos']['name'][$i],
-                    'type'     => $_FILES['work_photos']['type'][$i],
-                    'tmp_name' => $_FILES['work_photos']['tmp_name'][$i],
-                    'size'     => $_FILES['work_photos']['size'][$i],
+                    'name'     => $files['work_photos']['name'][$i],
+                    'type'     => $files['work_photos']['type'][$i],
+                    'tmp_name' => $files['work_photos']['tmp_name'][$i],
+                    'size'     => $files['work_photos']['size'][$i],
                     'error'    => $errCode,
                 ];
                 $res = uploadFile($file, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
@@ -302,14 +316,14 @@ class AddListingController {
         }
 
         /* ── Work Video: allow removing pending video, or replacing ── */
-        $videoPath = $_SESSION['pending_listing']['video_path'] ?? null;
-        if (!empty($_POST['remove_pending_video']) && $_POST['remove_pending_video'] === '1') {
+        $videoPath = $existing['video_path'] ?? null;
+        if (!empty($post['remove_pending_video']) && $post['remove_pending_video'] === '1') {
             if (!empty($videoPath)) deleteUploadFile($videoPath);
             $videoPath = null;
         }
-        if (!empty($_FILES['work_video']['name']) && ($_FILES['work_video']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if (!empty($files['work_video']['name']) && ($files['work_video']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $res = uploadFile(
-                $_FILES['work_video'], 'videos',
+                $files['work_video'], 'videos',
                 MIME_VIDEOS, EXT_VIDEOS,
                 MAX_VIDEO_BYTES, 'vid_'
             );
@@ -321,13 +335,34 @@ class AddListingController {
         }
 
         // Always persist valid uploaded media paths so a single error doesn't orphan/lose other uploads
-        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+        $updated = array_merge($existing, [
             'image'       => $coverPath,
             'logo_path'   => $logoPath,
             'logo'        => $logoPath,
             'work_photos' => array_values($workPhotos),
             'video_path'  => $videoPath,
         ]);
+        return ['pending' => $updated, 'errors' => $errors];
+    }
+
+    /**
+     * Quick completeness check for a wizard draft payload (e.g. before Step 5 publish/send).
+     */
+    public static function validateCompletedDraft(array $pending): array {
+        $errors = [];
+        $slug   = $pending['cat_slug'] ?? '';
+        if (!in_array($slug, USER_CAT_SLUGS, true)) $errors[] = 'Listing category is missing.';
+        if (empty($pending['display_name']))       $errors[] = 'Display name is missing.';
+        if (empty($pending['applicant_name']))     $errors[] = 'Applicant name is missing.';
+        if ($slug !== 'makeup-artist' && empty($pending['name'])) $errors[] = 'Listing business name is missing.';
+        if (empty($pending['address']) || empty($pending['city']) || empty($pending['state'])) {
+            $errors[] = 'Address, state, and district are required.';
+        }
+        if (empty($pending['owner_phone']))        $errors[] = 'Owner mobile number is required.';
+        if ($slug !== 'makeup-artist' && empty($pending['phone'])) $errors[] = 'Public phone number is required.';
+        if ($slug === 'beauty-parlour' && empty($pending['services'])) $errors[] = 'At least one service is required for Beauty Parlour.';
+        if (empty($pending['image']))              $errors[] = 'Cover image is required.';
+        if (empty($pending['logo_path']))          $errors[] = 'Logo / artist square photo is required.';
         return $errors;
     }
 

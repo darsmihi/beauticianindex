@@ -345,7 +345,7 @@ class PaymentController {
 
         if (!$orderId || !$paymentId || !$signature) {
             flash('Payment verification failed — missing data.', FLASH_ERROR);
-            redirect(APP_URL . 'index.php?page=add_listing');
+            redirect($this->resolveFailureRedirectUrl());
             return;
         }
 
@@ -363,7 +363,7 @@ class PaymentController {
                     Logger::security('WARNING', 'Invalid Razorpay callback signature', ['order_id' => $orderId]);
                 }
                 flash('Payment signature invalid. Please contact support.', FLASH_ERROR);
-                redirect(APP_URL . 'index.php?page=add_listing');
+                redirect($this->resolveFailureRedirectUrl());
                 return;
             }
         }
@@ -376,7 +376,7 @@ class PaymentController {
                 Logger::payment('ERROR', 'Verified payment order not found in DB', ['order_id' => $orderId, 'payment_id' => $paymentId]);
             }
             flash('Payment record not found. Please contact support.', FLASH_ERROR);
-            redirect(APP_URL . 'index.php?page=add_listing');
+            redirect($this->resolveFailureRedirectUrl());
             return;
         }
         if (class_exists('Logger')) {
@@ -384,6 +384,13 @@ class PaymentController {
         }
 
         unset($_SESSION['checkout_order_id'], $_SESSION['applied_coupon_code']);
+
+        // Client Onboarding drafts (Scenario 1 client link OR Scenario 2 admin pay)
+        $tempData = json_decode($payment['temp_listing_data'] ?? '{}', true);
+        if (is_array($tempData) && !empty($tempData['client_draft_id'])) {
+            $this->finalizeClientOnboardingOrder($orderId, $payment, $tempData);
+            return;
+        }
 
         // If user is already logged in → create listing atomically (idempotent)
         if (isLoggedIn()) {
@@ -521,7 +528,7 @@ class PaymentController {
             unset($_SESSION['checkout_order_id']);
         }
         flash('Payment was not completed. Please try again.', FLASH_ERROR);
-        redirect(APP_URL . 'index.php?page=add_listing');
+        redirect($this->resolveFailureRedirectUrl());
     }
 
     // ── Apply Coupon (AJAX JSON) ─────────────────────────────
@@ -610,6 +617,271 @@ class PaymentController {
             flash($successMsg, FLASH_SUCCESS);
         }
         redirect(APP_URL . 'index.php?page=dashboard');
+    }
+
+    /**
+     * Finalize an Admin Client Onboarding payment (both Scenario 1 Client Link
+     * and Scenario 2 Admin/Staff Pay) strictly under the client's user_id.
+     */
+    private function finalizeClientOnboardingOrder(string $orderId, array $payment, array $tempData): void {
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/ListingModel.php';
+        require_once BASE_PATH . 'helpers/MailHelper.php';
+
+        $draftId  = (int)($tempData['client_draft_id'] ?? 0);
+        $channel  = (string)($tempData['onboarding_channel'] ?? 'client_link');
+        $ownerId  = (int)($tempData['client_user_id'] ?? $payment['user_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->getById($draftId);
+
+        if ($draft && !empty($draft['approved_user_id'])) {
+            $ownerId = (int)$draft['approved_user_id'];
+        }
+
+        if ($ownerId <= 0) {
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Client onboarding payment missing target client user_id', ['order_id' => $orderId, 'draft_id' => $draftId]);
+            }
+            flash('Payment verified, but client account link is missing. Please contact admin. (Ref: ' . $orderId . ')', FLASH_ERROR);
+            redirect($this->resolveFailureRedirectUrl());
+            return;
+        }
+
+        $pm  = new PaymentModel();
+        $res = $pm->finalizePaidOrder($orderId, $ownerId);
+
+        if (!$res['ok']) {
+            flash('Listing could not be saved after payment. Please contact support. (Ref: ' . $orderId . ')', FLASH_ERROR);
+            redirect(isAdmin() ? (APP_URL . 'index.php?page=admin_client_listings') : $this->resolveFailureRedirectUrl());
+            return;
+        }
+
+        $listingId = (int)$res['listing_id'];
+        $listing   = (new ListingModel())->getById($listingId);
+        $listingUrl = $listing && !empty($listing['slug'])
+            ? APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'])
+            : APP_URL . 'index.php?page=listings';
+        $bizName = $tempData['display_name'] ?? $tempData['name'] ?? ($draft['business_name'] ?? 'Listing');
+
+        $returnToken = $_SESSION['client_pay_return_token'] ?? '';
+        unset(
+            $_SESSION['admin_client_draft'],
+            $_SESSION['admin_client_checkout'],
+            $_SESSION['applied_coupon_code'],
+            $_SESSION['client_pay_return_token'],
+            $_SESSION['client_portal_verified'][$draftId]
+        );
+
+        // Scenario 2: Admin/Staff completed payment in Admin browser
+        if ($channel === 'admin_pay' && isAdmin()) {
+            $_SESSION['admin_last_activated_draft_id'] = $draftId;
+            if ($draft && ($draft['login_mode'] ?? '') === 'google_approval' && empty($draft['google_approved_at'])) {
+                $claimToken = $draftMdl->issueToken($draftId, 7, 'completed');
+                $_SESSION['admin_generated_claim'] = [
+                    'draft_id' => $draftId,
+                    'url'      => ClientDraftModel::buildShareUrl($claimToken),
+                ];
+            }
+            if (class_exists('Logger')) {
+                Logger::admin('INFO', 'Admin activated client listing via staff checkout', ['draft_id' => $draftId, 'listing_id' => $listingId, 'order_id' => $orderId]);
+            }
+            flash("Listing for \"{$bizName}\" is now LIVE! Share the Google Sign-In claim link below with the client.", FLASH_SUCCESS);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        // Scenario 1: Client completed payment via private portal link
+        $clientEmail = (string)($draft['approved_email'] ?? $draft['client_email'] ?? '');
+        if ($clientEmail !== '' && empty($res['already_linked'])) {
+            try {
+                MailHelper::sendClientListingActivated(
+                    $clientEmail,
+                    (string)($draft['client_name'] ?? $bizName),
+                    $bizName,
+                    $listingUrl,
+                    APP_URL . 'index.php?page=dashboard'
+                );
+            } catch (Throwable $e) {
+                // Non-fatal: never block post-payment redirect on mail transport
+            }
+        }
+
+        flash('🎉 Payment successful! Your listing is now live.', FLASH_SUCCESS);
+        if (isLoggedIn() && (int)currentUser()['user_id'] === $ownerId) {
+            redirect(APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+        if ($returnToken !== '') {
+            redirect(APP_URL . 'index.php?page=client_pay&t=' . urlencode($returnToken));
+            return;
+        }
+        redirect($listingUrl);
+    }
+
+    private function resolveFailureRedirectUrl(): string {
+        if (!empty($_SESSION['admin_client_checkout']) && isAdmin()) {
+            unset($_SESSION['admin_client_checkout']);
+            return APP_URL . 'index.php?page=admin_client_listings&step=5';
+        }
+        if (!empty($_SESSION['client_pay_return_token'])) {
+            return APP_URL . 'index.php?page=client_pay&t=' . urlencode((string)$_SESSION['client_pay_return_token']);
+        }
+        return APP_URL . 'index.php?page=add_listing';
+    }
+
+    /**
+     * Initiates Razorpay (or ₹0 Free / Local Dev) checkout for an Admin Client
+     * Onboarding draft — shared by both Client Portal (Scenario 1) and Admin
+     * Staff Checkout (Scenario 2) so pricing, coupons, and snapshots match 100%.
+     */
+    public function startDraftCheckout(
+        int $draftId,
+        int $ownerUserId,
+        array $listingData,
+        ?string $couponCode,
+        string $channel
+    ): array {
+        require_once BASE_PATH . 'models/PricingModel.php';
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+
+        $pricingModel = new PricingModel();
+        $couponCode   = ($couponCode !== null && trim($couponCode) !== '') ? strtoupper(trim($couponCode)) : null;
+        $priceData    = $pricingModel->calculateFinalPrice($couponCode);
+
+        if ($couponCode !== null && !empty($priceData['error'])) {
+            return [
+                'ok'    => false,
+                'error' => 'Coupon "' . $couponCode . '" is no longer valid: ' . $priceData['error'],
+            ];
+        }
+
+        $finalAmountPaise = (int)$priceData['final_amount'];
+        $listingData['client_draft_id']    = $draftId;
+        $listingData['client_user_id']     = $ownerUserId;
+        $listingData['onboarding_channel'] = $channel;
+        $listingData['duration_days']      = max(1, (int)($priceData['duration_days'] ?? 365));
+        $listingData['original_amount']    = (int)($priceData['original_amount'] ?? $finalAmountPaise);
+        $listingData['discount_amount']    = (int)($priceData['discount'] ?? 0);
+        if ($couponCode && ($priceData['applied'] ?? '') === 'coupon') {
+            $listingData['applied_coupon'] = $couponCode;
+        } else {
+            unset($listingData['applied_coupon']);
+        }
+        if (!empty($priceData['active_promo_name']) && ($priceData['applied'] ?? '') === 'promotion') {
+            $listingData['applied_promo'] = $priceData['active_promo_name'];
+        } else {
+            unset($listingData['applied_promo']);
+        }
+
+        $pm       = new PaymentModel();
+        $draftMdl = new ClientDraftModel();
+
+        // ₹0 Free Enrollment (e.g. 100% off coupon)
+        if ($finalAmountPaise === 0) {
+            $freeOrderId = $pm->createFreeOrder([
+                'user_id'           => $ownerUserId,
+                'temp_listing_data' => $listingData,
+            ]);
+            $draftMdl->attachOrderId($draftId, $freeOrderId, 'awaiting_payment');
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Client onboarding free ₹0 order created', [
+                    'order_id' => $freeOrderId,
+                    'draft_id' => $draftId,
+                    'uid'      => $ownerUserId,
+                    'coupon'   => $listingData['applied_coupon'] ?? null,
+                ]);
+            }
+            $this->finalizeClientOnboardingOrder(
+                $freeOrderId,
+                ['user_id' => $ownerUserId, 'temp_listing_data' => json_encode($listingData)],
+                $listingData
+            );
+            return ['ok' => true, 'finalized' => true];
+        }
+
+        // Localhost-only simulated bypass (DEV ONLY)
+        if (isEligibleForLocalPaymentBypass()) {
+            $devOrderId = $pm->createDevSimulatedOrder([
+                'user_id'           => $ownerUserId,
+                'amount'            => $finalAmountPaise,
+                'temp_listing_data' => $listingData,
+            ]);
+            $draftMdl->attachOrderId($draftId, $devOrderId, 'awaiting_payment');
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Client onboarding local dev simulated order created', [
+                    'order_id'     => $devOrderId,
+                    'draft_id'     => $draftId,
+                    'uid'          => $ownerUserId,
+                    'amount_paise' => $finalAmountPaise,
+                ]);
+            }
+            $this->finalizeClientOnboardingOrder(
+                $devOrderId,
+                ['user_id' => $ownerUserId, 'temp_listing_data' => json_encode($listingData)],
+                $listingData
+            );
+            return ['ok' => true, 'finalized' => true];
+        }
+
+        // Live Razorpay Order creation
+        $orderData = [
+            'amount'   => $finalAmountPaise,
+            'currency' => 'INR',
+            'receipt'  => 'bi_d' . $draftId . '_' . time(),
+            'notes'    => [
+                'purpose'  => 'Beautician Index Listing Fee',
+                'draft_id' => (string)$draftId,
+                'channel'  => $channel,
+            ],
+        ];
+        $response = $this->razorpayCreateOrder($orderData);
+        if (!$response || empty($response['id'])) {
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Razorpay client onboarding order creation failed', [
+                    'draft_id'     => $draftId,
+                    'amount_paise' => $finalAmountPaise,
+                ]);
+            }
+            return ['ok' => false, 'error' => 'Unable to create Razorpay payment order right now. Please try again.'];
+        }
+
+        $razorpayOrderId = $response['id'];
+        $pm->create([
+            'user_id'           => $ownerUserId,
+            'razorpay_order_id' => $razorpayOrderId,
+            'amount'            => $finalAmountPaise,
+            'currency'          => 'INR',
+            'temp_listing_data' => $listingData,
+        ]);
+        $draftMdl->attachOrderId($draftId, $razorpayOrderId, 'awaiting_payment');
+
+        if (class_exists('Logger')) {
+            Logger::payment('INFO', 'Razorpay client onboarding order created', [
+                'order_id'     => $razorpayOrderId,
+                'draft_id'     => $draftId,
+                'uid'          => $ownerUserId,
+                'amount_paise' => $finalAmountPaise,
+                'channel'      => $channel,
+            ]);
+        }
+
+        $_SESSION['checkout_order_id'] = $razorpayOrderId;
+        if ($channel === 'admin_pay') {
+            $_SESSION['admin_client_checkout'] = [
+                'draft_id'       => $draftId,
+                'client_user_id' => $ownerUserId,
+            ];
+        }
+
+        $key            = RAZORPAY_KEY_ID;
+        $amount         = $finalAmountPaise;
+        $businessName   = $listingData['name'] ?? $listingData['display_name'] ?? 'Business Listing';
+        $originalAmount = $priceData['original_amount'];
+        $discountAmount = $priceData['discount'];
+        $durationDays   = $listingData['duration_days'];
+
+        include BASE_PATH . 'views/payment.php';
+        return ['ok' => true, 'rendered' => true];
     }
 
     private function razorpayCreateOrder(array $data): ?array {

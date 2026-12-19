@@ -71,6 +71,30 @@ try {
         }
     }
 
+    // Protect files referenced by active/pending Admin Client Onboarding drafts
+    if ($pdo->query("SHOW TABLES LIKE 'admin_client_drafts_tbl'")->fetchColumn() !== false) {
+        $draftPayloads = $pdo->query("
+            SELECT listing_payload
+            FROM admin_client_drafts_tbl
+            WHERE status IN ('draft','awaiting_client','awaiting_payment')
+              AND listing_payload IS NOT NULL
+        ")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($draftPayloads as $dJson) {
+            $snap = json_decode($dJson, true);
+            if (!is_array($snap)) continue;
+            foreach (['image', 'logo', 'logo_path', 'video_path'] as $k) {
+                if (!empty($snap[$k]) && is_string($snap[$k])) $referenced[basename($snap[$k])] = true;
+            }
+            foreach (['work_photos', 'gallery'] as $gk) {
+                if (!empty($snap[$gk]) && is_array($snap[$gk])) {
+                    foreach ($snap[$gk] as $img) {
+                        if (!empty($img) && is_string($img)) $referenced[basename($img)] = true;
+                    }
+                }
+            }
+        }
+    }
+
     foreach ($dirsToScan as $dir) {
         if (!is_dir($dir)) continue;
 

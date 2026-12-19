@@ -779,6 +779,58 @@ switch ($page) {
         (new AdminController())->unlinkGoogle();
         break;
 
+    // ── Admin: Client Onboarding & Payment Links ──────────────
+    case 'admin_client_listings':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboarding();
+        break;
+
+    case 'admin_client_step':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingStep();
+        break;
+
+    case 'admin_client_finalize':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingFinalize();
+        break;
+
+    case 'admin_client_regen':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingRegenerate();
+        break;
+
+    case 'admin_client_email':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingEmail();
+        break;
+
+    case 'admin_client_revoke':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingRevoke();
+        break;
+
+    // ── Client Onboarding Private Portal ──────────────────────
+    case 'client_pay':
+        require_once BASE_PATH . 'controllers/ClientOnboardingController.php';
+        (new ClientOnboardingController())->showPortal();
+        break;
+
+    case 'client_pay_google':
+        require_once BASE_PATH . 'controllers/ClientOnboardingController.php';
+        (new ClientOnboardingController())->initiateGoogleApproval();
+        break;
+
+    case 'client_pay_password':
+        require_once BASE_PATH . 'controllers/ClientOnboardingController.php';
+        (new ClientOnboardingController())->handlePasswordSetup();
+        break;
+
+    case 'client_pay_checkout':
+        require_once BASE_PATH . 'controllers/ClientOnboardingController.php';
+        (new ClientOnboardingController())->startCheckout();
+        break;
+
     // ── Public Events page ────────────────────────────────────
     case 'events':
         require_once BASE_PATH . 'models/EventModel.php';

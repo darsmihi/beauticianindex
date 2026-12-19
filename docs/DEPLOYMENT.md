@@ -132,7 +132,7 @@ Always run migrations **before** deploying code that relies on new columns/table
    php database/migrate.php --status
    php database/migrate.php
    ```
-   *(If no SSH, import the new `.sql` file in phpMyAdmin and insert its version/checksum into `schema_migrations_tbl`.)*
+   *(If no SSH, import the new `.sql` file in phpMyAdmin and insert its version/checksum into `schema_migrations_tbl`. Pending migrations include `0004_admin_client_drafts.sql` for Admin Client Onboarding & Payment Links.)*
 5. Push/merge to `main` to deploy the matching PHP code.
 6. Run post-deployment smoke test.
 
@@ -155,6 +155,6 @@ Always run migrations **before** deploying code that relies on new columns/table
 - [ ] Homepage loads over HTTPS with light theme (even with OS Dark Mode ON) and existing SVG ad banners visible.
 - [ ] Search, Featured filter (`?page=search&featured=1`), Shop (`?page=shop`), and Listing Detail pages load cleanly.
 - [ ] Registration page loads with zero console errors; Login & POST Logout work.
-- [ ] Admin Overview, Listings filters/toggles/pagination, Ads order drag/arrows, and Payment Report work.
+- [ ] Admin Overview, Client Onboarding (`?page=admin_client_listings`), Listings filters/toggles/pagination, Ads order drag/arrows, and Payment Report work.
 - [ ] Direct requests to `/.env`, `/config/db_config.php`, `/geocode.php`, `/storage/`, and `/u194459539_beautician.sql` return `403` or `404`.
 - [ ] Razorpay Webhook test event returns HTTP `200`.
