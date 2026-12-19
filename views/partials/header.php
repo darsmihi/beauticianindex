@@ -177,12 +177,12 @@
 
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
-              <?php if ($u['avatar']): ?>
+              <?php if (!empty($u['avatar'])): ?>
                 <img src="<?= safeUrl($u['avatar']) ?>" class="rounded-circle" width="30" height="30" alt="">
               <?php else: ?>
                 <div class="bi-avatar-placeholder"><i class="bi bi-person-fill"></i></div>
               <?php endif; ?>
-              <?= h($u['name']) ?>
+              <?= h($u['name'] ?? '') ?>
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow">
               <li><a class="dropdown-item" href="<?= APP_URL ?>index.php?page=dashboard">

@@ -133,39 +133,57 @@ document.getElementById("togglePwd").addEventListener("click",function(){
 var _rcSiteKey = "' . RECAPTCHA_SITE_KEY . '";
 var _rcTokenField = document.getElementById("g-recaptcha-response");
 
-grecaptcha.ready(function() {
-    grecaptcha.execute(_rcSiteKey, {action: "login"}).then(function(token) {
-        _rcTokenField.value = token;
+if (typeof grecaptcha !== "undefined") {
+    grecaptcha.ready(function() {
+        grecaptcha.execute(_rcSiteKey, {action: "login"}).then(function(token) {
+            _rcTokenField.value = token;
+        }).catch(function() {});
     });
-});
+}
 setInterval(function() {
     if (typeof grecaptcha !== "undefined") {
         grecaptcha.ready(function() {
             grecaptcha.execute(_rcSiteKey, {action: "login"}).then(function(t) {
                 _rcTokenField.value = t;
-            });
+            }).catch(function() {});
         });
     }
 }, 90000);
 
 document.getElementById("loginForm").addEventListener("submit", function(e) {
     if (_rcTokenField.value) return;
+    if (typeof grecaptcha === "undefined") {
+        _rcTokenField.value = "unavailable";
+        return;
+    }
     e.preventDefault();
     var form = this;
     var btn  = form.querySelector("button[type=submit]");
     var orig = btn ? btn.innerHTML : null;
+    var done = false;
+    var submitOnce = function(tok) {
+        if (done) return;
+        done = true;
+        _rcTokenField.value = tok;
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        form.submit();
+    };
     if (btn) btn.disabled = true;
-    grecaptcha.ready(function() {
-        grecaptcha.execute(_rcSiteKey, {action: "login"}).then(function(token) {
-            _rcTokenField.value = token;
-            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-            form.submit();
-        }).catch(function() {
-            _rcTokenField.value = "error";
-            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-            form.submit();
+    var timer = setTimeout(function() { submitOnce("timeout"); }, 3500);
+    try {
+        grecaptcha.ready(function() {
+            grecaptcha.execute(_rcSiteKey, {action: "login"}).then(function(token) {
+                clearTimeout(timer);
+                submitOnce(token);
+            }).catch(function() {
+                clearTimeout(timer);
+                submitOnce("error");
+            });
         });
-    });
+    } catch (_) {
+        clearTimeout(timer);
+        submitOnce("error");
+    }
 });
 </script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>

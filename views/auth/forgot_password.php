@@ -9,16 +9,16 @@ include BASE_PATH . 'views/partials/header.php';
     <div class="row justify-content-center">
       <div class="col-12 col-md-8 col-lg-5">
 
-        <div class="bi-auth-card card border-0 shadow-lg" style="border-radius: var(--bi-r-lg);">
+        <div class="bi-auth-card card shadow">
           <div class="card-body p-4 p-md-5">
 
             <div class="text-center mb-4">
               <div class="mx-auto mb-3 d-flex align-items-center justify-content-center"
-                   style="width:68px;height:68px;border-radius:18px;background:rgba(166,42,96,0.1);color:var(--bi-hibiscus);">
+                   style="width:68px;height:68px;border-radius:18px;background:rgba(166,42,96,0.1);color:var(--bi-hibiscus);border:1px solid var(--bi-hairline);">
                 <i class="bi bi-key-fill fs-2"></i>
               </div>
-              <h2 class="fw-800" style="color:var(--bi-dark);">Forgot Password?</h2>
-              <p class="text-muted small">No worries! Enter your registered email address and we'll send you a recovery link.</p>
+              <h2 class="fw-800 mb-1" style="color:var(--bi-dark);">Forgot Password?</h2>
+              <p class="text-muted small mb-0">No worries! Enter your registered email address and we'll send you a recovery link.</p>
             </div>
 
             <?php if (!empty($_SESSION['dev_reset_link'])): ?>
@@ -35,16 +35,16 @@ include BASE_PATH . 'views/partials/header.php';
               <?= csrfField() ?>
 
               <div class="mb-4">
-                <label class="form-label fw-600">Email Address</label>
+                <label class="form-label fw-600 small" for="forgotEmail">Email Address</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-envelope"></i></span>
-                  <input type="email" name="email" class="form-control bi-form-input"
+                  <input type="email" name="email" id="forgotEmail" class="form-control bi-form-input"
                          value="<?= h($_POST['email'] ?? '') ?>"
-                         placeholder="you@example.com" required autofocus>
+                         placeholder="you@example.com" autocomplete="email" required autofocus>
                 </div>
               </div>
 
-              <button class="btn btn-warning w-100 fw-700 bi-btn-lg mb-3" type="submit">
+              <button class="btn w-100 fw-700 bi-btn-lg mb-3 shadow-sm" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content">
                   <i class="bi bi-send me-2"></i>Send Reset Link
                 </span>

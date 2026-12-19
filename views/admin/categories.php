@@ -33,7 +33,7 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
                 <label class="form-label fw-600">Bootstrap Icon Class</label>
                 <input type="text" name="cat_icon" class="form-control bi-form-input"
                        value="bi-stars" placeholder="e.g. bi-scissors">
-                <div class="form-text">See <a href="https://icons.getbootstrap.com" target="_blank">Bootstrap Icons</a></div>
+                <div class="form-text">See <a href="https://icons.getbootstrap.com" target="_blank" rel="noopener noreferrer">Bootstrap Icons</a></div>
               </div>
               <div class="mb-3">
                 <label class="form-label fw-600">Description</label>

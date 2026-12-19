@@ -9,16 +9,16 @@ include BASE_PATH . 'views/partials/header.php';
     <div class="row justify-content-center">
       <div class="col-12 col-md-8 col-lg-5">
 
-        <div class="bi-auth-card card border-0 shadow-lg" style="border-radius: var(--bi-r-lg);">
+        <div class="bi-auth-card card shadow">
           <div class="card-body p-4 p-md-5">
 
             <div class="text-center mb-4">
               <div class="mx-auto mb-3 d-flex align-items-center justify-content-center"
-                   style="width:68px;height:68px;border-radius:18px;background:rgba(166,42,96,0.1);color:var(--bi-hibiscus);">
+                   style="width:68px;height:68px;border-radius:18px;background:rgba(166,42,96,0.1);color:var(--bi-hibiscus);border:1px solid var(--bi-hairline);">
                 <i class="bi bi-shield-lock-fill fs-2"></i>
               </div>
-              <h2 class="fw-800" style="color:var(--bi-dark);">Set New Password</h2>
-              <p class="text-muted small">Choose a strong password with at least 8 characters.</p>
+              <h2 class="fw-800 mb-1" style="color:var(--bi-dark);">Set New Password</h2>
+              <p class="text-muted small mb-0">Choose a strong password with at least 8 characters.</p>
             </div>
 
             <?php if (!empty($resetErrors)): ?>
@@ -36,30 +36,30 @@ include BASE_PATH . 'views/partials/header.php';
               <input type="hidden" name="token" value="<?= h($token) ?>">
 
               <div class="mb-3">
-                <label class="form-label fw-600">New Password</label>
+                <label class="form-label fw-600 small" for="newPwd">New Password</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-lock"></i></span>
                   <input type="password" name="password" id="newPwd" class="form-control bi-form-input"
-                         placeholder="At least 8 characters" required minlength="8" autofocus>
-                  <button class="btn btn-outline-secondary" type="button" data-toggle-password="newPwd">
+                         placeholder="At least 8 characters" autocomplete="new-password" required minlength="8" autofocus>
+                  <button class="btn bi-pwd-toggle" type="button" data-toggle-password="newPwd" aria-label="Show password">
                     <i class="bi bi-eye"></i>
                   </button>
                 </div>
               </div>
 
               <div class="mb-4">
-                <label class="form-label fw-600">Confirm New Password</label>
+                <label class="form-label fw-600 small" for="confirmPwd">Confirm New Password</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-lock-fill"></i></span>
                   <input type="password" name="password_confirm" id="confirmPwd" class="form-control bi-form-input"
-                         placeholder="Re-enter new password" required minlength="8">
-                  <button class="btn btn-outline-secondary" type="button" data-toggle-password="confirmPwd">
+                         placeholder="Re-enter new password" autocomplete="new-password" required minlength="8">
+                  <button class="btn bi-pwd-toggle" type="button" data-toggle-password="confirmPwd" aria-label="Show confirm password">
                     <i class="bi bi-eye"></i>
                   </button>
                 </div>
               </div>
 
-              <button class="btn btn-warning w-100 fw-700 bi-btn-lg mb-3" type="submit">
+              <button class="btn w-100 fw-700 bi-btn-lg mb-3 shadow-sm" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content">
                   <i class="bi bi-check-circle me-2"></i>Update Password
                 </span>

@@ -9,7 +9,7 @@ include BASE_PATH . 'views/partials/header.php';
     <div class="row justify-content-center">
       <div class="col-12 col-md-8 col-lg-5">
 
-        <div class="bi-auth-card card shadow" style="border-radius: 20px; overflow: hidden;">
+        <div class="bi-auth-card card shadow">
           <div class="card-body p-4 p-md-5">
 
             <div class="text-center mb-4">
@@ -33,57 +33,52 @@ include BASE_PATH . 'views/partials/header.php';
 
             <!-- 1. Google Registration First -->
             <a href="<?= APP_URL ?>index.php?page=google_auth"
-               class="btn w-100 fw-600 d-flex align-items-center justify-content-center gap-2 mb-3 bi-google-auth-btn"
-               style="border: 2px solid #e2e8f0; border-radius: 12px; height: 50px; background: white; color: #475569; transition: all 0.2s ease;">
-              <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+               class="btn bi-google-btn w-100 fw-600 d-flex align-items-center justify-content-center gap-2 mb-3">
+              <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
               <span>Continue with Google</span>
             </a>
 
             <!-- Divider -->
-            <div class="d-flex align-items-center my-4">
-              <hr class="flex-grow-1 text-muted" style="opacity: 0.25;">
-              <span class="mx-3 text-muted small fw-600" style="letter-spacing: 0.5px;">OR REGISTER WITH EMAIL</span>
-              <hr class="flex-grow-1 text-muted" style="opacity: 0.25;">
-            </div>
+            <div class="bi-auth-divider my-4"><span>OR REGISTER WITH EMAIL</span></div>
 
             <!-- 2. Manual Registration Form -->
             <form id="registerForm" action="<?= APP_URL ?>index.php?page=register" method="POST" novalidate>
               <?= csrfField() ?>
               
               <div class="mb-3">
-                <label class="form-label fw-600">Full Name</label>
+                <label class="form-label fw-600 small" for="regName">Full Name</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-person"></i></span>
-                  <input type="text" name="name" class="form-control bi-form-input"
-                         placeholder="Your name" required style="border-radius: 0 12px 12px 0;">
+                  <input type="text" name="name" id="regName" class="form-control bi-form-input"
+                         placeholder="Your name" autocomplete="name" required>
                 </div>
               </div>
 
               <div class="mb-3">
-                <label class="form-label fw-600">Email Address</label>
+                <label class="form-label fw-600 small" for="regEmail">Email Address</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-envelope"></i></span>
-                  <input type="email" name="email" class="form-control bi-form-input"
-                         placeholder="you@example.com" required style="border-radius: 0 12px 12px 0;">
+                  <input type="email" name="email" id="regEmail" class="form-control bi-form-input"
+                         placeholder="you@example.com" autocomplete="email" required>
                 </div>
               </div>
 
               <div class="mb-3">
-                <label class="form-label fw-600">Phone Number</label>
+                <label class="form-label fw-600 small" for="regPhone">Phone Number</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-telephone"></i></span>
-                  <input type="tel" name="phone" class="form-control bi-form-input"
-                         placeholder="+91..." required style="border-radius: 0 12px 12px 0;">
+                  <input type="tel" name="phone" id="regPhone" class="form-control bi-form-input"
+                         placeholder="+91..." autocomplete="tel" required>
                 </div>
               </div>
 
               <div class="mb-3">
-                <label class="form-label fw-600">Password</label>
+                <label class="form-label fw-600 small" for="regPassword">Password</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-lock"></i></span>
                   <input type="password" name="password" id="regPassword" class="form-control bi-form-input"
-                         placeholder="Min 8 characters" required minlength="8">
-                  <button class="btn btn-outline-secondary" type="button" data-toggle-password="regPassword" style="border-radius: 0 12px 12px 0;">
+                         placeholder="Min 8 characters" autocomplete="new-password" required minlength="8">
+                  <button class="btn bi-pwd-toggle" type="button" data-toggle-password="regPassword" aria-label="Show password">
                     <i class="bi bi-eye"></i>
                   </button>
                 </div>
@@ -100,12 +95,12 @@ include BASE_PATH . 'views/partials/header.php';
               </div>
 
               <div class="mb-4">
-                <label class="form-label fw-600">Confirm Password</label>
+                <label class="form-label fw-600 small" for="regConfirmPassword">Confirm Password</label>
                 <div class="input-group">
                   <span class="input-group-text bi-input-icon"><i class="bi bi-shield-lock"></i></span>
                   <input type="password" name="password_confirm" id="regConfirmPassword" class="form-control bi-form-input"
-                         placeholder="Retype password" required minlength="8">
-                  <button class="btn btn-outline-secondary" type="button" data-toggle-password="regConfirmPassword" style="border-radius: 0 12px 12px 0;">
+                         placeholder="Retype password" autocomplete="new-password" required minlength="8">
+                  <button class="btn bi-pwd-toggle" type="button" data-toggle-password="regConfirmPassword" aria-label="Show confirm password">
                     <i class="bi bi-eye"></i>
                   </button>
                 </div>
@@ -114,7 +109,7 @@ include BASE_PATH . 'views/partials/header.php';
 
               <input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response">
 
-              <button class="btn w-100 fw-700 bi-btn-lg mb-3" type="submit" style="border-radius: 12px;background:var(--bi-hibiscus);color:#fff;border:none;">
+              <button class="btn w-100 fw-700 bi-btn-lg mb-3 shadow-sm" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content">Create Account</span>
               </button>
 
@@ -140,26 +135,6 @@ include BASE_PATH . 'views/partials/header.php';
   </div>
 </section>
 
-<style>
-/* Register page specific overrides */
-.bi-auth-section {
-    background-color: var(--bi-bg, #f9f9fb);
-}
-a[href*="google_auth"]:hover, .bi-google-auth-btn:hover {
-    background: #f8fafc !important;
-    border-color: rgba(45, 10, 24, 0.22) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.06) !important;
-}
-.bi-input-icon {
-    background-color: #f9f9fb;
-}
-.input-group:focus-within .bi-input-icon {
-    border-color: var(--bi-sunglo);
-    color: var(--bi-hibiscus);
-}
-</style>
-
 <?php 
 $extraFooter = '<script src="https://www.google.com/recaptcha/api.js?render=' . RECAPTCHA_SITE_KEY . '"></script>
 <script>
@@ -167,42 +142,59 @@ var _rcSiteKey = "' . RECAPTCHA_SITE_KEY . '";
 var _rcTokenField = document.getElementById("g-recaptcha-response");
 
 // Eagerly fetch a token as soon as the reCAPTCHA library is ready
-grecaptcha.ready(function() {
-    grecaptcha.execute(_rcSiteKey, {action: "register"}).then(function(token) {
-        _rcTokenField.value = token;
+if (typeof grecaptcha !== "undefined") {
+    grecaptcha.ready(function() {
+        grecaptcha.execute(_rcSiteKey, {action: "register"}).then(function(token) {
+            _rcTokenField.value = token;
+        }).catch(function() {});
     });
-});
+}
 // Refresh token every 90 s so it never expires before they submit
 setInterval(function() {
     if (typeof grecaptcha !== "undefined") {
         grecaptcha.ready(function() {
             grecaptcha.execute(_rcSiteKey, {action: "register"}).then(function(t) {
                 _rcTokenField.value = t;
-            });
+            }).catch(function() {});
         });
     }
 }, 90000);
 
-// On submit: if we already have a token, let the form go. Otherwise fetch now.
+// On submit: if we already have a token, let the form go. Otherwise fetch with offline guard.
 document.getElementById("registerForm").addEventListener("submit", function(e) {
-    if (_rcTokenField.value) return; // token ready, allow normal submit
+    if (_rcTokenField.value) return;
+    if (typeof grecaptcha === "undefined") {
+        _rcTokenField.value = "unavailable";
+        return;
+    }
     e.preventDefault();
     var form = this;
     var btn  = form.querySelector("button[type=submit]");
     var orig = btn ? btn.innerHTML : null;
+    var done = false;
+    var submitOnce = function(tok) {
+        if (done) return;
+        done = true;
+        _rcTokenField.value = tok;
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        form.submit();
+    };
     if (btn) btn.disabled = true;
-    grecaptcha.ready(function() {
-        grecaptcha.execute(_rcSiteKey, {action: "register"}).then(function(token) {
-            _rcTokenField.value = token;
-            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-            form.submit();
-        }).catch(function() {
-            // Fail-open: let PHP validate and reject if truly invalid
-            _rcTokenField.value = "error";
-            if (btn) { btn.disabled = false; btn.innerHTML = orig; }
-            form.submit();
+    var timer = setTimeout(function() { submitOnce("timeout"); }, 3500);
+    try {
+        grecaptcha.ready(function() {
+            grecaptcha.execute(_rcSiteKey, {action: "register"}).then(function(token) {
+                clearTimeout(timer);
+                submitOnce(token);
+            }).catch(function() {
+                clearTimeout(timer);
+                submitOnce("error");
+            });
         });
-    });
+    } catch (_) {
+        clearTimeout(timer);
+        submitOnce("error");
+    }
 });
 // Password strength & matching evaluator (I3)
 (function() {
