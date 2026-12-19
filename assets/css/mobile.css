@@ -83,6 +83,23 @@
     }
 }
 
+@media (max-width: 374px) {
+    .bi-navbar > .container-xl {
+        flex-wrap: nowrap !important;
+        gap: 6px;
+    }
+    .bi-navbar .navbar-brand {
+        min-width: 0;
+        flex-shrink: 1;
+        margin-right: 4px;
+    }
+    .bi-brand-logo {
+        height: 30px !important;
+        max-width: 170px;
+        width: auto;
+    }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    4. HAMBURGER DROPDOWN  – theme-consistent
    ═══════════════════════════════════════════════════════════════ */
@@ -411,8 +428,10 @@
         white-space: normal;
         line-height: 1.25;
     }
+}
 
-    /* Full-width primary CTAs on mobile */
+/* Full-width primary CTAs only on phones (<= 767px) so tablets keep clean inline alignment */
+@media (max-width: 767px) {
     .bi-cta-section .btn,
     .bi-search-hero .btn {
         width: 100% !important;
@@ -424,7 +443,7 @@
    ═══════════════════════════════════════════════════════════════ */
 @media (max-width: 575px) {
 
-    /* Force single column only on listing grids (keep compact 2-col grids intact) */
+    /* Force single column on listing grids; Beauty Shop switches to 1-col below 430px */
     .bi-listing-grid.row-cols-2>*,
     .bi-search-grid.row-cols-2>* {
         flex: 0 0 100%;
@@ -437,6 +456,13 @@
     .container-fluid {
         padding-left: max(16px, var(--sal));
         padding-right: max(16px, var(--sar));
+    }
+}
+
+@media (max-width: 429px) {
+    .bi-shop-grid.row-cols-2>* {
+        flex: 0 0 100%;
+        max-width: 100%;
     }
 }
 
@@ -510,18 +536,6 @@
         padding: 6px 10px !important;
     }
 
-    /* Search List View cards: stack cleanly on narrow phones */
-    @media (max-width: 480px) {
-        .bi-list-card {
-            flex-direction: column !important;
-            gap: 10px !important;
-        }
-        .bi-list-card .bi-list-thumb {
-            width: 100% !important;
-            height: 150px !important;
-        }
-    }
-
     /* Category cards */
     .bi-cat-card-inner {
         padding: 1.1rem .75rem .9rem;
@@ -544,6 +558,18 @@
         font-size: .72rem;
         line-height: 1.4;
         text-align: center !important;
+    }
+}
+
+/* Search List View cards: stack cleanly on narrow phones */
+@media (max-width: 480px) {
+    .bi-list-card {
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+    .bi-list-card .bi-list-thumb {
+        width: 100% !important;
+        height: 150px !important;
     }
 }
 

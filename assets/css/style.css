@@ -251,12 +251,33 @@ h6 {
 }
 
 /* Nav links */
+/* Large tablets & small laptops (992px–1199px): prevent navbar link & search crowding */
+@media (min-width: 992px) and (max-width: 1199px) {
+  .bi-navbar .bi-brand-logo {
+    height: 36px;
+  }
+  .bi-nav-link {
+    padding: .38rem .62rem !important;
+    font-size: .83rem;
+    white-space: nowrap;
+  }
+  .bi-cta-nav-btn {
+    padding: .42rem .95rem !important;
+    font-size: .81rem !important;
+    white-space: nowrap;
+  }
+  .bi-city-input {
+    max-width: 108px;
+  }
+}
+
 .bi-nav-link {
   color: var(--bi-text) !important;
   font-weight: 600;
   font-size: .875rem;
   padding: .42rem .9rem !important;
   border-radius: var(--bi-r-pill);
+  white-space: nowrap;
   transition: color .15s, background .15s;
 }
 
@@ -1566,12 +1587,20 @@ h6 {
    CATEGORY CARDS – borderless, shadow only
    ═══════════════════════════════════════════════════════════════ */
 .bi-cat-card {
-  display: block;
+  display: flex;
+  width: 100%;
+  height: 100%;
   text-decoration: none;
 }
 
 .bi-cat-card-inner,
 .bi-cat-card>div {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
   background: var(--bi-white);
   border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-r-lg);
@@ -1619,14 +1648,26 @@ h6 {
 .bi-cat-name {
   font-weight: 700;
   font-size: .95rem;
+  line-height: 1.3;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--bi-dark);
-  margin-bottom: .25rem;
+  margin-bottom: .3rem;
 }
 
 .bi-cat-desc {
   color: var(--bi-muted);
   font-size: .78rem;
+  line-height: 1.4;
+  min-height: 2.8em;
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -3648,21 +3689,7 @@ a {
   background: var(--bi-sunglo);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   HERO SEARCH BUTTON VISIBILITY FIX  (mobile only)
-   Reduce ::after wave height so the Search button isn't clipped
-   ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 767px) {
-  .bi-search-hero {
-    padding-bottom: 4rem;
-    /* was 5.5rem – gives Search btn room */
-  }
-
-  .bi-search-hero::after {
-    height: 28px;
-    /* was 56px – half the wave, never overlaps btn */
-  }
-}
+/* Mobile hero rules live cleanly in mobile.css to avoid cascade conflicts */
 
 /* ═══════════════════════════════════════════════════════════════
    BUTTON TEXT CENTERING FIX  (mobile only)
@@ -4200,6 +4227,55 @@ a {
   }
 }
 
+/* Landscape Phones (<= 480px tall): slim single-row capsule so viewport reading area stays generous */
+@media (max-height: 480px) and (orientation: landscape) {
+  .bi-floating-nav-wrap {
+    bottom: 6px;
+    width: auto;
+    max-width: calc(100% - 24px);
+  }
+  .bi-floating-dock {
+    width: auto;
+    padding: 3px 6px;
+    gap: 4px;
+  }
+  .bi-dock-side {
+    display: flex;
+    gap: 2px;
+  }
+  .bi-dock-item {
+    flex-direction: row;
+    width: auto;
+    height: 36px;
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 0.74rem;
+    border-radius: 999px;
+  }
+  .bi-dock-item > i {
+    width: 18px;
+    height: 18px;
+    font-size: 0.9rem;
+  }
+  .bi-dock-wa-badge {
+    width: 19px;
+    height: 19px;
+    font-size: 0.72rem;
+  }
+  .bi-dock-cta {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 0.75rem;
+  }
+  .bi-dock-top-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    right: 10px;
+    bottom: calc(100% + 6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bi-floating-dock,
   .bi-dock-item,
@@ -4218,10 +4294,10 @@ a {
   }
 }
 
-/* ── Subtle Viewport Entry Animation (Minimal, Professional) ── */
+/* ── Subtle Viewport Entry Animation (Vertical only so containers keep crisp horizontal alignment) ── */
 .bi-reveal-init {
   opacity: 0;
-  transform: translateY(18px) scale(0.992);
+  transform: translateY(16px);
   transition: opacity 0.55s var(--bi-ease-out),
               transform 0.55s var(--bi-ease-out);
   will-change: opacity, transform;
@@ -4229,7 +4305,7 @@ a {
 
 .bi-reveal-init.bi-revealed {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
 }
 
 /* ── Micro-Interactions & Tactile Polish ── */

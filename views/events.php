@@ -6,7 +6,7 @@ include BASE_PATH . 'views/partials/header.php';
 
 <!-- Hero -->
 <section class="bi-search-hero text-center">
-  <div class="container position-relative" style="z-index:2">
+  <div class="container-xl position-relative" style="z-index:2">
     <h1 class="bi-search-hero-title">✨ Upcoming Beauty Events</h1>
     <p class="bi-search-hero-sub">Workshops, masterclasses, and beauty fairs near you</p>
   </div>
@@ -14,7 +14,7 @@ include BASE_PATH . 'views/partials/header.php';
 
 <!-- Events Grid -->
 <section class="bi-section py-5">
-  <div class="container">
+  <div class="container-xl">
 
     <?php if (empty($events)): ?>
       <div class="text-center py-5">

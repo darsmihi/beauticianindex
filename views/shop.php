@@ -32,7 +32,7 @@ include BASE_PATH . 'views/partials/header.php';
     <?php else: ?>
       
       <!-- E-Commerce Product Grid -->
-      <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+      <div class="row bi-shop-grid row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
         <?php foreach ($products as $p): ?>
           <div class="col">
             <div class="card h-100 shadow-sm rounded-4 overflow-hidden position-relative bg-white" style="border:1px solid var(--bi-hairline);">
