@@ -159,7 +159,7 @@ include BASE_PATH . 'views/partials/header.php';
         <div class="d-flex gap-2 flex-wrap mb-4">
           <?php $detailLid = (int)$listing['listing_id']; ?>
           <?php if ($listing['phone']): ?>
-            <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn btn-danger fw-700 px-4">
+            <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn fw-700 px-4" style="background:var(--bi-hibiscus);color:#fff;border:none;">
               <i class="bi bi-telephone-fill me-2"></i>Call Now
             </a>
           <?php endif; ?>
@@ -176,11 +176,11 @@ include BASE_PATH . 'views/partials/header.php';
                     ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
                     : MAPS_BASE . $addr);
           ?>
-          <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
-            <i class="bi bi-map me-2"></i>Get Directions
+          <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600 px-4">
+            <i class="bi bi-map me-2" style="color:var(--bi-hibiscus)"></i>Directions
           </a>
           <?php if ($listing['website']): ?>
-            <a href="<?= safeUrl($listing['website']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="website" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary fw-600 px-4">
+            <a href="<?= safeUrl($listing['website']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="website" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600 px-4">
               <i class="bi bi-globe me-2"></i>Website
             </a>
           <?php endif; ?>
@@ -219,7 +219,7 @@ include BASE_PATH . 'views/partials/header.php';
         <!-- Description -->
         <?php if (!empty($listing['description'])): ?>
         <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-journal-text me-2 text-warning"></i>About</h4>
+          <h4 class="fw-700 mb-3"><i class="bi bi-journal-text me-2" style="color:var(--bi-hibiscus)"></i>About</h4>
           <p class="text-muted"><?= nl2br(h($listing['description'])) ?></p>
         </div>
         <?php endif; ?>
@@ -227,7 +227,7 @@ include BASE_PATH . 'views/partials/header.php';
         <!-- Services -->
         <?php if (!empty($services)): ?>
         <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-list-check me-2 text-warning"></i>Services Offered</h4>
+          <h4 class="fw-700 mb-3"><i class="bi bi-list-check me-2" style="color:var(--bi-hibiscus)"></i>Services Offered</h4>
           <div class="table-responsive">
             <table class="table table-hover align-middle">
               <thead class="table-light">
@@ -251,7 +251,7 @@ include BASE_PATH . 'views/partials/header.php';
         <!-- Work Gallery -->
         <?php if (!empty($gallery)): ?>
         <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-images me-2 text-warning"></i>Work Gallery</h4>
+          <h4 class="fw-700 mb-3"><i class="bi bi-images me-2" style="color:var(--bi-hibiscus)"></i>Work Gallery</h4>
           <div class="row g-2">
             <?php foreach ($gallery as $gIdx => $gImg): ?>
               <div class="col-6 col-sm-4 col-md-3">
@@ -268,7 +268,7 @@ include BASE_PATH . 'views/partials/header.php';
         <!-- Work Video -->
         <?php if (!empty($listing['video_path'])): ?>
         <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-camera-video me-2 text-warning"></i>Work Video</h4>
+          <h4 class="fw-700 mb-3"><i class="bi bi-camera-video me-2" style="color:var(--bi-hibiscus)"></i>Work Video</h4>
           <div class="bi-video-wrap" id="videoWrap">
             <video controls class="bi-video-player rounded" id="workVideo">
               <source src="<?= UPLOAD_URL . h($listing['video_path']) ?>">
@@ -282,8 +282,8 @@ include BASE_PATH . 'views/partials/header.php';
         <!-- Reviews -->
         <div class="bi-detail-section mb-4">
           <h4 class="fw-700 mb-3">
-            <i class="bi bi-chat-square-quote me-2 text-warning"></i>Reviews
-            <span class="badge bg-warning text-dark ms-2"><?= $revCount ?></span>
+            <i class="bi bi-chat-square-quote me-2" style="color:var(--bi-hibiscus)"></i>Reviews
+            <span class="badge bg-light text-dark border ms-2"><?= $revCount ?></span>
           </h4>
 
           <?php if (empty($reviews)): ?>
@@ -341,7 +341,7 @@ include BASE_PATH . 'views/partials/header.php';
                             placeholder="Share your experience…" required></textarea>
                 </div>
               </div>
-              <button class="btn btn-warning fw-700 mt-3 px-4" type="submit">
+              <button class="btn fw-700 mt-3 px-4" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content"><i class="bi bi-send me-2"></i>Submit Review</span>
               </button>
             </form>
@@ -363,7 +363,7 @@ include BASE_PATH . 'views/partials/header.php';
             </div>
             <?php endif; ?>
 
-            <h5 class="fw-700 mb-3"><i class="bi bi-info-circle me-2 text-warning"></i>Business Info</h5>
+            <h5 class="fw-700 mb-3"><i class="bi bi-info-circle me-2" style="color:var(--bi-hibiscus)"></i>Business Info</h5>
 
             <?php if ($listing['display_name'] && $listing['display_name'] !== $listing['name']): ?>
             <div class="d-flex gap-2 mb-3">
@@ -422,13 +422,13 @@ include BASE_PATH . 'views/partials/header.php';
 
             <?php if (!empty($listing['map_url'])): ?>
             <a href="<?= safeUrl($listing['map_url']) ?>" target="_blank" rel="noopener noreferrer"
-               class="btn btn-outline-primary w-100 mt-2">
-              <i class="bi bi-map me-2"></i>Open in Google Maps
+               class="btn btn-light border w-100 mt-2 fw-600">
+              <i class="bi bi-map me-2" style="color:var(--bi-hibiscus)"></i>Open in Google Maps
             </a>
             <?php elseif (!empty($listing['lat']) && !empty($listing['lng'])): ?>
             <a href="https://www.google.com/maps?q=<?= urlencode((string)$listing['lat']) ?>,<?= urlencode((string)$listing['lng']) ?>"
-               target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary w-100 mt-2">
-              <i class="bi bi-map me-2"></i>Open in Google Maps
+               target="_blank" rel="noopener noreferrer" class="btn btn-light border w-100 mt-2 fw-600">
+              <i class="bi bi-map me-2" style="color:var(--bi-hibiscus)"></i>Open in Google Maps
             </a>
             <?php endif; ?>
           </div>
@@ -451,7 +451,7 @@ if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
 <!-- Mobile Sticky Bottom CTA Bar -->
 <div class="bi-sticky-cta d-flex d-md-none gap-2 align-items-center" role="region" aria-label="Quick contact actions">
   <?php if ($stickyPhone !== ''): ?>
-    <a href="tel:<?= h($stickyPhone) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="call" class="btn btn-danger fw-700 d-flex align-items-center justify-content-center">
+    <a href="tel:<?= h($stickyPhone) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="call" class="btn fw-700 d-flex align-items-center justify-content-center" style="background:var(--bi-hibiscus);color:#fff;border:none;">
       <i class="bi bi-telephone-fill"></i>Call
     </a>
   <?php endif; ?>
@@ -463,8 +463,8 @@ if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
   <?php endif; ?>
   <?php if ($stickyMap !== ''): ?>
     <a href="<?= $stickyMap ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer"
-       class="btn btn-primary fw-700 d-flex align-items-center justify-content-center">
-      <i class="bi bi-geo-alt-fill"></i>Map
+       class="btn btn-light border fw-700 d-flex align-items-center justify-content-center">
+      <i class="bi bi-geo-alt-fill" style="color:var(--bi-hibiscus)"></i>Map
     </a>
   <?php endif; ?>
 </div>

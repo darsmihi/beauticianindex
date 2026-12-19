@@ -29,27 +29,29 @@
   --bi-vanilla-dk: #f6dee2;
 
   --bi-surface: #ffffff;
-  --bi-bg-light: #f8f9fa;
-  --bi-bg: #f8f9fa;
+  --bi-bg-light: #f9f9fb;
+  --bi-bg: #f9f9fb;
   --bi-font-head: 'Montserrat', sans-serif;
   /* Off-white canvas */
   --bi-dark: #2d0a18;
   /* High contrast headings */
   --bi-text: #2d0a18;
-  --bi-muted: #555e68;
-  /* WCAG 2.2 AAA compliant muted text */
-  --bi-success: #25D366;
-  /* WhatsApp / Trust */
-  --bi-border: rgba(166, 42, 96, 0.15);
-  /* Soft border */
+  --bi-muted: #5a6270;
+  /* WCAG 2.2 AA+ balanced secondary text */
+  --bi-success: #1fa855;
+  /* Refined WhatsApp / Trust */
+  --bi-hairline: rgba(45, 10, 24, 0.08);
+  --bi-hairline-strong: rgba(45, 10, 24, 0.14);
+  --bi-border: rgba(45, 10, 24, 0.09);
+  /* Crisp subtle hairline border */
 
   /* ── Radius tokens ─────────────────────────── */
   --bi-r-xs: 6px;
-  --bi-r-sm: 8px;
+  --bi-r-sm: 10px;
   --bi-r-md: 12px;
   /* Enforced global md radius */
   --bi-r-lg: 16px;
-  --bi-r-xl: 24px;
+  --bi-r-xl: 22px;
   --bi-r-pill: 999px;
   --bi-radius: var(--bi-r-md);
 
@@ -66,13 +68,13 @@
   --bi-t-base: 250ms;
   --bi-t-slow: 400ms;
 
-  /* ── Shadows ────────────────────────────────── */
-  --bi-shadow-sm: 0 4px 12px rgba(166, 42, 96, 0.05);
-  --bi-shadow: 0 8px 16px rgba(166, 42, 96, 0.08);
-  --bi-shadow-md: 0 10px 22px rgba(166, 42, 96, 0.10);
-  --bi-shadow-lg: 0 18px 36px rgba(166, 42, 96, 0.14);
-  --bi-shadow-hover: 0 12px 24px rgba(166, 42, 96, 0.12);
-  --bi-glow: 0 0 0 4px rgba(166, 42, 96, 0.15);
+  /* ── Shadows (Apple-restrained depth) ──────── */
+  --bi-shadow-sm: 0 1px 2px rgba(24, 8, 16, 0.04), 0 4px 12px rgba(24, 8, 16, 0.03);
+  --bi-shadow: 0 2px 8px rgba(24, 8, 16, 0.05), 0 8px 24px rgba(24, 8, 16, 0.04);
+  --bi-shadow-md: 0 4px 14px rgba(24, 8, 16, 0.06), 0 14px 34px rgba(24, 8, 16, 0.05);
+  --bi-shadow-lg: 0 12px 36px rgba(24, 8, 16, 0.09);
+  --bi-shadow-hover: 0 8px 24px rgba(166, 42, 96, 0.10), 0 2px 6px rgba(24, 8, 16, 0.04);
+  --bi-glow: 0 0 0 3px rgba(166, 42, 96, 0.14);
 
   --navbar-h: 72px;
 }
@@ -92,11 +94,13 @@ html {
 
 body {
   color-scheme: light only;
-  font-family: 'Open Sans', system-ui, sans-serif;
+  font-family: 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--bi-text);
   background: var(--bi-bg-light);
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .text-muted {
@@ -194,22 +198,23 @@ h6 {
    ═══════════════════════════════════════════════════════════════ */
 .bi-navbar {
   height: var(--navbar-h);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--bi-border);
-  box-shadow: var(--bi-shadow-sm);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-bottom: 1px solid var(--bi-hairline);
+  box-shadow: none;
   z-index: 1030;
   transition: box-shadow var(--bi-t-base) var(--bi-ease),
               background-color var(--bi-t-base) var(--bi-ease),
-              backdrop-filter var(--bi-t-base) var(--bi-ease);
+              border-color var(--bi-t-base) var(--bi-ease);
 }
 
 .bi-navbar.scrolled {
-  background: rgba(255, 255, 255, 0.98) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 20px rgba(45, 10, 24, 0.08);
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom-color: var(--bi-hairline-strong);
+  box-shadow: 0 2px 16px rgba(24, 8, 16, 0.06);
 }
 
 /* Brand logo */
@@ -248,34 +253,36 @@ h6 {
   color: var(--bi-text) !important;
   font-weight: 600;
   font-size: .875rem;
-  padding: .4rem .85rem !important;
-  border-radius: 8px;
+  padding: .42rem .9rem !important;
+  border-radius: var(--bi-r-pill);
   transition: color .15s, background .15s;
 }
 
 .bi-nav-link:hover {
   color: var(--bi-hibiscus) !important;
-  background: #fdf0f3 !important;
-  /* very light blush tint, near-white */
+  background: rgba(166, 42, 96, 0.06) !important;
 }
 
 .bi-nav-link.active {
   color: var(--bi-hibiscus) !important;
+  background: rgba(166, 42, 96, 0.08);
 }
 
-/* Navbar search – pill shape, single border wraps all inputs */
+/* Navbar search – pill shape, refined hairline border wraps all inputs */
 .bi-navbar-search .input-group {
-  border: 1.5px solid var(--bi-beauty-bush);
+  border: 1px solid var(--bi-hairline-strong);
   border-radius: var(--bi-r-pill);
   overflow: hidden;
-  background: #fff;
+  background: rgba(249, 249, 251, 0.85);
   transition: border-color var(--bi-t-base) var(--bi-ease),
+    background-color var(--bi-t-base) var(--bi-ease),
     box-shadow var(--bi-t-base) var(--bi-ease);
 }
 
 .bi-navbar-search .input-group:focus-within {
+  background: #fff;
   border-color: var(--bi-sunglo);
-  box-shadow: 0 0 0 3px rgba(219, 108, 124, .15);
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, .12);
 }
 
 .bi-navbar-search .form-control {
@@ -294,25 +301,25 @@ h6 {
 
 /* Divider: city input */
 .bi-city-input {
-  border-left: 1.5px solid var(--bi-beauty-bush) !important;
+  border-left: 1px solid var(--bi-hairline-strong) !important;
   max-width: 145px;
 }
 
 .bi-navbar-search .btn-search {
-  background: var(--bi-sunglo);
+  background: var(--bi-hibiscus);
   border: none;
-  border-left: 1.5px solid var(--bi-sunglo);
+  border-left: 1px solid var(--bi-hibiscus);
   border-radius: 0 var(--bi-r-pill) var(--bi-r-pill) 0;
   color: #fff;
-  font-weight: 700;
-  padding: 0 1.1rem;
-  min-width: 46px;
+  font-weight: 600;
+  padding: 0 1.05rem;
+  min-width: 44px;
   transition: background var(--bi-t-fast) var(--bi-ease),
     transform var(--bi-t-fast) var(--bi-ease);
 }
 
 .bi-navbar-search .btn-search:hover {
-  background: var(--bi-hibiscus);
+  background: var(--bi-hibiscus-dk);
 }
 
 .bi-navbar-search .btn-search:active {
@@ -538,17 +545,18 @@ h6 {
   background: var(--bi-hibiscus) !important;
   border-color: var(--bi-hibiscus) !important;
   color: #fff !important;
-  border-radius: var(--bi-r-md) !important;
-  font-weight: 700;
-  box-shadow: var(--bi-shadow-sm) !important;
+  border-radius: var(--bi-r-pill) !important;
+  font-weight: 600;
+  padding: .48rem 1.15rem !important;
+  box-shadow: 0 2px 8px rgba(166, 42, 96, 0.22) !important;
 }
 
 .bi-cta-nav-btn:hover {
   background: var(--bi-hibiscus-dk) !important;
   border-color: var(--bi-hibiscus-dk) !important;
   color: #fff !important;
-  transform: translateY(-2px);
-  box-shadow: var(--bi-shadow) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28) !important;
 }
 
 
@@ -1317,10 +1325,9 @@ h6 {
 
 .bi-search-hero {
   background:
-    radial-gradient(circle, rgba(255, 255, 255, .08) 1px, transparent 1px),
-    linear-gradient(145deg, #8b1a4a 0%, var(--bi-hibiscus) 40%, var(--bi-sunglo) 75%, #e8908c 100%);
-  background-size: 22px 22px, 100% 100%;
-  padding: 4.5rem 0 6rem;
+    radial-gradient(ellipse at 82% 18%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    linear-gradient(150deg, #8e1e4f 0%, var(--bi-hibiscus) 46%, #cc546e 100%);
+  padding: 4rem 0 5.5rem;
   position: relative;
   overflow: hidden;
 }
@@ -1330,113 +1337,125 @@ h6 {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 75% 30%, rgba(255, 255, 255, .15) 0%, transparent 60%);
+  background: radial-gradient(ellipse at 20% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 55%);
   pointer-events: none;
 }
 
-/* wave scallop at bottom */
+/* subtle curve blending seamlessly into light canvas */
 .bi-search-hero::after {
   content: '';
   position: absolute;
   bottom: -2px;
   left: 0;
   width: 100%;
-  height: 52px;
-  background: #f7f6f9;
-  clip-path: ellipse(55% 100% at 50% 100%);
+  height: 44px;
+  background: var(--bi-bg, #f9f9fb);
+  clip-path: ellipse(58% 100% at 50% 100%);
   pointer-events: none;
 }
 
 .bi-search-hero-inner {
-  animation: biHeroFadeUp .55s var(--bi-ease) both;
+  animation: biHeroFadeUp .48s var(--bi-ease) both;
 }
 
 .bi-search-hero-title {
   color: #fff;
-  font-size: clamp(1.65rem, 4vw, 2.6rem);
-  font-weight: 900;
+  font-size: clamp(1.65rem, 3.8vw, 2.55rem);
+  font-weight: 800;
   margin-bottom: .5rem;
   font-family: 'Montserrat', system-ui, sans-serif;
-  text-shadow: 0 2px 20px rgba(45, 10, 24, .35);
-  letter-spacing: -.01em;
+  text-shadow: 0 2px 16px rgba(45, 10, 24, .22);
+  letter-spacing: -.02em;
 }
 
 .bi-search-hero-sub {
-  color: rgba(255, 255, 255, .9);
-  font-size: 1.05rem;
-  margin-bottom: 2.25rem;
-  letter-spacing: .01em;
+  color: rgba(255, 255, 255, .92);
+  font-size: 1.02rem;
+  margin-bottom: 2rem;
+  letter-spacing: .005em;
 }
 
-/* Search form container – floating white card */
+/* Search form container – floating refined Apple-style card */
 .bi-mega-search-form .row {
-  background: rgba(255, 255, 255, .98);
+  background: rgba(255, 255, 255, 0.98);
   border-radius: 18px;
+  padding: 5px;
   overflow: hidden;
-  box-shadow: 0 16px 56px rgba(80, 10, 40, .32), 0 2px 8px rgba(0, 0, 0, .08);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 18px 46px rgba(68, 10, 35, .24), 0 2px 8px rgba(0, 0, 0, .06);
+  backdrop-filter: blur(12px);
 }
 
 .bi-mega-search-form .form-control,
 .bi-mega-search-form .form-select {
   border: none !important;
-  border-right: 1.5px solid var(--bi-beauty-bush) !important;
+  border-right: 1px solid var(--bi-hairline-strong) !important;
   border-radius: 0 !important;
-  height: 56px;
-  font-size: .95rem;
+  height: 50px;
+  font-size: .94rem;
   transition: background var(--bi-t-fast);
+}
+
+.bi-mega-search-form .col-md-3:nth-of-type(3) .form-select {
+  border-right: none !important;
 }
 
 .bi-mega-search-form .form-control:focus,
 .bi-mega-search-form .form-select:focus {
   box-shadow: none;
-  background: #fdf4f7;
+  background: #fdf6f8;
+  border-radius: 12px !important;
 }
 
 .bi-search-btn {
-  height: 56px;
-  border-radius: 0 18px 18px 0 !important;
+  height: 50px;
+  border-radius: 13px !important;
   border: none;
-  background: linear-gradient(135deg, var(--bi-hibiscus) 0%, var(--bi-sunglo) 100%);
+  background: var(--bi-hibiscus);
   color: #fff;
   font-weight: 700;
-  font-size: 1rem;
-  padding: 0 1.5rem;
-  letter-spacing: .02em;
-  transition: opacity var(--bi-t-fast) var(--bi-ease),
+  font-size: .96rem;
+  padding: 0 1.4rem;
+  letter-spacing: .01em;
+  transition: background var(--bi-t-fast) var(--bi-ease),
     transform var(--bi-t-fast) var(--bi-ease),
     box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
 .bi-search-btn:hover {
-  opacity: .9;
-  box-shadow: 0 4px 18px rgba(166, 42, 96, .4);
+  background: var(--bi-hibiscus-dk);
+  box-shadow: 0 4px 16px rgba(166, 42, 96, .3);
 }
 
 .bi-search-btn:active {
-  transform: scale(.97);
+  transform: scale(.98);
 }
 
 @media(max-width:768px) {
   .bi-search-hero {
-    padding-bottom: 5rem;
+    padding-bottom: 4.5rem;
   }
 
   .bi-search-hero-title {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
+  }
+
+  .bi-mega-search-form .row {
+    padding: 8px;
+    border-radius: 16px;
   }
 
   .bi-mega-search-form .form-control,
   .bi-mega-search-form .form-select {
     border-right: none !important;
-    border-bottom: 1.5px solid var(--bi-beauty-bush) !important;
-    border-radius: 0 !important;
-    height: 52px;
+    border-bottom: 1px solid var(--bi-hairline) !important;
+    border-radius: 10px !important;
+    height: 48px;
   }
 
   .bi-search-btn {
-    border-radius: 0 0 18px 18px !important;
-    height: 52px;
+    border-radius: 12px !important;
+    height: 48px;
   }
 }
 
@@ -1472,21 +1491,23 @@ h6 {
 .bi-cat-card-inner,
 .bi-cat-card>div {
   background: var(--bi-white);
-  border: none;
-  border-radius: 16px;
-  padding: 1.75rem 1rem 1.5rem;
+  border: 1px solid var(--bi-hairline);
+  border-radius: var(--bi-r-lg);
+  padding: 1.65rem 1rem 1.4rem;
   text-align: center;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, .07), 0 0 0 1px rgba(0, 0, 0, .04);
+  box-shadow: var(--bi-shadow-sm);
   transition: transform var(--bi-t-base) var(--bi-ease),
-    box-shadow var(--bi-t-base) var(--bi-ease);
+    box-shadow var(--bi-t-base) var(--bi-ease),
+    border-color var(--bi-t-base) var(--bi-ease);
   cursor: pointer;
   will-change: transform;
 }
 
 .bi-cat-card-inner:hover,
 .bi-cat-card:hover>div {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 48px rgba(166, 42, 96, .16), 0 4px 12px rgba(0, 0, 0, .06);
+  transform: translateY(-4px);
+  border-color: rgba(166, 42, 96, 0.18);
+  box-shadow: var(--bi-shadow-hover);
 }
 
 .bi-cat-icon {
@@ -1530,10 +1551,10 @@ h6 {
    LISTING CARDS
    ═══════════════════════════════════════════════════════════════ */
 .bi-listing-card {
-  border-radius: 16px !important;
+  border-radius: var(--bi-r-lg) !important;
   background: var(--bi-white);
-  border: 1px solid rgba(0, 0, 0, .07) !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+  border: 1px solid var(--bi-hairline) !important;
+  box-shadow: var(--bi-shadow-sm);
   transition: transform var(--bi-t-base) var(--bi-ease),
     box-shadow var(--bi-t-base) var(--bi-ease),
     border-color var(--bi-t-base) var(--bi-ease);
@@ -1542,37 +1563,17 @@ h6 {
   position: relative;
 }
 
-/* Left accent bar on hover */
-.bi-listing-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-  background: linear-gradient(to bottom, var(--bi-hibiscus), var(--bi-sunglo));
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform var(--bi-t-base) var(--bi-ease);
-  z-index: 2;
-  border-radius: 3px 0 0 3px;
-}
-
-.bi-listing-card:hover::before {
-  transform: scaleY(1);
-}
-
 .bi-listing-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 16px 44px rgba(166, 42, 96, .14), 0 4px 12px rgba(0, 0, 0, .07) !important;
-  border-color: rgba(166, 42, 96, .2) !important;
+  transform: translateY(-4px);
+  box-shadow: var(--bi-shadow-hover) !important;
+  border-color: rgba(166, 42, 96, 0.18) !important;
 }
 
 .bi-card-img-wrap {
   display: block;
   position: relative;
   overflow: hidden;
-  height: 210px;
+  height: 204px;
 }
 
 .bi-card-img-wrap img {
@@ -1583,7 +1584,7 @@ h6 {
 }
 
 .bi-listing-card:hover .bi-card-img-wrap img {
-  transform: scale(1.07);
+  transform: scale(1.035);
 }
 
 .bi-featured-badge,
@@ -1635,14 +1636,15 @@ h6 {
 }
 
 .bi-listing-card .card-footer .btn-primary {
-  background: transparent;
-  border-color: var(--bi-border);
+  background: #f5f5f7;
+  border-color: var(--bi-hairline-strong);
   color: var(--bi-dark);
 }
 
 .bi-listing-card .card-footer .btn-primary:hover {
-  background: var(--bi-vanilla);
-  border-color: var(--bi-beauty-bush);
+  background: #ececef;
+  border-color: rgba(45, 10, 24, 0.22);
+  color: var(--bi-dark);
 }
 
 /* List view */
@@ -1677,14 +1679,15 @@ h6 {
 }
 
 .bi-cta-section {
-  background: #f0eff4;
+  background: var(--bi-bg, #f9f9fb);
 }
 
 .bi-cta-card {
-  background: linear-gradient(135deg, #7a1440 0%, var(--bi-hibiscus) 45%, var(--bi-sunglo) 100%);
-  border-radius: 28px;
-  padding: 3.25rem 2.75rem;
-  box-shadow: 0 20px 60px rgba(100, 15, 55, .35), 0 4px 16px rgba(0, 0, 0, .12);
+  background: linear-gradient(145deg, #861848 0%, var(--bi-hibiscus) 55%, #cf5c73 100%);
+  border-radius: var(--bi-r-xl);
+  padding: 2.75rem 2.5rem;
+  box-shadow: var(--bi-shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   position: relative;
   overflow: hidden;
 }
@@ -1715,14 +1718,14 @@ h6 {
   pointer-events: none;
 }
 
-/* Pulse ring on CTA button */
+/* Clean tactile CTA button without continuous bounce/pulse noise */
 .bi-cta-card .btn-warning {
-  animation: biPulseRing 2.4s ease-out infinite;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
 }
 
 /* Featured section */
 .bi-featured-section {
-  background: #f6f4fb;
+  background: #f9f9fb;
 }
 
 /* Featured section heading chip */
@@ -1747,14 +1750,13 @@ h6 {
    AUTH PAGES
    ═══════════════════════════════════════════════════════════════ */
 .bi-auth-section {
-  background: #fdf5f7;
-  /* near-white blush – warmer than white, softer than vanilla */
+  background: var(--bi-bg, #f9f9fb);
   min-height: calc(100vh - var(--navbar-h) - 60px);
 }
 
 .bi-auth-card {
   border-radius: var(--bi-r-xl) !important;
-  border: 1px solid var(--bi-beauty-bush) !important;
+  border: 1px solid var(--bi-hairline) !important;
   box-shadow: var(--bi-shadow-md);
 }
 
@@ -1776,12 +1778,12 @@ h6 {
 }
 
 .bi-form-input {
-  height: 52px;
+  height: 48px;
   border-radius: var(--bi-r-md) !important;
-  border: 1.5px solid var(--bi-border) !important;
+  border: 1px solid var(--bi-hairline-strong) !important;
   background-color: var(--bi-white);
   color: var(--bi-dark);
-  font-size: 1rem;
+  font-size: .96rem;
   transition: border-color var(--bi-t-fast) var(--bi-ease),
     box-shadow var(--bi-t-fast) var(--bi-ease);
 }
@@ -2076,23 +2078,23 @@ textarea.bi-form-input {
 
 .bi-detail-section {
   background: var(--bi-white);
-  border: 1px solid var(--bi-beauty-bush);
+  border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-r-lg);
-  padding: 1.5rem;
-  box-shadow: var(--bi-shadow);
+  padding: 1.6rem;
+  box-shadow: var(--bi-shadow-sm);
 }
 
 .bi-sidebar-card {
   border-radius: var(--bi-r-lg) !important;
-  border: 1px solid var(--bi-beauty-bush) !important;
-  box-shadow: var(--bi-shadow);
+  border: 1px solid var(--bi-hairline) !important;
+  box-shadow: var(--bi-shadow-sm);
 }
 
 .bi-review-card {
-  background: #fdf5f7;
-  border: 1px solid var(--bi-beauty-bush);
+  background: #f9f9fb;
+  border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-radius);
-  padding: 1rem 1.25rem;
+  padding: 1.1rem 1.25rem;
   transition: box-shadow var(--bi-t-base) var(--bi-ease), transform var(--bi-t-base) var(--bi-ease);
   will-change: transform;
 }
@@ -2155,35 +2157,25 @@ textarea.bi-form-input {
    ═══════════════════════════════════════════════════════════════ */
 .bi-stat-card {
   background: var(--bi-white);
-  border: 1px solid var(--bi-border);
-  border-top: 3px solid var(--bi-sunglo);
-  /* colored top accent strip */
+  border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-r-lg);
-  padding: 1.5rem 1.4rem 1.3rem;
+  padding: 1.4rem 1.25rem 1.25rem;
   text-align: center;
   box-shadow: var(--bi-shadow-sm);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .3rem;
+  gap: .35rem;
   transition: transform var(--bi-t-base) var(--bi-ease),
-    box-shadow var(--bi-t-base) var(--bi-ease);
+    box-shadow var(--bi-t-base) var(--bi-ease),
+    border-color var(--bi-t-base) var(--bi-ease);
   position: relative;
   overflow: hidden;
 }
 
-/* Subtle diagonal shimmer on hover */
-.bi-stat-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, rgba(219, 108, 124, .04) 0%, transparent 60%);
-  pointer-events: none;
-  border-radius: inherit;
-}
-
 .bi-stat-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
+  border-color: var(--bi-hairline-strong);
   box-shadow: var(--bi-shadow-hover);
 }
 
@@ -2363,9 +2355,9 @@ textarea.bi-form-input {
   align-items: center;
   justify-content: center;
   background: var(--bi-white);
-  border: 1px solid var(--bi-border);
+  border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-r-lg);
-  padding: 2.2rem 1rem 1.8rem;
+  padding: 1.85rem 1rem 1.6rem;
   color: var(--bi-text);
   text-align: center;
   box-shadow: var(--bi-shadow-sm);
@@ -2377,28 +2369,11 @@ textarea.bi-form-input {
   overflow: hidden;
 }
 
-/* Top gradient strip that appears on hover */
-.bi-admin-quick-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--bi-hibiscus), var(--bi-sunglo));
-  opacity: 0;
-  transition: opacity var(--bi-t-base) var(--bi-ease);
-}
-
 .bi-admin-quick-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
   box-shadow: var(--bi-shadow-hover);
-  border-color: rgba(219, 108, 124, .3);
+  border-color: rgba(166, 42, 96, .2);
   color: var(--bi-hibiscus);
-}
-
-.bi-admin-quick-card:hover::before {
-  opacity: 1;
 }
 
 /* Icon in a soft circle */
@@ -2426,18 +2401,18 @@ textarea.bi-form-input {
    ═══════════════════════════════════════════════════════════════ */
 .bi-search-refine-bar {
   background: var(--bi-white);
-  border: 1px solid var(--bi-beauty-bush);
-  border-radius: var(--bi-radius);
+  border: 1px solid var(--bi-hairline);
+  border-radius: var(--bi-r-lg);
   padding: 1rem;
-  box-shadow: var(--bi-shadow);
+  box-shadow: var(--bi-shadow-sm);
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   FOOTER  ─  Light theme, all text fully visible
+   FOOTER  ─  Light theme, clean spacing above floating nav bar
    ═══════════════════════════════════════════════════════════════ */
 .bi-footer {
   background: var(--bi-white);
-  border-top: 2px solid var(--bi-beauty-bush);
+  border-top: 1px solid var(--bi-hairline);
   color: var(--bi-text);
 }
 
@@ -2501,10 +2476,11 @@ textarea.bi-form-input {
   color: var(--bi-hibiscus);
 }
 
-/* Footer bottom bar */
+/* Footer bottom bar – clear generous space above bottom-center floating dock */
 .bi-footer-bottom {
-  background: var(--bi-vanilla-dk);
-  border-top: 1px solid var(--bi-beauty-bush);
+  background: #fdf6f8;
+  border-top: 1px solid var(--bi-hairline);
+  padding-bottom: max(98px, calc(98px + env(safe-area-inset-bottom, 0px))) !important;
 }
 
 .bi-footer-copy {
@@ -2618,8 +2594,8 @@ a {
 }
 
 .card {
-  border-radius: var(--bi-radius) !important;
-  border-color: var(--bi-beauty-bush) !important;
+  border-radius: var(--bi-r-lg) !important;
+  border-color: var(--bi-hairline) !important;
 }
 
 .table {
@@ -2853,19 +2829,21 @@ a {
    ═══════════════════════════════════════════════════════════════ */
 .bi-event-card {
   background: var(--bi-white);
-  border: 1px solid var(--bi-beauty-bush);
+  border: 1px solid var(--bi-hairline);
   border-radius: var(--bi-r-lg);
   overflow: hidden;
-  box-shadow: var(--bi-shadow);
+  box-shadow: var(--bi-shadow-sm);
   display: flex;
   flex-direction: column;
   transition: transform var(--bi-t-base) var(--bi-ease),
-    box-shadow var(--bi-t-base) var(--bi-ease);
+    box-shadow var(--bi-t-base) var(--bi-ease),
+    border-color var(--bi-t-base) var(--bi-ease);
 }
 
 .bi-event-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--bi-shadow-lg);
+  transform: translateY(-4px);
+  border-color: rgba(166, 42, 96, 0.18);
+  box-shadow: var(--bi-shadow-hover);
 }
 
 .bi-event-img-wrap {
@@ -3161,8 +3139,8 @@ a {
   }
 
   .bi-mega-search-form .row {
-    border-radius: var(--bi-r-md);
-    box-shadow: 0 6px 20px rgba(166, 42, 96, .22);
+    border-radius: var(--bi-r-lg);
+    box-shadow: 0 12px 32px rgba(45, 10, 24, .18);
   }
 
   .bi-mega-search-form .form-control,
@@ -3231,7 +3209,7 @@ a {
   /* ── Auth card ── */
   .bi-auth-card {
     border-radius: var(--bi-r-lg) !important;
-    margin: 1rem;
+    margin: 0;
   }
 
   /* ── Admin nav – horizontal scroll ── */
@@ -3663,269 +3641,335 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   UNIFIED FLOATING ACTION DOCK (Back-to-Top + Add Listing + WhatsApp)
+   BOTTOM-CENTER APPLE FLOATING NAVIGATION BAR
+   Centered translucent glass capsule: Home | Browse | Add Listing | Account | WhatsApp
    ═══════════════════════════════════════════════════════════════ */
-.bi-fab-dock {
+.bi-floating-nav-wrap {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 990;
+  left: 50%;
+  bottom: max(18px, calc(16px + env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  z-index: 1020;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  max-width: calc(100vw - 16px);
   pointer-events: none;
 }
 
-.bi-fab-dock > * {
+.bi-floating-dock,
+.bi-dock-top-btn {
   pointer-events: auto;
 }
 
-/* ── 1. WhatsApp Circle ── */
-.bi-floating-whatsapp {
-  position: relative;
-  width: 54px;
-  height: 54px;
-  flex-shrink: 0;
-  background-color: #25D366;
-  color: #fff;
+.bi-floating-dock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
   border-radius: 999px;
-  font-size: 27px;
-  text-decoration: none;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border: 1px solid rgba(45, 10, 24, 0.10);
+  box-shadow:
+    0 12px 34px rgba(24, 8, 16, 0.11),
+    0 2px 6px rgba(166, 42, 96, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  max-width: 100%;
+}
+
+/* Balanced left & right wings keep the center CTA geometrically centered */
+.bi-dock-side {
+  flex: 1 1 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.38);
-  transition: transform var(--bi-t-fast) var(--bi-ease),
-    box-shadow var(--bi-t-fast) var(--bi-ease),
-    background-color var(--bi-t-fast) var(--bi-ease);
+  gap: 4px;
+  min-width: 0;
 }
 
-.bi-floating-whatsapp:hover,
-.bi-floating-whatsapp:focus-visible {
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.48);
-  background-color: #20BA56;
-  color: #fff;
-}
-
-.bi-floating-whatsapp:active {
-  transform: translateY(0) scale(0.95);
-}
-
-/* ── 2. Add Listing Circle (Minimal Shine + First-Visit Label Expand) ── */
-.bi-floating-listing {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+.bi-dock-side--left {
   justify-content: flex-end;
-  height: 54px;
-  min-width: 54px;
-  max-width: 54px;
-  padding: 0;
-  border-radius: 999px;
-  overflow: hidden;
-  text-decoration: none;
-  color: #fff;
-  background: linear-gradient(135deg, #a62a60 0%, #c83e72 58%, #db6c7c 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 5px 16px rgba(166, 42, 96, 0.36);
-  transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    padding-left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform var(--bi-t-fast) var(--bi-ease),
-    box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
-.bi-fab-icon-wrap {
-  width: 51px;
-  height: 51px;
-  flex-shrink: 0;
+.bi-dock-side--right {
+  justify-content: flex-start;
+}
+
+/* Side Navigation Items (Desktop & Laptop: crisp horizontal pills) */
+.bi-dock-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 21px;
-  position: relative;
-  z-index: 2;
-}
-
-.bi-fab-label {
-  position: relative;
-  z-index: 2;
+  gap: 7px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--bi-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   white-space: nowrap;
-  font-family: var(--bi-font-head);
-  font-size: 0.85rem;
+  flex-shrink: 0;
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              color var(--bi-t-fast) var(--bi-ease),
+              transform var(--bi-t-fast) var(--bi-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bi-dock-item i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.bi-dock-item:hover,
+.bi-dock-item:focus-visible {
+  background: rgba(166, 42, 96, 0.07);
+  color: var(--bi-hibiscus);
+}
+
+.bi-dock-item.is-active {
+  background: rgba(166, 42, 96, 0.10);
+  color: var(--bi-hibiscus);
   font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #fff;
-  opacity: 0;
-  max-width: 0;
-  overflow: hidden;
-  transform: translateX(6px);
-  transition: opacity 0.25s ease,
-    max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.3s ease;
 }
 
-/* Expanded state: triggered automatically once on first visit + on hover/focus */
-.bi-floating-listing.is-expanded,
-.bi-floating-listing:hover,
-.bi-floating-listing:focus-visible {
-  max-width: 190px;
-  padding-left: 16px;
-  color: #fff;
-  box-shadow: 0 8px 22px rgba(166, 42, 96, 0.44);
-}
-
-.bi-floating-listing.is-expanded .bi-fab-label,
-.bi-floating-listing:hover .bi-fab-label,
-.bi-floating-listing:focus-visible .bi-fab-label {
-  opacity: 1;
-  max-width: 120px;
-  transform: translateX(0);
-}
-
-.bi-floating-listing:hover,
-.bi-floating-listing:focus-visible {
-  transform: translateY(-2px);
-}
-
-.bi-floating-listing:active {
+.bi-dock-item:active {
   transform: scale(0.96);
 }
 
-/* Minimal diagonal shine sweep */
-.bi-fab-shine {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.26) 48%,
-    rgba(255, 255, 255, 0.08) 56%,
-    transparent 70%
-  );
-  transform: translateX(-140%);
-  animation: biFabShine 6.5s ease-in-out infinite;
-}
-
-@keyframes biFabShine {
-  0%, 72% { transform: translateX(-140%); }
-  92%, 100% { transform: translateX(140%); }
-}
-
-/* ── 3. Back-to-Top Circle (collapses smoothly when hidden so Listing sits tightly above WhatsApp) ── */
-.bi-back-to-top {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  margin-right: 6px; /* Centered vertically over 54px buttons */
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(166, 42, 96, 0.2);
-  color: var(--bi-hibiscus);
-  display: flex;
+/* Center Prominent CTA: Add Listing / My Listing */
+.bi-dock-cta {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  opacity: 0;
-  pointer-events: none;
-  max-height: 0;
-  padding: 0;
-  border-width: 0;
-  margin-bottom: -12px;
-  overflow: hidden;
-  transform: translateY(10px) scale(0.85);
-  transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1),
-    transform 0.28s cubic-bezier(0.25, 1, 0.5, 1),
-    max-height 0.28s ease,
-    margin-bottom 0.28s ease,
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px;
+  margin: 0 4px;
+  border-radius: 999px;
+  text-decoration: none;
+  background: var(--bi-hibiscus);
+  color: #fff;
+  font-family: var(--bi-font-head);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28);
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              transform var(--bi-t-fast) var(--bi-ease),
+              box-shadow var(--bi-t-fast) var(--bi-ease);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.bi-back-to-top.visible {
+.bi-dock-cta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.bi-dock-cta:hover,
+.bi-dock-cta:focus-visible {
+  background: var(--bi-hibiscus-dk);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(166, 42, 96, 0.36);
+}
+
+.bi-dock-cta:active {
+  transform: scale(0.97);
+}
+
+.bi-dock-cta.is-active {
+  background: var(--bi-dark);
+  color: #fff;
+}
+
+.bi-dock-cta.is-spotlight {
+  box-shadow: 0 0 0 5px rgba(166, 42, 96, 0.18), 0 6px 18px rgba(166, 42, 96, 0.32);
+}
+
+/* Integrated WhatsApp Action inside Dock */
+.bi-dock-wa-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(31, 168, 85, 0.14);
+  color: #169346;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  flex-shrink: 0;
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              color var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-dock-whatsapp:hover,
+.bi-dock-whatsapp:focus-visible {
+  background: rgba(31, 168, 85, 0.09);
+  color: #127a3a;
+}
+
+.bi-dock-whatsapp:hover .bi-dock-wa-badge,
+.bi-dock-whatsapp:focus-visible .bi-dock-wa-badge {
+  background: #1fa855;
+  color: #fff;
+}
+
+/* Scroll-to-Top Micro Control (absolutely anchored beside dock so dock never shifts horizontally) */
+.bi-dock-top-btn {
+  position: absolute;
+  left: calc(100% + 10px);
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(45, 10, 24, 0.10);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  color: var(--bi-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px) scale(0.84);
+  box-shadow: 0 8px 24px rgba(24, 8, 16, 0.10);
+  transition: opacity 0.22s var(--bi-ease),
+              transform 0.24s var(--bi-ease),
+              background-color 0.15s ease,
+              color 0.15s ease,
+              border-color 0.15s ease;
+}
+
+.bi-dock-top-btn.visible {
   opacity: 1;
   pointer-events: auto;
-  max-height: 42px;
-  border-width: 1px;
-  margin-bottom: 0;
   transform: translateY(0) scale(1);
 }
 
-.bi-back-to-top:hover,
-.bi-back-to-top:focus-visible {
+.bi-dock-top-btn:hover,
+.bi-dock-top-btn:focus-visible {
   background: var(--bi-hibiscus);
-  color: #fff;
   border-color: var(--bi-hibiscus);
-  transform: translateY(-2px) scale(1.05);
+  color: #fff;
 }
 
-.bi-back-to-top:active {
-  transform: translateY(0) scale(0.95);
-}
-
-/* Keep footer copyright text clear of the floating dock */
-.bi-footer-bottom .container-xl {
-  padding-right: 88px;
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-  .bi-fab-shine {
-    animation: none;
-    display: none;
+/* Tablets (768px – 991px): compact horizontal pill */
+@media (max-width: 991px) {
+  .bi-dock-item {
+    padding: 0 11px;
+    font-size: 0.8rem;
+    gap: 6px;
   }
-  .bi-floating-listing,
-  .bi-fab-label,
-  .bi-back-to-top {
-    transition: none;
+  .bi-dock-cta {
+    padding: 0 15px;
+    font-size: 0.81rem;
   }
 }
 
-/* Mobile adjustments – ergonomic 46px circles, respects device safe areas */
+/* Phones (<= 767px): Apple iOS stacked micro-label floating capsule */
 @media (max-width: 767px) {
-  .bi-fab-dock {
-    bottom: max(16px, calc(16px + env(safe-area-inset-bottom, 0px)));
-    right: max(14px, calc(14px + env(safe-area-inset-right, 0px)));
-    gap: 10px;
+  .bi-floating-nav-wrap {
+    bottom: max(12px, calc(10px + env(safe-area-inset-bottom, 0px)));
+    max-width: calc(100vw - 16px);
   }
-  .bi-floating-whatsapp {
-    width: 48px;
+  .bi-floating-dock {
+    padding: 5px 6px;
+    gap: 2px;
+    border-radius: 28px;
+  }
+  .bi-dock-item {
+    flex-direction: column;
+    gap: 2px;
     height: 48px;
-    font-size: 24px;
-    box-shadow: 0 3px 10px rgba(37, 211, 102, 0.34);
+    min-width: 46px;
+    padding: 4px 6px;
+    border-radius: 22px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.05;
   }
-  .bi-floating-listing {
-    height: 48px;
-    min-width: 48px;
-    max-width: 48px;
+  .bi-dock-item i {
+    font-size: 1.04rem;
   }
-  .bi-fab-icon-wrap {
-    width: 45px;
-    height: 45px;
-    font-size: 19px;
+  .bi-dock-wa-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 0.82rem;
   }
-  .bi-back-to-top {
-    width: 38px;
-    height: 38px;
-    margin-right: 5px;
-    margin-bottom: -10px;
+  .bi-dock-cta {
+    height: 46px;
+    padding: 0 11px;
+    margin: 0 2px;
+    border-radius: 23px;
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+  .bi-dock-cta-icon {
     font-size: 0.95rem;
   }
-  .bi-back-to-top.visible {
-    max-height: 38px;
+  .bi-dock-top-btn {
+    height: 42px;
+    width: 42px;
+    min-width: 42px;
+    left: calc(100% + 6px);
   }
-  .bi-footer-bottom .container-xl {
-    padding-right: 16px;
-    padding-bottom: 120px;
+}
+
+/* Phones <= 430px: float scroll-to-top micro pill neatly above right edge so 5-tab bar stays 100% centered */
+@media (max-width: 430px) {
+  .bi-dock-top-btn {
+    left: auto;
+    right: 2px;
+    bottom: calc(100% + 10px);
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+  }
+}
+
+/* Small Phones (<= 374px): ensure 320px–374px never wraps or overflows */
+@media (max-width: 374px) {
+  .bi-floating-dock {
+    padding: 4px 5px;
+    gap: 2px;
+  }
+  .bi-dock-side {
+    gap: 1px;
+  }
+  .bi-dock-item {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 4px 3px;
+    font-size: 0.57rem;
+  }
+  .bi-dock-cta {
+    padding: 0 9px;
+    font-size: 0.69rem;
+    gap: 4px;
+    margin: 0 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-floating-dock,
+  .bi-dock-item,
+  .bi-dock-cta,
+  .bi-dock-top-btn {
+    transition: none;
   }
 }
 

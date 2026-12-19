@@ -9,7 +9,7 @@ include BASE_PATH . 'views/partials/header.php';
     <div class="row justify-content-center">
       <div class="col-12 col-md-8 col-lg-5">
 
-        <div class="bi-auth-card card border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+        <div class="bi-auth-card card shadow" style="border-radius: 20px; overflow: hidden;">
           <div class="card-body p-4 p-md-5">
 
             <div class="text-center mb-4">
@@ -114,7 +114,7 @@ include BASE_PATH . 'views/partials/header.php';
 
               <input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response">
 
-              <button class="btn btn-warning w-100 fw-700 bi-btn-lg mb-3" type="submit" style="border-radius: 12px;">
+              <button class="btn w-100 fw-700 bi-btn-lg mb-3" type="submit" style="border-radius: 12px;background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content">Create Account</span>
               </button>
 
@@ -127,7 +127,7 @@ include BASE_PATH . 'views/partials/header.php';
 
             <p class="text-center text-muted small mb-0 mt-4">
               Already have an account?
-              <a href="<?= APP_URL ?>index.php?page=login" class="text-warning fw-600 text-decoration-none">
+              <a href="<?= APP_URL ?>index.php?page=login" class="fw-600 text-decoration-none" style="color:var(--bi-hibiscus);">
                 Log in here
               </a>
             </p>
@@ -143,31 +143,19 @@ include BASE_PATH . 'views/partials/header.php';
 <style>
 /* Register page specific overrides */
 .bi-auth-section {
-    background-color: #f8f5f9;
-}
-.btn-outline-secondary:hover {
-    background-color: #f1f5f9 !important;
-    border-color: #cbd5e1 !important;
+    background-color: var(--bi-bg, #f9f9fb);
 }
 a[href*="google_auth"]:hover, .bi-google-auth-btn:hover {
     background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
+    border-color: rgba(45, 10, 24, 0.22) !important;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06) !important;
 }
 .bi-input-icon {
-    background-color: #ffffff;
-    border-right: none;
-    border-radius: 12px 0 0 12px;
-}
-.bi-form-input {
-    border-left: none;
-}
-.bi-form-input:focus {
-    box-shadow: inset 0 -2px 0 var(--bi-hibiscus);
+    background-color: #f9f9fb;
 }
 .input-group:focus-within .bi-input-icon {
-    border-color: var(--bi-hibiscus);
+    border-color: var(--bi-sunglo);
     color: var(--bi-hibiscus);
 }
 </style>

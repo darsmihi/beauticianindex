@@ -18,7 +18,7 @@ $wa     = h($listing['whatsapp'] ?? $listing['phone'] ?? '');
 $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? ''));
 ?>
 <div class="col">
-  <div class="bi-listing-card card h-100 border-0 shadow-sm">
+  <div class="bi-listing-card card h-100 shadow-sm">
 
     <!-- Image -->
     <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>" class="bi-card-img-wrap">
@@ -33,8 +33,8 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
     </a>
 
     <!-- Body -->
-    <div class="card-body d-flex flex-column pb-0">
-      <h5 class="card-title fw-700 mb-1">
+    <div class="card-body d-flex flex-column px-3 pt-3 pb-1">
+      <h5 class="card-title fw-700 mb-1" style="font-size:1.02rem;line-height:1.35;">
         <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>"
            class="text-decoration-none text-dark">
           <?= h($listing['name']) ?>
@@ -49,13 +49,13 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
 
       <?php if (!empty($listing['city'])): ?>
         <p class="text-muted small mb-2">
-          <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($listing['city']) ?>
+          <i class="bi bi-geo-alt me-1" style="color:var(--bi-hibiscus);"></i><?= h($listing['city']) ?>
         </p>
       <?php endif; ?>
     </div>
 
     <!-- CTA Buttons -->
-    <div class="card-footer bg-transparent border-0 pt-2">
+    <div class="card-footer bg-transparent border-0 px-3 pb-3 pt-2">
       <div class="d-flex gap-2">
         <?php $cardLid = (int)($listing['listing_id'] ?? 0); ?>
         <?php if ($phone): ?>

@@ -183,7 +183,7 @@ $selectedCatId = $categoryId;
               </p>
               <div class="d-flex gap-2 flex-wrap">
                 <?php if ($l['phone']): ?>
-                  <a href="tel:<?= h($l['phone']) ?>" class="btn btn-danger btn-sm fw-600">
+                  <a href="tel:<?= h($l['phone']) ?>" class="btn btn-sm fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                     <i class="bi bi-telephone-fill me-1"></i>Call
                   </a>
                 <?php endif; ?>
@@ -194,7 +194,7 @@ $selectedCatId = $categoryId;
                   </a>
                 <?php endif; ?>
                 <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
-                   class="btn btn-outline-warning btn-sm fw-600">
+                   class="btn btn-light border btn-sm fw-600">
                   View Details
                 </a>
               </div>

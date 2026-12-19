@@ -192,10 +192,10 @@
             });
         }
 
-        /* ── 4b. Floating Add Listing Button – First-Visit Expand Animation ── */
+        /* ── 4b. Floating Bottom-Center Dock – Subtle First-Visit Spotlight ── */
         var fabListing = document.getElementById('biFloatingListing');
         if (fabListing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            var fabKey = 'bi_fab_listing_seen_v1';
+            var fabKey = 'bi_dock_intro_v2';
             var alreadySeen = false;
             try {
                 alreadySeen = (localStorage.getItem(fabKey) === '1');
@@ -204,14 +204,14 @@
             }
             if (!alreadySeen) {
                 setTimeout(function () {
-                    fabListing.classList.add('is-expanded');
+                    fabListing.classList.add('is-spotlight');
                     try { localStorage.setItem(fabKey, '1'); } catch (e) {
                         try { sessionStorage.setItem(fabKey, '1'); } catch (e2) { }
                     }
                     setTimeout(function () {
-                        fabListing.classList.remove('is-expanded');
-                    }, 2800);
-                }, 850);
+                        fabListing.classList.remove('is-spotlight');
+                    }, 1800);
+                }, 700);
             }
         }
 

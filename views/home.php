@@ -126,7 +126,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
 
 
 <!-- ═══ SEARCH BAR HERO ════════════════════════════════════════ -->
-<section class="bi-search-hero" style="--wave-bg:#f7f6f9">
+<section class="bi-search-hero" style="--wave-bg:#f9f9fb">
   <div class="container-xl">
     <div class="bi-search-hero-inner text-center">
       <h1 class="bi-search-hero-title">Find the Best Beauty Professionals</h1>
@@ -189,7 +189,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                 <a href="<?= safeUrl($ad['link']) ?>" class="d-block w-100 h-100 text-decoration-none" rel="noopener noreferrer">
               <?php endif; ?>
                 
-                <picture class="d-block w-100 h-100 shadow-sm rounded-4 overflow-hidden" style="background:#fff;">
+                <picture class="d-block w-100 h-100 shadow-sm rounded-4 overflow-hidden" style="background:#fff;border:1px solid var(--bi-hairline);">
                   <?php if (!empty($ad['mobile_image'])): ?>
                     <source media="(max-width: 767px)" srcset="<?= UPLOAD_URL . h($ad['mobile_image']) ?>">
                   <?php endif; ?>
@@ -335,26 +335,26 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
           </li>
         </ul>
         <div class="d-flex flex-wrap gap-2 mb-3">
-          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
+          <span class="badge rounded-pill bg-white text-dark px-3 py-2 fw-600" style="border:1px solid var(--bi-hairline-strong);">
             <i class="bi bi-calendar-check me-1" style="color:var(--bi-hibiscus)"></i><?= (int)$priceData['duration_days'] ?>-Day Visibility
           </span>
-          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
+          <span class="badge rounded-pill bg-white text-dark px-3 py-2 fw-600" style="border:1px solid var(--bi-hairline-strong);">
             <i class="bi bi-whatsapp text-success me-1"></i>Direct WhatsApp Leads
           </span>
-          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
-            <i class="bi bi-star-fill text-warning me-1"></i>Reviews &amp; Maps
+          <span class="badge rounded-pill bg-white text-dark px-3 py-2 fw-600" style="border:1px solid var(--bi-hairline-strong);">
+            <i class="bi bi-star-fill me-1" style="color:#f59e0b"></i>Reviews &amp; Maps
           </span>
         </div>
-        <div class="alert alert-info border-info bg-white shadow-sm border-start border-4" style="border-left-color:var(--bi-sunglo) !important;">
-          <i class="bi bi-info-circle-fill me-2" style="color:var(--bi-sunglo)"></i>
-          Listing is valid for <strong><?= (int)$priceData['duration_days'] ?> days</strong> and requires renewal after expiry.
+        <div class="bg-white rounded-3 px-3 py-2 shadow-sm small text-muted" style="border:1px solid var(--bi-hairline);border-left:3px solid var(--bi-hibiscus) !important;">
+          <i class="bi bi-info-circle-fill me-2" style="color:var(--bi-hibiscus)"></i>
+          Listing is valid for <strong class="text-dark"><?= (int)$priceData['duration_days'] ?> days</strong> and requires renewal after expiry.
         </div>
       </div>
       <div class="col-lg-5 offset-lg-1">
         <div class="text-center mb-4">
           <img src="<?= APP_URL ?>assets/images/bluepemallp-Hori.jpg" alt="Blue Pema LLP Logo" width="280" loading="lazy" style="max-width: 280px; height: auto;" class="img-fluid mb-2">
         </div>
-        <div class="accordion shadow-sm" id="accordionBluePema" style="border-radius: var(--bi-r-lg); overflow: hidden; --bs-accordion-active-bg: #f8f9fa; --bs-accordion-active-color: var(--bi-sunglo); --bs-accordion-btn-focus-box-shadow: none;">
+        <div class="accordion shadow-sm" id="accordionBluePema" style="border-radius: var(--bi-r-lg); border:1px solid var(--bi-hairline); overflow: hidden; --bs-accordion-active-bg: #fff; --bs-accordion-active-color: var(--bi-hibiscus); --bs-accordion-btn-focus-box-shadow: none;">
           <div class="accordion-item border-0 border-bottom">
             <h2 class="accordion-header" id="headingAbout">
               <button class="accordion-button fw-700 bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAbout" aria-expanded="true" aria-controls="collapseAbout">
@@ -418,8 +418,9 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
         </div>
         <div class="col-md-5 text-md-end mt-3 mt-md-0">
           <a href="<?= APP_URL ?>index.php?page=add_listing"
-             class="btn btn-warning btn-lg px-5 fw-700 shadow" style="border-radius: 50px;">
-            <i class="bi bi-rocket-takeoff me-2"></i>List Your Business Now
+             class="btn btn-light btn-lg px-4 fw-700 shadow-sm"
+             style="border-radius: 999px !important; color: var(--bi-hibiscus);">
+            <i class="bi bi-plus-circle-fill me-2"></i>List Your Business Now
           </a>
         </div>
       </div>
@@ -493,7 +494,7 @@ if ($homeEventsEnabled && !empty($events)):
 
                     <?php if ($ev['event_link']): ?>
                       <a href="<?= safeUrl($ev['event_link']) ?>" target="_blank" rel="noopener noreferrer"
-                         class="btn btn-warning fw-700 bi-event-btn">
+                         class="btn fw-700 bi-event-btn" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                         Register / Learn More
                         <i class="bi bi-arrow-right ms-1"></i>
                       </a>
@@ -537,7 +538,7 @@ if ($homeEventsEnabled && !empty($events)):
               $isCenter = ($s === 1 && $index === 0) ? 'bi-adv-center' : '';
           ?>
             <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
-              <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white">
+              <div class="card h-100 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white" style="border:1px solid var(--bi-hairline);">
                 <div class="ratio ratio-1x1 bg-white">
                   <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy">
                 </div>
@@ -545,7 +546,7 @@ if ($homeEventsEnabled && !empty($events)):
                   <h5 class="card-title fw-700 fs-6 text-dark mb-1 lh-sm" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"><?= h($p['name']) ?></h5>
                   <h6 class="fw-800 fs-5 mt-auto mb-3" style="color: var(--bi-sunglo);">₹<?= number_format($p['price'], 2) ?></h6>
                   <div class="d-grid gap-2 mt-auto">
-                    <a href="<?= safeUrl($p['buy_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-700"><i class="bi bi-bag-check me-1"></i> Buy Now</a>
+                    <a href="<?= safeUrl($p['buy_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn fw-700" style="background:var(--bi-hibiscus);color:#fff;border:none;"><i class="bi bi-bag-check me-1"></i> Buy Now</a>
                     
                     <div class="d-flex gap-2">
                       <?php if (!empty($p['whatsapp'])): ?>

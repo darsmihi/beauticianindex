@@ -115,7 +115,7 @@ include BASE_PATH . 'views/partials/header.php';
 
                 <?php if ($ev['event_link']): ?>
                   <a href="<?= safeUrl($ev['event_link']) ?>" target="_blank" rel="noopener noreferrer"
-                     class="btn btn-warning fw-700 bi-event-btn">
+                     class="btn fw-700 bi-event-btn" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                     Register / Learn More
                     <i class="bi bi-arrow-right ms-1"></i>
                   </a>

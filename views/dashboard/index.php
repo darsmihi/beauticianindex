@@ -12,18 +12,18 @@ $u = currentUser();
     <div class="row align-items-center mb-4">
       <div class="col">
         <h1 class="fw-800 mb-1">
-          <i class="bi bi-grid me-2 text-warning"></i>My Dashboard
+          <i class="bi bi-grid me-2" style="color:var(--bi-hibiscus)"></i>My Dashboard
         </h1>
         <p class="text-muted mb-0">Welcome back, <strong><?= h($u['name']) ?></strong>!</p>
       </div>
       <div class="col-auto">
         <?php if (empty($listings)): ?>
-          <a href="<?= APP_URL ?>index.php?page=add_listing" class="btn btn-warning fw-700 px-4">
+          <a href="<?= APP_URL ?>index.php?page=add_listing" class="btn fw-700 px-4" style="background:var(--bi-hibiscus);color:#fff;border:none;">
             <i class="bi bi-plus-circle me-2"></i>Add New Listing
           </a>
         <?php else: ?>
-          <span class="badge bg-success fs-6 py-2 px-3">
-            <i class="bi bi-check-circle me-2"></i>You already have a listing
+          <span class="badge bg-success-subtle text-success border border-success-subtle fs-6 py-2 px-3">
+            <i class="bi bi-check-circle me-2"></i>Active Business Account
           </span>
         <?php endif; ?>
       </div>
@@ -164,13 +164,13 @@ $u = currentUser();
               <?php endif; ?>
               <div class="d-flex gap-2">
                 <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
-                   class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-1"
+                   class="btn btn-light border flex-fill d-flex align-items-center justify-content-center gap-1"
                    style="min-height: 44px;" title="View">
                   <i class="bi bi-eye"></i><span>View</span>
                 </a>
                 <a href="<?= APP_URL ?>index.php?page=edit_listing&id=<?= (int)$l['listing_id'] ?>"
-                   class="btn btn-outline-warning flex-fill d-flex align-items-center justify-content-center gap-1"
-                   style="min-height: 44px;" title="Edit">
+                   class="btn btn-light border flex-fill d-flex align-items-center justify-content-center gap-1"
+                   style="min-height: 44px;color:var(--bi-hibiscus);" title="Edit">
                   <i class="bi bi-pencil"></i><span>Edit</span>
                 </a>
                 <form action="<?= APP_URL ?>index.php?page=delete_listing" method="POST" class="d-inline"
@@ -267,11 +267,11 @@ $u = currentUser();
                       </a>
                     <?php endif; ?>
                     <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
-                       class="btn btn-sm btn-outline-primary me-1" title="View">
+                       class="btn btn-sm btn-light border me-1" title="View">
                       <i class="bi bi-eye"></i>
                     </a>
                     <a href="<?= APP_URL ?>index.php?page=edit_listing&id=<?= (int)$l['listing_id'] ?>"
-                       class="btn btn-sm btn-outline-warning me-1" title="Edit">
+                       class="btn btn-sm btn-light border me-1" style="color:var(--bi-hibiscus);" title="Edit">
                       <i class="bi bi-pencil"></i>
                     </a>
                     <form action="<?= APP_URL ?>index.php?page=delete_listing" method="POST" class="d-inline"

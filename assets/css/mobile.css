@@ -168,18 +168,19 @@
         flex-direction: row !important;
         flex-wrap: nowrap !important;
         align-items: center;
-        height: 48px;
-        border: 1.5px solid var(--bi-beauty-bush);
+        height: 46px;
+        border: 1px solid var(--bi-hairline-strong);
         border-radius: 999px;
         overflow: hidden;
-        background: #fff;
-        box-shadow: 0 1px 6px rgba(166, 42, 96, .08);
-        transition: border-color .2s, box-shadow .2s;
+        background: #f9f9fb;
+        box-shadow: none;
+        transition: border-color .2s, background-color .2s, box-shadow .2s;
     }
 
     .bi-ham-search-pill:focus-within {
+        background: #fff;
         border-color: var(--bi-sunglo);
-        box-shadow: 0 0 0 3px rgba(219, 108, 124, .15);
+        box-shadow: 0 0 0 3px rgba(166, 42, 96, .12);
     }
 
     /* Raw inputs (not .form-control) */
@@ -387,45 +388,33 @@
         font-size: clamp(.9rem, 3.5vw, 1.05rem);
     }
 
-    /* Headings left aligned on mobile */
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-        text-align: left;
-    }
-
+    /* Preserve .text-center alignment explicitly where requested on mobile */
     .bi-search-hero h1,
     .bi-search-hero p {
         text-align: center;
     }
-
-    /* keep hero centred */
 }
 
 /* ═══════════════════════════════════════════════════════════════
    7. BUTTON PERFECTION
    ═══════════════════════════════════════════════════════════════ */
 @media (max-width: 991px) {
-    .btn {
-        min-height: 48px !important;
+    .btn:not(.btn-sm):not(.btn-xs) {
+        min-height: 46px !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         gap: 6px !important;
-        font-size: clamp(.875rem, 3.8vw, 1rem);
+        font-size: clamp(.875rem, 3.6vw, .98rem);
         padding-left: 1.1rem !important;
         padding-right: 1.1rem !important;
         white-space: normal;
         line-height: 1.25;
     }
 
-    /* Full-width CTAs on mobile */
+    /* Full-width primary CTAs on mobile */
     .bi-cta-section .btn,
-    .bi-search-hero .btn,
-    .bi-footer .btn {
+    .bi-search-hero .btn {
         width: 100% !important;
     }
 }
@@ -565,37 +554,40 @@
         bottom: 0;
         left: 0;
         right: 0;
-        background: #fff;
-        border-top: 1.5px solid var(--bi-beauty-bush);
-        box-shadow: 0 -4px 16px rgba(166, 42, 96, .12);
-        padding: 10px max(16px, var(--sar)) max(12px, var(--sab)) max(16px, var(--sal));
+        background: rgba(255, 255, 255, 0.90);
+        backdrop-filter: saturate(180%) blur(20px);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        border-top: 1px solid var(--bi-hairline);
+        box-shadow: 0 -6px 24px rgba(24, 8, 16, .08);
+        padding: 10px max(14px, var(--sar)) max(12px, var(--sab)) max(14px, var(--sal));
         z-index: 1040;
         display: flex;
-        gap: 10px;
+        gap: 8px;
     }
 
     .bi-sticky-cta .btn {
         flex: 1;
-        height: 48px !important;
-        font-size: .875rem;
+        height: 46px !important;
+        min-height: 46px !important;
+        font-size: .85rem;
         border-radius: 12px !important;
         gap: 6px;
     }
 
     /* Push page content above sticky bar */
     body:has(.bi-sticky-cta) {
-        padding-bottom: calc(80px + var(--sab));
+        padding-bottom: calc(76px + var(--sab));
     }
 
-    /* Shift unified floating action dock above sticky action bar */
-    body:has(.bi-sticky-cta) .bi-fab-dock,
-    .bi-sticky-cta ~ .bi-fab-dock {
-        bottom: calc(78px + var(--sab, 0px)) !important;
+    /* Hide global bottom-center dock on mobile detail pages so sticky Call/WA/Map bar has zero overlap */
+    body:has(.bi-sticky-cta) .bi-floating-nav-wrap,
+    .bi-sticky-cta ~ .bi-floating-nav-wrap {
+        display: none !important;
     }
 
-    /* Ensure auth sections have bottom clearance on mobile */
+    /* Ensure auth sections have bottom clearance on mobile above floating dock */
     .bi-auth-section {
-        padding-bottom: calc(64px + var(--sab, 0px)) !important;
+        padding-bottom: calc(92px + var(--sab, 0px)) !important;
     }
 }
 
@@ -608,10 +600,9 @@
         --bi-r-xl: 18px;
     }
 
-    /* Prevent pill from looking weird on very narrow screens */
     .bi-auth-card {
         border-radius: var(--bi-r-lg) !important;
-        margin: 0 8px;
+        margin: 0;
     }
 }
 
@@ -648,7 +639,7 @@
 
     html,
     body {
-        overflow-x: hidden;
+        overflow-x: clip;
     }
 
     /* Prevent any child from stretching beyond viewport.
@@ -779,11 +770,13 @@
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        min-height: 48px !important;
+        width: auto !important;
+        min-height: 44px !important;
+        border-radius: 999px !important;
         white-space: normal;
         line-height: 1.3;
         text-align: center !important;
-        padding: .55rem 1.5rem !important;
+        padding: .5rem 1.4rem !important;
     }
 }
 
@@ -1061,9 +1054,9 @@
         padding-bottom: 8px;
     }
 
-    /* Floating / Back-to-top */
-    #biBackToTop {
-        min-width: 44px;
-        min-height: 44px;
+    /* Floating back-to-top only enforces 42px once revealed */
+    #biBackToTop.visible {
+        min-width: 42px;
+        min-height: 42px;
     }
 }

@@ -114,61 +114,111 @@
 <!-- Custom JS -->
 <script src="<?= APP_URL ?>assets/js/main.js?v=<?= @filemtime(BASE_PATH.'assets/js/main.js') ?: APP_VERSION ?>" defer></script>
 
-<!-- Unified Floating Action Dock (Back to Top + Add Listing + WhatsApp) -->
+<!-- ═══ UNIFIED BOTTOM-CENTER FLOATING NAVIGATION BAR ═══════════ -->
 <?php
 $fabCurrentPage = $GLOBALS['currentPage'] ?? ($_GET['page'] ?? 'home');
-$fabShowListing = ($fabCurrentPage !== 'add_listing');
 $fabHref  = APP_URL . 'index.php?page=add_listing';
 $fabLabel = 'Add Listing';
-$fabIcon  = 'bi-shop-window';
+$fabIcon  = 'bi-plus-circle-fill';
 $fabTitle = 'Add your business listing';
+$fabActive = ($fabCurrentPage === 'add_listing');
 
-if ($fabShowListing && isLoggedIn()) {
+// Determine account link dynamically without breaking guest/business/admin routes
+$dockAccountHref  = APP_URL . 'index.php?page=login';
+$dockAccountLabel = 'Sign In';
+$dockAccountIcon  = 'bi-person';
+$dockAccountActive = in_array($fabCurrentPage, ['login', 'register', 'dashboard', 'edit_listing', 'renew_listing', 'admin'], true);
+
+if (isLoggedIn()) {
     try {
         require_once BASE_PATH . 'models/ListingModel.php';
         $__fabUser = currentUser();
-        if (($__fabUser['role'] ?? '') !== ROLE_ADMIN && (new ListingModel())->hasListingForUser((int)$__fabUser['user_id'])) {
-            $fabLabel = 'My Listing';
-            $fabIcon  = 'bi-grid-fill';
-            $fabTitle = 'Manage your business listing';
+        if (($__fabUser['role'] ?? '') === ROLE_ADMIN) {
+            $dockAccountHref  = APP_URL . 'index.php?page=admin';
+            $dockAccountLabel = 'Admin';
+            $dockAccountIcon  = 'bi-shield-lock';
+        } else {
+            $dockAccountHref  = APP_URL . 'index.php?page=dashboard';
+            $dockAccountLabel = 'Dashboard';
+            $dockAccountIcon  = 'bi-grid';
+            if ((new ListingModel())->hasListingForUser((int)$__fabUser['user_id'])) {
+                $fabLabel  = 'My Listing';
+                $fabIcon   = 'bi-shop-window';
+                $fabTitle  = 'Manage your business listing';
+                $fabActive = in_array($fabCurrentPage, ['dashboard', 'edit_listing'], true);
+            }
         }
     } catch (\Throwable $e) {
-        // Keep safe default Add Listing CTA if DB is temporarily unavailable
+        // Keep safe defaults if DB is temporarily unavailable
     }
 }
+
+$dockHomeActive   = ($fabCurrentPage === 'home' || $fabCurrentPage === '');
+$dockBrowseActive = in_array($fabCurrentPage, ['search', 'listing', 'shop', 'events'], true);
 ?>
-<div class="bi-fab-dock" id="biFabDock" aria-label="Quick actions">
-  <!-- Minimal Floating Back to Top Button (reveals on scroll > 250px) -->
+<div class="bi-floating-nav-wrap" id="biFloatingNavWrap">
+  <nav class="bi-floating-dock" id="biFloatingDock" aria-label="Primary quick navigation">
+    <div class="bi-dock-side bi-dock-side--left">
+      <!-- Left 1: Home -->
+      <a href="<?= APP_URL ?>"
+         class="bi-dock-item <?= $dockHomeActive ? 'is-active' : '' ?>"
+         aria-label="Home"
+         title="Home">
+        <i class="bi <?= $dockHomeActive ? 'bi-house-fill' : 'bi-house' ?>" aria-hidden="true"></i>
+        <span class="bi-dock-text">Home</span>
+      </a>
+
+      <!-- Left 2: Browse -->
+      <a href="<?= APP_URL ?>index.php?page=search"
+         class="bi-dock-item <?= $dockBrowseActive ? 'is-active' : '' ?>"
+         aria-label="Browse listings"
+         title="Browse listings">
+        <i class="bi <?= $dockBrowseActive ? 'bi-compass-fill' : 'bi-compass' ?>" aria-hidden="true"></i>
+        <span class="bi-dock-text">Browse</span>
+      </a>
+    </div>
+
+    <!-- Center Prominent Action: Add Listing / My Listing -->
+    <a href="<?= $fabHref ?>"
+       id="biFloatingListing"
+       class="bi-dock-cta <?= $fabActive ? 'is-active' : '' ?>"
+       aria-label="<?= h($fabLabel) ?>"
+       title="<?= h($fabTitle) ?>">
+      <span class="bi-dock-cta-icon" aria-hidden="true"><i class="bi <?= $fabIcon ?>"></i></span>
+      <span class="bi-dock-cta-label"><?= h($fabLabel) ?></span>
+    </a>
+
+    <div class="bi-dock-side bi-dock-side--right">
+      <!-- Right 1: Account / Dashboard -->
+      <a href="<?= $dockAccountHref ?>"
+         class="bi-dock-item <?= $dockAccountActive ? 'is-active' : '' ?>"
+         aria-label="<?= h($dockAccountLabel) ?>"
+         title="<?= h($dockAccountLabel) ?>">
+        <i class="bi <?= $dockAccountIcon ?>" aria-hidden="true"></i>
+        <span class="bi-dock-text"><?= h($dockAccountLabel) ?></span>
+      </a>
+
+      <!-- Right 2: Integrated WhatsApp -->
+      <a href="https://wa.me/919656508622"
+         class="bi-dock-item bi-dock-whatsapp"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="Chat on WhatsApp"
+         title="Chat with us on WhatsApp">
+        <span class="bi-dock-wa-badge" aria-hidden="true"><i class="bi bi-whatsapp"></i></span>
+        <span class="bi-dock-text">WhatsApp</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Scroll-to-Top Micro Control (appears cleanly beside dock when scrolled) -->
   <button type="button"
           id="biBackToTop"
-          class="bi-back-to-top shadow"
+          class="bi-dock-top-btn"
           aria-label="Scroll back to top"
-          title="Scroll back to top">
-    <i class="bi bi-chevron-up"></i>
+          title="Back to top">
+    <i class="bi bi-arrow-up" aria-hidden="true"></i>
   </button>
-
-  <!-- Floating Add Listing Circle (checks login/listing state automatically via add_listing) -->
-  <?php if ($fabShowListing): ?>
-  <a href="<?= $fabHref ?>"
-     id="biFloatingListing"
-     class="bi-floating-listing shadow-lg"
-     aria-label="<?= h($fabLabel) ?>"
-     title="<?= h($fabTitle) ?>">
-    <span class="bi-fab-shine" aria-hidden="true"></span>
-    <span class="bi-fab-label"><?= h($fabLabel) ?></span>
-    <span class="bi-fab-icon-wrap" aria-hidden="true"><i class="bi <?= $fabIcon ?>"></i></span>
-  </a>
-  <?php endif; ?>
-
-  <!-- Floating WhatsApp Button -->
-  <a href="https://wa.me/919656508622"
-     class="bi-floating-whatsapp shadow-lg"
-     target="_blank"
-     rel="noopener noreferrer"
-     aria-label="Chat with us on WhatsApp"
-     title="Chat with us on WhatsApp">
-    <i class="bi bi-whatsapp"></i>
-  </a>
 </div>
 
 <?= $extraFooter ?? '' ?>

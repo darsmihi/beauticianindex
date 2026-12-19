@@ -9,7 +9,7 @@ include BASE_PATH . 'views/partials/header.php';
     <div class="row justify-content-center">
       <div class="col-12 col-md-8 col-lg-5">
 
-        <div class="bi-auth-card card border-0 shadow-lg">
+        <div class="bi-auth-card card shadow">
           <div class="card-body p-4 p-md-5">
 
             <div class="text-center mb-4">
@@ -57,7 +57,7 @@ include BASE_PATH . 'views/partials/header.php';
 
               <input type="hidden" name="g-recaptcha-response" id="g-recaptcha-response">
 
-              <button class="btn btn-warning w-100 fw-700 bi-btn-lg mb-3" type="submit">
+              <button class="btn w-100 fw-700 bi-btn-lg mb-3" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content">
                   <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
                 </span>
@@ -83,7 +83,7 @@ include BASE_PATH . 'views/partials/header.php';
 
             <p class="text-center text-muted small mb-0">
               Don't have an account?
-              <a href="<?= APP_URL ?>index.php?page=register" class="text-warning fw-600">
+              <a href="<?= APP_URL ?>index.php?page=register" class="fw-600 text-decoration-none" style="color:var(--bi-hibiscus);">
                 List your business
               </a>
             </p>

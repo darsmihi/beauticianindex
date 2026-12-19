@@ -35,7 +35,7 @@ include BASE_PATH . 'views/partials/header.php';
       <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
         <?php foreach ($products as $p): ?>
           <div class="col">
-            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden position-relative">
+            <div class="card h-100 shadow-sm rounded-4 overflow-hidden position-relative bg-white" style="border:1px solid var(--bi-hairline);">
               
               <!-- Product Image -->
               <div class="ratio ratio-1x1 bg-white">
@@ -54,7 +54,7 @@ include BASE_PATH . 'views/partials/header.php';
                 
                 <!-- Action Buttons -->
                 <div class="d-grid gap-2 mt-auto">
-                  <a href="<?= safeUrl($p['buy_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-700">
+                  <a href="<?= safeUrl($p['buy_link']) ?>" target="_blank" rel="noopener noreferrer" class="btn fw-700" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                     <i class="bi bi-bag-check me-1"></i> Buy Now
                   </a>
                   
