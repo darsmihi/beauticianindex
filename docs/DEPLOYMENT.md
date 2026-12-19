@@ -84,6 +84,12 @@ It ensures updates **never** overwrite your live `.env`, customer `uploads/`, da
    php helpers/dev_logs_cli.php auth --grep=failed
    php helpers/dev_logs_cli.php req REQ-XXXXXXXX
    ```
+7. **Optional Daily Cron Job (Subscription Expiry Reminders — after running `php database/migrate.php` and setting SMTP in `.env`):**
+   In **Hostinger hPanel → Advanced → Cron Jobs**, schedule **once daily** (e.g. `0 9 * * *`):
+   ```bash
+   php /home/u194459539/domains/beauticianindex.com/public_html/helpers/send_expiry_reminders.php
+   ```
+   Test safely first with `--dry-run`.
 
 ---
 

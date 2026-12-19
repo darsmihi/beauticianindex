@@ -13,8 +13,10 @@ class DashboardController {
     // ── Dashboard index ──────────────────────────────────────
     public function index(): void {
         requireBusiness();
-        $userId   = currentUser()['user_id'];
-        $listings = (new ListingModel())->getByUser($userId);
+        $userId      = (int)currentUser()['user_id'];
+        $listings    = (new ListingModel())->getByUser($userId);
+        require_once BASE_PATH . 'models/LeadModel.php';
+        $leadSummary = (new LeadModel())->getSummaryForUser($userId);
         include BASE_PATH . 'views/dashboard/index.php';
     }
 

@@ -45,16 +45,79 @@ class MailHelper {
 </html>
 ";
 
+        $sent = self::deliver($toEmail, $subject, $body);
+
+        // Only expose reset link in session/log when explicitly in verified local dev mode
+        $isVerifiedLocalDev = defined('LOCAL_DEV_LOGIN') && LOCAL_DEV_LOGIN === true;
+        if ($isVerifiedLocalDev) {
+            $_SESSION['dev_reset_link'] = $resetLink;
+            error_log("[Password Reset Link for {$toEmail}]: {$resetLink}");
+        }
+
+        return $sent || $isVerifiedLocalDev;
+    }
+
+    /**
+     * Sends subscription expiry reminder email with direct Renew Now link.
+     */
+    public static function sendExpiryReminder(
+        string $toEmail,
+        string $ownerName,
+        string $listingName,
+        string $endDate,
+        int $daysLeft,
+        string $renewUrl
+    ): bool {
+        $endFmt = date('d M Y', strtotime($endDate) ?: time());
+        if ($daysLeft < 0) {
+            $subject = 'Your listing has expired - ' . APP_NAME;
+            $headline = 'Your listing subscription has expired';
+            $intro = 'Your listing <strong>' . htmlspecialchars($listingName) . '</strong> expired on <strong>' . htmlspecialchars($endFmt) . '</strong> and is currently hidden from public search. Renew now to restore visibility immediately.';
+            $ctaLabel = 'Renew &amp; Reactivate Now';
+        } else {
+            $subject = "Listing expiring in {$daysLeft} days - " . APP_NAME;
+            $headline = "Your listing expires in {$daysLeft} day" . ($daysLeft === 1 ? '' : 's');
+            $intro = 'Your listing <strong>' . htmlspecialchars($listingName) . '</strong> is scheduled to expire on <strong>' . htmlspecialchars($endFmt) . '</strong>. Renew early to keep receiving Call, WhatsApp, and Map leads without interruption — any remaining days are added automatically.';
+            $ctaLabel = 'Renew Now';
+        }
+
+        $body = "
+<!DOCTYPE html>
+<html>
+<head><meta charset='utf-8'><title>" . htmlspecialchars($subject) . "</title></head>
+<body style='font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background-color:#f8f9fa;margin:0;padding:32px 16px;'>
+  <div style='max-width:540px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);border:1px solid rgba(166,42,96,0.12);'>
+    <div style='background:linear-gradient(135deg,#a62a60 0%,#db6c7c 100%);padding:26px 24px;text-align:center;'>
+      <h1 style='color:#ffffff;margin:0;font-size:21px;font-weight:700;'>" . htmlspecialchars(APP_NAME) . "</h1>
+      <p style='color:rgba(255,255,255,0.92);margin:6px 0 0;font-size:13px;'>" . htmlspecialchars($headline) . "</p>
+    </div>
+    <div style='padding:30px 28px;'>
+      <h2 style='color:#2d0a18;font-size:18px;margin-top:0;'>Hello " . htmlspecialchars($ownerName) . ",</h2>
+      <p style='color:#4a5568;font-size:15px;line-height:1.6;'>{$intro}</p>
+      <div style='text-align:center;margin:28px 0;'>
+        <a href='" . htmlspecialchars($renewUrl) . "' style='background:#a62a60;color:#ffffff;text-decoration:none;padding:13px 30px;font-weight:700;font-size:15px;border-radius:999px;display:inline-block;'>{$ctaLabel}</a>
+      </div>
+      <p style='color:#718096;font-size:12px;line-height:1.5;margin-bottom:0;'>If you have already renewed, you can safely ignore this reminder.</p>
+    </div>
+    <div style='background:#fdf2f4;padding:14px 24px;text-align:center;font-size:12px;color:#8a2150;'>
+      &copy; " . date('Y') . " " . htmlspecialchars(APP_NAME) . ". All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
+";
+        return self::deliver($toEmail, $subject, $body);
+    }
+
+    private static function deliver(string $toEmail, string $subject, string $body): bool {
         $fromEmail = getenv('BI_SMTP_FROM') ?: (defined('SUPPORT_EMAIL') ? SUPPORT_EMAIL : 'info@beauticianindex.com');
         $sent      = false;
 
-        // Prefer SMTP when configured via .env (reliable Hostinger delivery without Composer deps)
         $smtpHost = trim((string)(getenv('BI_SMTP_HOST') ?: ''));
         if ($smtpHost !== '') {
             $sent = self::sendViaSmtp($toEmail, $subject, $body, $fromEmail);
         }
 
-        // Fallback to PHP mail() if SMTP is not configured or failed
         if (!$sent) {
             $headers = [
                 'MIME-Version: 1.0',
@@ -66,14 +129,7 @@ class MailHelper {
             $sent = @mail($toEmail, $subject, $body, implode("\r\n", $headers));
         }
 
-        // Only expose reset link in session/log when explicitly in verified local dev mode
-        $isVerifiedLocalDev = defined('LOCAL_DEV_LOGIN') && LOCAL_DEV_LOGIN === true;
-        if ($isVerifiedLocalDev) {
-            $_SESSION['dev_reset_link'] = $resetLink;
-            error_log("[Password Reset Link for {$toEmail}]: {$resetLink}");
-        }
-
-        return $sent || $isVerifiedLocalDev;
+        return $sent;
     }
 
     /**

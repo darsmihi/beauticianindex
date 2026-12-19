@@ -304,4 +304,30 @@
         }, 12000);
     });
 
+    /* ── 7. Privacy-Safe Lead Click Beacon (Call / WhatsApp / Map / Website) ── */
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-lead-id][data-lead-type]');
+        if (!el) return;
+        var lid = el.getAttribute('data-lead-id');
+        var type = el.getAttribute('data-lead-type');
+        if (!lid || !type) return;
+        var url = (window.APP_URL || '/') + 'index.php?page=track_lead';
+        var body = 'listing_id=' + encodeURIComponent(lid) + '&channel=' + encodeURIComponent(type);
+        try {
+            if (navigator.sendBeacon) {
+                var blob = new Blob([body], { type: 'application/x-www-form-urlencoded;charset=UTF-8' });
+                navigator.sendBeacon(url, blob);
+            } else if (window.fetch) {
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body,
+                    keepalive: true
+                }).catch(function () { });
+            }
+        } catch (err) {
+            // Never block customer Call/WhatsApp/Map clicks
+        }
+    });
+
 })();

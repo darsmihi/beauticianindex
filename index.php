@@ -270,6 +270,33 @@ switch ($page) {
         (new ListingController())->submitReview((int)($_POST['listing_id'] ?? 0));
         break;
 
+    // ── Anonymized Lead Click Beacon (POST, non-blocking) ────
+    case 'track_lead':
+        if ($method !== 'POST') {
+            http_response_code(405);
+            break;
+        }
+        // Reject obvious cross-site abuse when Origin/Referer is present
+        $appHost = parse_url(APP_URL, PHP_URL_HOST) ?: '';
+        $origin  = (string)($_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '');
+        if ($origin !== '' && $appHost !== '') {
+            $origHost = parse_url($origin, PHP_URL_HOST) ?: '';
+            if ($origHost !== '' && strcasecmp($origHost, $appHost) !== 0) {
+                http_response_code(403);
+                break;
+            }
+        }
+        if (RateLimiter::check('track_lead', 60, 60)) {
+            $lid     = (int)($_POST['listing_id'] ?? 0);
+            $channel = strtolower(trim((string)($_POST['channel'] ?? '')));
+            if ($lid > 0 && $channel !== '') {
+                require_once BASE_PATH . 'models/LeadModel.php';
+                (new LeadModel())->recordClick($lid, $channel);
+            }
+        }
+        http_response_code(204);
+        break;
+
     // ── Auth ─────────────────────────────────────────────────
     case 'login':
         require_once BASE_PATH . 'controllers/AuthController.php';

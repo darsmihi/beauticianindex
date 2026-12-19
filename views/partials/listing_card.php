@@ -57,13 +57,14 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
     <!-- CTA Buttons -->
     <div class="card-footer bg-transparent border-0 pt-2">
       <div class="d-flex gap-2">
+        <?php $cardLid = (int)($listing['listing_id'] ?? 0); ?>
         <?php if ($phone): ?>
-          <a href="tel:<?= $phone ?>" class="btn btn-danger btn-sm flex-fill fw-600">
+          <a href="tel:<?= $phone ?>" data-lead-id="<?= $cardLid ?>" data-lead-type="call" class="btn btn-danger btn-sm flex-fill fw-600">
             <i class="bi bi-telephone-fill me-1"></i>Call
           </a>
         <?php endif; ?>
         <?php if ($wa): ?>
-          <a href="<?= formatWhatsAppUrl($wa) ?>" target="_blank" rel="noopener noreferrer"
+          <a href="<?= formatWhatsAppUrl($wa) ?>" data-lead-id="<?= $cardLid ?>" data-lead-type="whatsapp" target="_blank" rel="noopener noreferrer"
              class="btn btn-success btn-sm flex-fill fw-600">
             <i class="bi bi-whatsapp me-1"></i>WhatsApp
           </a>
@@ -74,7 +75,7 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
             <i class="bi bi-eye me-1"></i>View Details
           </a>
         <?php endif; ?>
-        <a href="<?= MAPS_BASE . $addr ?>" target="_blank" rel="noopener noreferrer"
+        <a href="<?= MAPS_BASE . $addr ?>" data-lead-id="<?= $cardLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer"
            class="btn btn-primary btn-sm flex-fill fw-600">
           <i class="bi bi-map me-1"></i>Map
         </a>

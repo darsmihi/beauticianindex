@@ -68,20 +68,27 @@ $u = currentUser();
         <?php
         $total    = count($listings);
         $active   = count(array_filter($listings, fn($l) => $l['status'] === 'active'));
-        $pending  = $total - $active;
         $totalRev = array_sum(array_column($listings, 'review_count'));
+        $leadsMap = $leadSummary ?? [];
+        $calls30  = 0; $wa30 = 0; $maps30 = 0; $leads30 = 0;
+        foreach ($leadsMap as $ls) {
+            $calls30 += (int)($ls['calls_30d'] ?? 0);
+            $wa30    += (int)($ls['wa_30d'] ?? 0);
+            $maps30  += (int)($ls['maps_30d'] ?? 0);
+            $leads30 += (int)($ls['total_30d'] ?? 0);
+        }
         ?>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card"><i class="bi bi-shop"></i><span><?= $total ?></span><small>Total Listings</small></div>
+          <div class="bi-stat-card"><i class="bi bi-cursor"></i><span><?= $leads30 ?></span><small>Leads (30d)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--green"><i class="bi bi-check-circle"></i><span><?= $active ?></span><small>Active</small></div>
+          <div class="bi-stat-card bi-stat-card--green"><i class="bi bi-whatsapp"></i><span><?= $wa30 ?></span><small>WhatsApp (30d)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--orange"><i class="bi bi-clock-history"></i><span><?= $pending ?></span><small>Pending</small></div>
+          <div class="bi-stat-card bi-stat-card--orange"><i class="bi bi-telephone"></i><span><?= $calls30 ?></span><small>Calls (30d)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--blue"><i class="bi bi-chat-square"></i><span><?= $totalRev ?></span><small>Total Reviews</small></div>
+          <div class="bi-stat-card bi-stat-card--blue"><i class="bi bi-chat-square"></i><span><?= $totalRev ?></span><small>Reviews (<?= $maps30 ?> maps)</small></div>
         </div>
       </div>
 
@@ -136,7 +143,10 @@ $u = currentUser();
               </div>
 
               <div class="d-flex align-items-center justify-content-between pt-2 border-top mb-3">
-                <span class="small text-muted">Customer Rating</span>
+                <?php $lStat = $leadsMap[(int)$l['listing_id']] ?? ['total_30d' => 0, 'wa_30d' => 0, 'calls_30d' => 0]; ?>
+                <span class="small text-muted">
+                  <i class="bi bi-cursor me-1" style="color:var(--bi-hibiscus)"></i><strong><?= (int)$lStat['total_30d'] ?></strong> leads (30d)
+                </span>
                 <div>
                   <span class="fw-700"><?= number_format((float)$l['avg_rating'], 1) ?></span>
                   <i class="bi bi-star-fill text-warning small ms-1"></i>

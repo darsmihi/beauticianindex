@@ -157,13 +157,14 @@ include BASE_PATH . 'views/partials/header.php';
 
         <!-- CTA Buttons -->
         <div class="d-flex gap-2 flex-wrap mb-4">
+          <?php $detailLid = (int)$listing['listing_id']; ?>
           <?php if ($listing['phone']): ?>
-            <a href="tel:<?= h($listing['phone']) ?>" class="btn btn-danger fw-700 px-4">
+            <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn btn-danger fw-700 px-4">
               <i class="bi bi-telephone-fill me-2"></i>Call Now
             </a>
           <?php endif; ?>
           <?php if ($listing['whatsapp']): ?>
-            <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>"
+            <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="whatsapp"
                target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700 px-4">
               <i class="bi bi-whatsapp me-2"></i>WhatsApp
             </a>
@@ -175,11 +176,11 @@ include BASE_PATH . 'views/partials/header.php';
                     ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
                     : MAPS_BASE . $addr);
           ?>
-          <a href="<?= $directionsHref ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
+          <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
             <i class="bi bi-map me-2"></i>Get Directions
           </a>
           <?php if ($listing['website']): ?>
-            <a href="<?= safeUrl($listing['website']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary fw-600 px-4">
+            <a href="<?= safeUrl($listing['website']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="website" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary fw-600 px-4">
               <i class="bi bi-globe me-2"></i>Website
             </a>
           <?php endif; ?>
@@ -450,18 +451,18 @@ if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
 <!-- Mobile Sticky Bottom CTA Bar -->
 <div class="bi-sticky-cta d-flex d-md-none gap-2 align-items-center" role="region" aria-label="Quick contact actions">
   <?php if ($stickyPhone !== ''): ?>
-    <a href="tel:<?= h($stickyPhone) ?>" class="btn btn-danger fw-700 d-flex align-items-center justify-content-center">
+    <a href="tel:<?= h($stickyPhone) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="call" class="btn btn-danger fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-telephone-fill"></i>Call
     </a>
   <?php endif; ?>
   <?php if ($stickyWa !== ''): ?>
-    <a href="<?= formatWhatsAppUrl($stickyWa) ?>" target="_blank" rel="noopener noreferrer"
+    <a href="<?= formatWhatsAppUrl($stickyWa) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="whatsapp" target="_blank" rel="noopener noreferrer"
        class="btn btn-success fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-whatsapp"></i>WhatsApp
     </a>
   <?php endif; ?>
   <?php if ($stickyMap !== ''): ?>
-    <a href="<?= $stickyMap ?>" target="_blank" rel="noopener noreferrer"
+    <a href="<?= $stickyMap ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer"
        class="btn btn-primary fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-geo-alt-fill"></i>Map
     </a>
