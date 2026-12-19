@@ -1,15 +1,25 @@
 /**
  * Beautician Index – carousels.js
- * High-performance carousel engine:
- *  1. Hero Carousel dot synchronization
- *  2. Featured Listings infinite marquee
- *  3. Dynamic Carousels (Ads, Events, Shop) with center focus & swipe
+ * Unified, accessible infinite carousel engine for:
+ *  1. Hero Carousel dot synchronization (#biCar)
+ *  2. Featured Listings (#featuredMarqueeOuter) — 1 card at a time on mobile, seamless loop
+ *  3. Dynamic Carousels (#advCarousel, #eventCarousel, #shopCarousel) — center focus + seamless loop
+ *
+ * Interaction contract (all carousels):
+ *  - Pink circular prev/next arrows work on desktop, tablet, AND mobile (even while hovering).
+ *  - Touch/hold/hover/focus/scroll/arrow click immediately pauses auto-loop so users can select.
+ *  - After release/inactivity, waits 5 seconds (5000ms) with zero activity before resuming the loop.
+ *  - Initializes at the middle set (Set 1 of 3) so users can swipe left OR right with zero wall.
  */
 
 document.addEventListener("DOMContentLoaded", function () {
   'use strict';
 
-  // Global carousel navigation helper (handles onclick="navigateCarousel")
+  const INACTIVITY_RESUME_MS = 5000;
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CAN_HOVER = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  // Global carousel navigation helper (kept for backwards compatibility)
   window.navigateCarousel = function (containerId, dir) {
     if (typeof window["nav_" + containerId] === "function") {
       window["nav_" + containerId](dir);
@@ -17,7 +27,7 @@ document.addEventListener("DOMContentLoaded", function () {
   };
 
   /* ═══════════════════════════════════════════════════════════
-     HERO AD CAROUSEL (#biCar) — Smooth Dot Sync & Slide Motion
+     1. HERO AD CAROUSEL (#biCar) — Smooth Dot Sync
      ═══════════════════════════════════════════════════════════ */
   (function () {
     const biCar = document.getElementById("biCar");
@@ -39,352 +49,402 @@ document.addEventListener("DOMContentLoaded", function () {
   })();
 
   /* ═══════════════════════════════════════════════════════════
-     FEATURED LISTINGS — Infinite Auto-Play Marquee (Mobile-Optimized)
+     2. UNIFIED INFINITE LOOP CAROUSEL FACTORY
      ═══════════════════════════════════════════════════════════ */
-  (function () {
-    const outer = document.getElementById("featuredMarqueeOuter");
-    const track = document.getElementById("featuredMarqueeTrack");
-    if (!outer || !track) return;
+  function createLoopCarousel(opts) {
+    const scroller = document.getElementById(opts.containerId);
+    if (!scroller) return;
 
-    const INTERVAL = 3500;  // 3.5s per slide
-    const SETS     = 3;
-    const EASE_MS  = 550;   // Silky 550ms glide
+    const track = scroller.querySelector(opts.trackSelector);
+    if (!track) return;
 
-    let cardW    = 0;
-    let oneSetW  = 0;
-    let scrollX  = 0;
-    let isInteracting = false;
-    let animId   = null;
-    let timer    = null;
-    let resumeTimeout = null;
+    const items = track.querySelectorAll(opts.itemSelector);
+    if (items.length <= 1) return;
 
-    function measure () {
-      const items = track.querySelectorAll(".bi-marquee-item");
-      if (items.length >= 2) {
-        cardW = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
-      } else if (items.length === 1) {
-        cardW = items[0].getBoundingClientRect().width;
-      }
-      if (cardW <= 0) return;
-      const totalItemsInSet = Math.floor(items.length / SETS);
-      oneSetW = totalItemsInSet * cardW;
-    }
+    const wrapper = scroller.closest(".bi-adv-carousel-container") || scroller.parentElement;
+    const prevBtn = wrapper ? wrapper.querySelector(opts.prevSelector || ".bi-adv-prev") : null;
+    const nextBtn = wrapper ? wrapper.querySelector(opts.nextSelector || ".bi-adv-next") : null;
 
-    function animateTo (target, onComplete) {
-      if (animId) cancelAnimationFrame(animId);
-      // Temporarily disable scroll-snap during programmatic slide so it does not fight RAF
-      outer.style.scrollSnapType = "none";
+    const SETS     = opts.sets || 3;
+    const INTERVAL = opts.interval || 3600;
+    const EASE_MS  = opts.easeMs || 520;
+    const useCenter = !!opts.centerFocus;
 
-      const start    = outer.scrollLeft;
-      const distance = target - start;
-      const t0       = performance.now();
-
-      function step (now) {
-        const elapsed  = now - t0;
-        const progress = Math.min(elapsed / EASE_MS, 1);
-        const ease = 1 - Math.pow(1 - progress, 3);
-
-        outer.scrollLeft = start + distance * ease;
-
-        if (progress < 1) {
-          animId = requestAnimationFrame(step);
-        } else {
-          outer.scrollLeft = target;
-          scrollX = target;
-          animId  = null;
-          // Restore CSS scroll-snap for native touch swiping
-          outer.style.scrollSnapType = "";
-          if (typeof onComplete === "function") onComplete();
-        }
-      }
-
-      animId = requestAnimationFrame(step);
-    }
-
-    function advance () {
-      if (isInteracting || cardW <= 0) return;
-      
-      // Calculate target from nearest card boundary
-      const currentIdx = Math.round(outer.scrollLeft / cardW);
-      const target = (currentIdx + 1) * cardW;
-
-      if (target >= oneSetW) {
-        animateTo(target, function () {
-          scrollX = target - oneSetW;
-          outer.scrollLeft = scrollX;
-        });
-      } else {
-        animateTo(target, function () {
-          scrollX = target;
-        });
-      }
-    }
-
-    function startTimer () {
-      if (timer) return;
-      timer = setInterval(advance, INTERVAL);
-    }
-
-    function stopTimer () {
-      if (timer) clearInterval(timer);
-      timer = null;
-    }
-
-    // Desktop hover
-    outer.addEventListener("mouseenter", function () {
-      isInteracting = true;
-      stopTimer();
-    });
-
-    outer.addEventListener("mouseleave", function () {
-      isInteracting = false;
-      startTimer();
-    });
-
-    // Touch events: gracefully handle mobile finger swipe and inertial momentum
-    outer.addEventListener("touchstart", function () {
-      isInteracting = true;
-      clearTimeout(resumeTimeout);
-      stopTimer();
-      if (animId) cancelAnimationFrame(animId);
-      outer.style.scrollSnapType = ""; // enable native snap for finger gesture
-    }, { passive: true });
-
-    outer.addEventListener("touchend", function () {
-      isInteracting = false;
-      clearTimeout(resumeTimeout);
-      // Wait for touch momentum to come to a complete rest before resuming
-      resumeTimeout = setTimeout(function () {
-        scrollX = outer.scrollLeft;
-        startTimer();
-      }, 800);
-    }, { passive: true });
-
-    outer.addEventListener("touchcancel", function () {
-      isInteracting = false;
-      clearTimeout(resumeTimeout);
-      resumeTimeout = setTimeout(function () {
-        scrollX = outer.scrollLeft;
-        startTimer();
-      }, 800);
-    }, { passive: true });
-
-    // Track scroll position seamlessly across swipes and momentum scrolls
-    outer.addEventListener("scroll", function () {
-      scrollX = outer.scrollLeft;
-      if (!isInteracting) {
-        clearTimeout(resumeTimeout);
-        resumeTimeout = setTimeout(function () {
-          scrollX = outer.scrollLeft;
-          startTimer();
-        }, 800);
-      }
-    }, { passive: true });
-
-    requestAnimationFrame(function () {
-      measure();
-      startTimer();
-    });
-
-    window.addEventListener("resize", function () {
-      measure();
-    }, { passive: true });
-
-  })();
-
-  /* ═══════════════════════════════════════════════════════════
-     DYNAMIC CAROUSELS — Infinite Auto-Play + Center Focus (Mobile-Optimized)
-     ═══════════════════════════════════════════════════════════ */
-  function initDynamicCarousel(containerId) {
-    const advContainer = document.getElementById(containerId);
-    if (!advContainer) return;
-    const advTrack = advContainer.querySelector(".bi-adv-track");
-    const advItems = advContainer.querySelectorAll(".bi-adv-item");
-    if (!advTrack) return;
-
-    const wrapper = advContainer.closest(".bi-adv-carousel-container");
-    const advPrev = wrapper ? wrapper.querySelector(".bi-adv-prev") : null;
-    const advNext = wrapper ? wrapper.querySelector(".bi-adv-next") : null;
-
-    const INTERVAL = 3800;
-    const SETS = 3;
-    const EASE_MS = 550;
+    const setCount = Math.floor(items.length / SETS);
+    const hasLoop = setCount >= 1 && items.length === setCount * SETS;
 
     let cardW = 0;
     let oneSetW = 0;
-    let scrollX = 0;
-    let isInteracting = false;
     let animId = null;
-    let timer = null;
-    let resumeTimeout = null;
-
-    function measure() {
-      const items = advTrack.querySelectorAll(".bi-adv-item");
-      if (items.length >= 2) {
-        cardW = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
-      } else if (items.length === 1) {
-        cardW = items[0].getBoundingClientRect().width;
-      }
-      if (cardW <= 0) return;
-      const totalItemsInSet = Math.floor(items.length / SETS);
-      oneSetW = totalItemsInSet * cardW;
-    }
-
-    function animateTo(target, onComplete) {
-      if (animId) cancelAnimationFrame(animId);
-      // Temporarily disable scroll-snap during programmatic slide so it does not fight RAF
-      advContainer.style.scrollSnapType = "none";
-
-      const start = advContainer.scrollLeft;
-      const distance = target - start;
-      const t0 = performance.now();
-
-      function step(now) {
-        const elapsed = now - t0;
-        const progress = Math.min(elapsed / EASE_MS, 1);
-        const ease = 1 - Math.pow(1 - progress, 3);
-
-        advContainer.scrollLeft = start + distance * ease;
-
-        if (progress < 1) {
-          animId = requestAnimationFrame(step);
-        } else {
-          advContainer.scrollLeft = target;
-          scrollX = target;
-          animId = null;
-          // Restore CSS scroll-snap
-          advContainer.style.scrollSnapType = "";
-          if (typeof onComplete === "function") onComplete();
-          if (window.innerWidth >= 576) highlightCenter();
-        }
-      }
-      animId = requestAnimationFrame(step);
-    }
-
-    function advance(direction = 1) {
-      if (isInteracting || cardW <= 0) return;
-      
-      const currentIdx = Math.round(advContainer.scrollLeft / cardW);
-      const target = (currentIdx + direction) * cardW;
-
-      if (target >= oneSetW && direction > 0) {
-        animateTo(target, function () {
-          scrollX = target - oneSetW;
-          advContainer.scrollLeft = scrollX;
-        });
-      } 
-      else if (target < 0 && direction < 0) {
-        advContainer.scrollLeft = scrollX + oneSetW; 
-        scrollX = scrollX + oneSetW;
-        const prevTarget = scrollX - cardW;
-        animateTo(prevTarget, function () {
-          scrollX = prevTarget;
-        });
-      } else {
-        animateTo(target, function () {
-          scrollX = target;
-        });
-      }
-    }
-
-    function startTimer() { if (!timer) timer = setInterval(() => advance(1), INTERVAL); }
-    function stopTimer()  { if (timer) clearInterval(timer); timer = null; }
-
-    // Desktop hover
-    advContainer.addEventListener("mouseenter", function () {
-      isInteracting = true;
-      stopTimer();
-    });
-
-    advContainer.addEventListener("mouseleave", function () {
-      isInteracting = false;
-      startTimer();
-    });
-
-    // Touch events for mobile
-    advContainer.addEventListener("touchstart", function () {
-      isInteracting = true;
-      clearTimeout(resumeTimeout);
-      stopTimer();
-      if (animId) cancelAnimationFrame(animId);
-      advContainer.style.scrollSnapType = "";
-    }, { passive: true });
-
-    advContainer.addEventListener("touchend", function () {
-      isInteracting = false;
-      clearTimeout(resumeTimeout);
-      resumeTimeout = setTimeout(function () {
-        scrollX = advContainer.scrollLeft;
-        startTimer();
-      }, 800);
-    }, { passive: true });
-
-    advContainer.addEventListener("touchcancel", function () {
-      isInteracting = false;
-      clearTimeout(resumeTimeout);
-      resumeTimeout = setTimeout(function () {
-        scrollX = advContainer.scrollLeft;
-        startTimer();
-      }, 800);
-    }, { passive: true });
-
-    // Continuous scroll synchronization
-    advContainer.addEventListener("scroll", () => {
-      scrollX = advContainer.scrollLeft;
-      // Skip getBoundingClientRect on mobile to eliminate layout thrashing
-      if (window.innerWidth >= 576) {
-        highlightCenter();
-      }
-      if (!isInteracting) {
-        clearTimeout(resumeTimeout);
-        resumeTimeout = setTimeout(function () {
-          scrollX = advContainer.scrollLeft;
-          startTimer();
-        }, 800);
-      }
-    }, { passive: true });
-
-    window["nav_" + containerId] = function(dir) {
-      stopTimer();
-      advance(dir);
-      startTimer();
-    };
-
-    if (advPrev) {
-      advPrev.addEventListener("click", () => window["nav_" + containerId](-1));
-    }
-    if (advNext) {
-      advNext.addEventListener("click", () => window["nav_" + containerId](1));
-    }
+    let autoTimer = null;
+    let resumeTimer = null;
+    let settleTimer = null;
+    let isPointerDown = false;
+    let isHovering = false;
+    let isFocusInside = false;
+    let isProgrammatic = false;
+    let initialized = false;
 
     function highlightCenter() {
-      if (window.innerWidth < 576) return; // Desktop/tablet only
-      const cx = advContainer.getBoundingClientRect().left + advContainer.clientWidth / 2;
-      let best = null, bestDist = Infinity;
-      advItems.forEach((item) => {
+      if (!useCenter || window.innerWidth < 576) {
+        items.forEach((it) => it.classList.remove("bi-adv-center"));
+        return;
+      }
+      const rect = scroller.getBoundingClientRect();
+      const cx = rect.left + scroller.clientWidth / 2;
+      let best = null;
+      let bestDist = Infinity;
+      items.forEach((item) => {
         const r = item.getBoundingClientRect();
         const dist = Math.abs(cx - (r.left + r.width / 2));
         item.classList.remove("bi-adv-center");
-        if (dist < bestDist) { bestDist = dist; best = item; }
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = item;
+        }
       });
       if (best) best.classList.add("bi-adv-center");
     }
 
-    requestAnimationFrame(() => {
-      measure();
-      if (window.innerWidth >= 576) highlightCenter();
-      startTimer();
+    function measure(resetToMiddle) {
+      const first = items[0];
+      const second = items[1];
+      if (!first) return;
+
+      if (second) {
+        cardW = Math.round(second.offsetLeft - first.offsetLeft);
+      } else {
+        cardW = Math.round(first.getBoundingClientRect().width);
+      }
+      if (cardW <= 0) {
+        cardW = Math.round(first.getBoundingClientRect().width);
+      }
+      if (cardW <= 0) return;
+
+      oneSetW = hasLoop ? setCount * cardW : 0;
+
+      // Start at middle copy (Set 1) so users can swipe left OR right seamlessly
+      if (hasLoop && (resetToMiddle || !initialized)) {
+        const prevSnap = scroller.style.scrollSnapType;
+        scroller.style.scrollSnapType = "none";
+        isProgrammatic = true;
+        scroller.scrollLeft = oneSetW;
+        scroller.style.scrollSnapType = prevSnap;
+        requestAnimationFrame(() => { isProgrammatic = false; });
+        initialized = true;
+      }
+
+      highlightCenter();
+    }
+
+    function silentWrapIfNeeded() {
+      if (!hasLoop || oneSetW <= 0 || isPointerDown || animId !== null) return;
+      const cur = scroller.scrollLeft;
+      let next = cur;
+
+      if (cur < oneSetW * 0.45) {
+        next = cur + oneSetW;
+      } else if (cur >= oneSetW * 2) {
+        next = cur - oneSetW;
+      }
+
+      if (next !== cur) {
+        const prevSnap = scroller.style.scrollSnapType;
+        scroller.style.scrollSnapType = "none";
+        isProgrammatic = true;
+        scroller.scrollLeft = next;
+        scroller.style.scrollSnapType = prevSnap;
+        requestAnimationFrame(() => { isProgrammatic = false; });
+      }
+    }
+
+    function cancelAnim() {
+      if (animId !== null) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    }
+
+    function stopAuto() {
+      if (autoTimer !== null) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+
+    function clearResume() {
+      if (resumeTimer !== null) {
+        clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+    }
+
+    function isPaused() {
+      return isPointerDown || isHovering || isFocusInside || document.hidden || REDUCED_MOTION;
+    }
+
+    function startAuto() {
+      if (isPaused() || autoTimer !== null || cardW <= 0) return;
+      autoTimer = setInterval(function () {
+        if (!isPaused()) {
+          stepBy(1, true);
+        }
+      }, INTERVAL);
+    }
+
+    function scheduleResume() {
+      stopAuto();
+      clearResume();
+      if (REDUCED_MOTION || document.hidden) return;
+      resumeTimer = setTimeout(function () {
+        resumeTimer = null;
+        if (!isPaused()) {
+          silentWrapIfNeeded();
+          startAuto();
+        }
+      }, INACTIVITY_RESUME_MS);
+    }
+
+    function animateTo(target, onComplete) {
+      cancelAnim();
+      isProgrammatic = true;
+      scroller.style.scrollSnapType = "none";
+
+      const start = scroller.scrollLeft;
+      const distance = target - start;
+      const t0 = performance.now();
+
+      function tick(now) {
+        const progress = Math.min((now - t0) / EASE_MS, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        scroller.scrollLeft = start + distance * eased;
+
+        if (useCenter && window.innerWidth >= 576) {
+          highlightCenter();
+        }
+
+        if (progress < 1) {
+          animId = requestAnimationFrame(tick);
+        } else {
+          scroller.scrollLeft = target;
+          animId = null;
+          if (typeof onComplete === "function") onComplete();
+          scroller.style.scrollSnapType = "";
+          highlightCenter();
+          requestAnimationFrame(() => { isProgrammatic = false; });
+        }
+      }
+
+      animId = requestAnimationFrame(tick);
+    }
+
+    function stepBy(direction, isAuto) {
+      if (cardW <= 0) measure(false);
+      if (cardW <= 0) return;
+      if (isAuto && isPaused()) return;
+
+      // Wrap before animating backwards out of Set 0
+      if (hasLoop && direction < 0 && scroller.scrollLeft < cardW * 0.5) {
+        scroller.style.scrollSnapType = "none";
+        isProgrammatic = true;
+        scroller.scrollLeft += oneSetW;
+      }
+
+      const currentIdx = Math.round(scroller.scrollLeft / cardW);
+      let target = (currentIdx + direction) * cardW;
+
+      // Clamp gracefully for non-looping carousels
+      if (!hasLoop) {
+        const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+        target = Math.max(0, Math.min(maxScroll, target));
+      }
+
+      animateTo(target, function () {
+        if (hasLoop) {
+          if (target >= oneSetW * 2) {
+            scroller.scrollLeft = target - oneSetW;
+          } else if (target < oneSetW * 0.5) {
+            scroller.scrollLeft = target + oneSetW;
+          }
+        }
+      });
+    }
+
+    function handleUserActivity(keepPausedNow) {
+      cancelAnim();
+      stopAuto();
+      scroller.style.scrollSnapType = "";
+      if (keepPausedNow) {
+        clearResume();
+      } else {
+        scheduleResume();
+      }
+    }
+
+    // ── Manual arrow controls (always responsive, then wait 5s idle) ──
+    function handleNavClick(dir) {
+      stepBy(dir, false);
+      scheduleResume();
+    }
+
+    window["nav_" + opts.containerId] = handleNavClick;
+    if (prevBtn) prevBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(-1); });
+    if (nextBtn) nextBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(1); });
+
+    // ── Desktop hover (fine pointers only — avoids sticky synthetic hover on touch devices) ──
+    const hoverTarget = wrapper || scroller;
+    if (CAN_HOVER) {
+      hoverTarget.addEventListener("mouseenter", function () {
+        isHovering = true;
+        stopAuto();
+        clearResume();
+      });
+      hoverTarget.addEventListener("mouseleave", function () {
+        isHovering = false;
+        scheduleResume();
+      });
+    }
+
+    // ── Touch / hold on mobile: pause immediately, allow user to select, resume 5s after release ──
+    scroller.addEventListener("touchstart", function () {
+      isPointerDown = true;
+      handleUserActivity(true);
+    }, { passive: true });
+
+    function onTouchFinish() {
+      isPointerDown = false;
+      scheduleResume();
+    }
+    scroller.addEventListener("touchend", onTouchFinish, { passive: true });
+    scroller.addEventListener("touchcancel", onTouchFinish, { passive: true });
+
+    // Pointer hold support (mouse drag / stylus / touch)
+    scroller.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.pointerType === "pen") {
+        isPointerDown = true;
+        handleUserActivity(true);
+      }
+    }, { passive: true });
+    scroller.addEventListener("pointerup", function (e) {
+      if (e.pointerType === "touch" || e.pointerType === "pen") {
+        isPointerDown = false;
+        scheduleResume();
+      }
+    }, { passive: true });
+
+    // Keyboard focus inside carousel pauses auto-advance (ignores sticky click/tap focus on arrows)
+    hoverTarget.addEventListener("focusin", function (e) {
+      let isKeyboardFocus = false;
+      try {
+        isKeyboardFocus = !!(e.target && e.target.matches && e.target.matches(":focus-visible"));
+      } catch (err) {
+        isKeyboardFocus = false;
+      }
+      if (!isKeyboardFocus) return;
+      isFocusInside = true;
+      stopAuto();
+      clearResume();
+    });
+    hoverTarget.addEventListener("focusout", function (e) {
+      if (!hoverTarget.contains(e.relatedTarget)) {
+        isFocusInside = false;
+        scheduleResume();
+      }
     });
 
-    window.addEventListener("resize", () => {
-      measure();
-      if (window.innerWidth >= 576) highlightCenter();
+    // Track manual scrolling & silently wrap after momentum stops
+    scroller.addEventListener("scroll", function () {
+      if (useCenter && window.innerWidth >= 576) {
+        highlightCenter();
+      }
+      if (!isProgrammatic) {
+        scheduleResume();
+      }
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(function () {
+        if (!isPointerDown && animId === null) {
+          silentWrapIfNeeded();
+          highlightCenter();
+        }
+      }, 180);
+    }, { passive: true });
+
+    // Pause when browser tab is hidden
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        stopAuto();
+        clearResume();
+      } else {
+        scheduleResume();
+      }
+    });
+
+    // Initialize measurements & start smooth loop
+    requestAnimationFrame(function () {
+      measure(true);
+      startAuto();
+    });
+
+    let resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        const oldW = cardW;
+        measure(false);
+        if (oldW !== cardW && hasLoop && cardW > 0) {
+          const idx = Math.round(scroller.scrollLeft / Math.max(1, oldW));
+          scroller.style.scrollSnapType = "none";
+          isProgrammatic = true;
+          scroller.scrollLeft = idx * cardW;
+          scroller.style.scrollSnapType = "";
+          requestAnimationFrame(() => { isProgrammatic = false; });
+        }
+        highlightCenter();
+      }, 120);
     }, { passive: true });
   }
 
-  // Initialize all three instances
-  initDynamicCarousel("advCarousel");
-  initDynamicCarousel("eventCarousel");
-  initDynamicCarousel("shopCarousel");
+  // Initialize Featured Listings (one card at a time on mobile, 2 tablet, 3 desktop)
+  createLoopCarousel({
+    containerId: "featuredMarqueeOuter",
+    trackSelector: "#featuredMarqueeTrack",
+    itemSelector: ".bi-marquee-item",
+    prevSelector: "#featuredPrev",
+    nextSelector: "#featuredNext",
+    sets: 3,
+    interval: 3500,
+    easeMs: 520,
+    centerFocus: false
+  });
 
+  // Initialize Brands, Events & Shop Carousels
+  createLoopCarousel({
+    containerId: "advCarousel",
+    trackSelector: ".bi-adv-track",
+    itemSelector: ".bi-adv-item",
+    sets: 3,
+    interval: 3800,
+    easeMs: 520,
+    centerFocus: true
+  });
+
+  createLoopCarousel({
+    containerId: "eventCarousel",
+    trackSelector: ".bi-adv-track",
+    itemSelector: ".bi-adv-item",
+    sets: 3,
+    interval: 4000,
+    easeMs: 520,
+    centerFocus: true
+  });
+
+  createLoopCarousel({
+    containerId: "shopCarousel",
+    trackSelector: ".bi-adv-track",
+    itemSelector: ".bi-adv-item",
+    sets: 3,
+    interval: 3800,
+    easeMs: 520,
+    centerFocus: true
+  });
 });

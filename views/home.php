@@ -211,10 +211,10 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
         </div>
       </div>
       
-      <!-- Optional Nav Arrows for Desktop -->
+      <!-- Pink Circular Nav Arrows (Desktop, Tablet & Mobile) -->
       <?php if (count($advancedAds) > 1): ?>
-        <button class="bi-adv-nav bi-adv-prev" id="advPrev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
-        <button class="bi-adv-nav bi-adv-next" id="advNext" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-prev" id="advPrev" aria-label="Previous brand"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next" id="advNext" aria-label="Next brand"><i class="bi bi-chevron-right"></i></button>
       <?php endif; ?>
     </div>
   </div>
@@ -271,28 +271,34 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
       </a>
     </div>
 
-    <!-- Infinite Marquee Carousel -->
-    <div class="bi-marquee-outer" id="featuredMarqueeOuter">
-      <div class="bi-marquee-track" id="featuredMarqueeTrack">
+    <!-- Infinite Featured Listings Carousel (1 card on mobile, 2 tablet, 3 desktop) -->
+    <div class="bi-adv-carousel-container bi-featured-carousel-wrap position-relative">
+      <div class="bi-marquee-outer" id="featuredMarqueeOuter">
+        <div class="bi-marquee-track" id="featuredMarqueeTrack">
 
-        <?php
-        // Need at least enough cards to fill viewport × 2 for seamless loop.
-        // We render 3 sets: original + 2 clones. JS reads totalWidth of 1 set
-        // and resets scroll when it hits the end of the first set.
-        $sets = 3;
-        for ($s = 0; $s < $sets; $s++):
-          foreach ($featured as $listing):
-        ?>
-          <div class="bi-marquee-item" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
-            <?php include BASE_PATH . 'views/partials/listing_card.php'; ?>
-          </div>
-        <?php
-          endforeach;
-        endfor;
-        ?>
+          <?php
+          // Render 3 identical sets so users can swipe infinitely left or right.
+          // JS starts at Set 1 (middle) and wraps seamlessly without jumping.
+          $sets = count($featured) > 1 ? 3 : 1;
+          for ($s = 0; $s < $sets; $s++):
+            foreach ($featured as $listing):
+          ?>
+            <div class="bi-marquee-item" <?= $s !== 0 ? 'aria-hidden="true"' : '' ?>>
+              <?php include BASE_PATH . 'views/partials/listing_card.php'; ?>
+            </div>
+          <?php
+            endforeach;
+          endfor;
+          ?>
 
-      </div><!-- /track -->
-    </div><!-- /outer -->
+        </div><!-- /track -->
+      </div><!-- /outer -->
+
+      <?php if (count($featured) > 1): ?>
+        <button type="button" class="bi-adv-nav bi-adv-prev" id="featuredPrev" aria-label="Previous featured listing"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next" id="featuredNext" aria-label="Next featured listing"><i class="bi bi-chevron-right"></i></button>
+      <?php endif; ?>
+    </div>
 
   </div>
 </section>
@@ -502,8 +508,10 @@ if ($homeEventsEnabled && !empty($events)):
           ?>
         </div>
       </div>
-      <button class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous" onclick="navigateCarousel('eventCarousel', -1)"><i class="bi bi-chevron-left"></i></button>
-      <button class="bi-adv-nav bi-adv-next shadow" aria-label="Next" onclick="navigateCarousel('eventCarousel', 1)"><i class="bi bi-chevron-right"></i></button>
+      <?php if (count($events) > 1): ?>
+        <button type="button" class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous event"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next shadow" aria-label="Next event"><i class="bi bi-chevron-right"></i></button>
+      <?php endif; ?>
     </div>
   </div>
 </section>
@@ -564,8 +572,10 @@ if ($homeEventsEnabled && !empty($events)):
           ?>
         </div>
       </div>
-      <button class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous" onclick="navigateCarousel('shopCarousel', -1)"><i class="bi bi-chevron-left"></i></button>
-      <button class="bi-adv-nav bi-adv-next shadow" aria-label="Next" onclick="navigateCarousel('shopCarousel', 1)"><i class="bi bi-chevron-right"></i></button>
+      <?php if (count($products) > 1): ?>
+        <button type="button" class="bi-adv-nav bi-adv-prev shadow" aria-label="Previous product"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="bi-adv-nav bi-adv-next shadow" aria-label="Next product"><i class="bi bi-chevron-right"></i></button>
+      <?php endif; ?>
     </div>
   </div>
 </section>
