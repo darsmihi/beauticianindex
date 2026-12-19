@@ -112,7 +112,9 @@
 <!-- Search Autocomplete -->
 <script src="<?= APP_URL ?>assets/js/autocomplete.js" defer></script>
 <!-- Custom JS -->
-<script src="<?= APP_URL ?>assets/js/main.js" defer></script>
+<script src="<?= APP_URL ?>assets/js/main.js?v=<?= @filemtime(BASE_PATH.'assets/js/main.js') ?: APP_VERSION ?>" defer></script>
+<!-- Single-button EN <-> Malayalam Translator -->
+<script src="<?= APP_URL ?>assets/js/translate.js?v=<?= @filemtime(BASE_PATH.'assets/js/translate.js') ?: APP_VERSION ?>" defer></script>
 
 <!-- Floating WhatsApp Button -->
 <a href="https://wa.me/919656508622" 

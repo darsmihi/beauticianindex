@@ -93,11 +93,21 @@
       <?php endif; ?>
     </a>
 
-    <!-- Mobile toggle -->
-    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-            aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+    <!-- Mobile controls: Language toggle + Hamburger -->
+    <div class="d-flex align-items-center gap-2 d-lg-none">
+      <button type="button"
+              class="btn btn-sm bi-lang-toggle notranslate"
+              translate="no"
+              aria-label="Switch language to Malayalam"
+              title="മലയാളത്തിലേക്ക് മാറ്റുക">
+        <i class="bi bi-translate"></i>
+        <span class="bi-lang-label">മലയാളം</span>
+      </button>
+      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
 
     <div class="collapse navbar-collapse bi-nav-collapse" id="mainNav">
 
@@ -148,7 +158,19 @@
           <a class="nav-link bi-nav-link <?= activeTab('events') ?>" href="<?= APP_URL ?>index.php?page=events">Events</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link bi-nav-link <?= activeTab('shop') ?>" href="<?= APP_URL ?>index.php?page=search&cat=4">Shop</a>
+          <a class="nav-link bi-nav-link <?= activeTab('shop') ?>" href="<?= APP_URL ?>index.php?page=shop">Shop</a>
+        </li>
+
+        <!-- Desktop single-button language switch (EN <-> മലയാളം) -->
+        <li class="nav-item d-none d-lg-flex align-items-center ms-lg-1">
+          <button type="button"
+                  class="btn btn-sm bi-lang-toggle notranslate"
+                  translate="no"
+                  aria-label="Switch language to Malayalam"
+                  title="മലയാളത്തിലേക്ക് മാറ്റുക">
+            <i class="bi bi-translate"></i>
+            <span class="bi-lang-label">മലയാളം</span>
+          </button>
         </li>
 
         <?php if (isLoggedIn()): $u = currentUser(); ?>
@@ -214,5 +236,8 @@
   </div>
 </div>
 <?php endif; ?>
+<!-- Hidden Google Translate mount point (controlled by single-button toggle) -->
+<div id="google_translate_element" class="bi-gt-hidden" aria-hidden="true"></div>
+
 <!-- Main Content Anchor (WCAG 2.2 AA) -->
 <main id="main-content">

@@ -3923,3 +3923,52 @@ body,
 .accordion-button {
   color-scheme: light only;
 }
+
+/* ── Single-Button EN <-> Malayalam Language Toggle ─────────── */
+.bi-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--bi-beauty-bush, #ecb1bc);
+  background: var(--bi-vanilla, #fdf0f3);
+  color: var(--bi-hibiscus, #a62a60);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.bi-lang-toggle:hover,
+.bi-lang-toggle:focus-visible,
+.bi-lang-toggle.is-ml {
+  background: var(--bi-hibiscus, #a62a60);
+  border-color: var(--bi-hibiscus, #a62a60);
+  color: #ffffff;
+}
+
+/* Hide Google Translate default banner/toolbar/tooltip chrome */
+.bi-gt-hidden,
+.goog-te-banner-frame.skiptranslate,
+.goog-te-balloon-frame,
+#goog-gt-tt,
+.goog-tooltip,
+.goog-tooltip:hover,
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0 !important;
+  position: static !important;
+}
+
+.goog-text-highlight {
+  background: transparent !important;
+  box-shadow: none !important;
+}

@@ -142,7 +142,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
           <div class="col-12 col-md-3 position-relative">
             <input type="text" name="city" id="homeCityInput" class="form-control bi-mega-input ps-4 pe-5"
                    placeholder="📍 City or area">
-            <button type="button" id="homeDetectCityBtn" title="Detect my location" class="btn btn-sm position-absolute" style="right: 18px; top: 50%; transform: translateY(-50%); color: var(--bi-primary); z-index: 10;">
+            <button type="button" id="homeDetectCityBtn" title="Detect my location" class="btn btn-sm position-absolute" style="right: 18px; top: 50%; transform: translateY(-50%); color: var(--bi-hibiscus, #a62a60); z-index: 10;">
               <i class="bi bi-crosshair" id="homeDetectCityIcon"></i>
             </button>
           </div>
@@ -303,7 +303,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
   <div class="container-xl">
     <div class="row align-items-center">
       <div class="col-lg-6 mb-4 mb-lg-0">
-        <h2 class="fw-800 mb-3" style="color:var(--bi-primary)">Why List Your Business On Our Beauty Portal?</h2>
+        <h2 class="fw-800 mb-3" style="color:var(--bi-hibiscus, #a62a60)">Why List Your Business On Our Beauty Portal?</h2>
         <p class="text-muted mb-4">Join hundreds of successful beauty professionals and grow your business today.</p>
         <ul class="list-unstyled mb-4">
           <li class="mb-3 d-flex align-items-start">
