@@ -136,7 +136,7 @@ include BASE_PATH . 'views/partials/header.php';
 
       <!-- Main content -->
       <div class="col-lg-8">
-        <h1 class="fw-800 mb-2"><?= h($listing['name']) ?></h1>
+        <h1 class="fw-800 mb-2 notranslate" translate="no"><?= h($listing['name']) ?></h1>
 
         <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
           <div class="d-flex align-items-center gap-1">
@@ -390,7 +390,7 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-telephone text-success mt-1"></i>
               <div>
                 <small class="text-muted d-block fw-600">Phone</small>
-                <a href="tel:<?= h($listing['phone']) ?>" class="fw-600 text-decoration-none">
+                <a href="tel:<?= h($listing['phone']) ?>" class="fw-600 text-decoration-none notranslate" translate="no">
                   <?= h($listing['phone']) ?>
                 </a>
               </div>
@@ -402,7 +402,7 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-envelope text-primary mt-1"></i>
               <div>
                 <small class="text-muted d-block fw-600">Email</small>
-                <a href="mailto:<?= h($listing['email']) ?>" class="fw-600 text-decoration-none text-break">
+                <a href="mailto:<?= h($listing['email']) ?>" class="fw-600 text-decoration-none text-break notranslate" translate="no">
                   <?= h($listing['email']) ?>
                 </a>
               </div>
@@ -437,6 +437,37 @@ include BASE_PATH . 'views/partials/header.php';
     </div>
   </div>
 </section>
+
+<?php
+$stickyPhone = trim((string)($listing['phone'] ?? ''));
+$stickyWa    = trim((string)($listing['whatsapp'] ?? $stickyPhone));
+$stickyMap   = !empty($listing['map_url'])
+    ? safeUrl($listing['map_url'])
+    : (!empty($listing['lat']) && !empty($listing['lng'])
+        ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
+        : MAPS_BASE . $addr);
+if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
+<!-- Mobile Sticky Bottom CTA Bar -->
+<div class="bi-sticky-cta d-flex d-md-none gap-2 align-items-center" role="region" aria-label="Quick contact actions">
+  <?php if ($stickyPhone !== ''): ?>
+    <a href="tel:<?= h($stickyPhone) ?>" class="btn btn-danger fw-700 d-flex align-items-center justify-content-center">
+      <i class="bi bi-telephone-fill"></i>Call
+    </a>
+  <?php endif; ?>
+  <?php if ($stickyWa !== ''): ?>
+    <a href="<?= formatWhatsAppUrl($stickyWa) ?>" target="_blank" rel="noopener noreferrer"
+       class="btn btn-success fw-700 d-flex align-items-center justify-content-center">
+      <i class="bi bi-whatsapp"></i>WhatsApp
+    </a>
+  <?php endif; ?>
+  <?php if ($stickyMap !== ''): ?>
+    <a href="<?= $stickyMap ?>" target="_blank" rel="noopener noreferrer"
+       class="btn btn-primary fw-700 d-flex align-items-center justify-content-center">
+      <i class="bi bi-geo-alt-fill"></i>Map
+    </a>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <?php
 $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' . "\n" .

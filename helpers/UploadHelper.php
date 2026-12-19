@@ -57,6 +57,9 @@ function uploadFile(
     finfo_close($finfo);
 
     if (!$realMime || !in_array($realMime, $allowedMimes, true)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Upload rejected: disallowed MIME type', ['folder' => $folder, 'mime' => $realMime ?: 'unknown', 'orig_name' => (string)($file['name'] ?? '')]);
+        }
         return [
             'ok'    => false,
             'path'  => null,
@@ -68,11 +71,17 @@ function uploadFile(
     $origName = $file['name'] ?? '';
     // Block multiple extensions / null bytes
     if (str_contains($origName, "\0") || preg_match('/\.(php|phtml|phar|cgi|pl|sh|exe|jsp|asp|htaccess)/i', $origName)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Upload rejected: dangerous filename/extension', ['folder' => $folder, 'orig_name' => $origName]);
+        }
         return ['ok' => false, 'path' => null, 'error' => 'Disallowed file name or extension.'];
     }
 
     $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
     if (!in_array($ext, $allowedExts, true)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Upload rejected: disallowed extension', ['folder' => $folder, 'ext' => $ext, 'orig_name' => $origName]);
+        }
         return [
             'ok'    => false,
             'path'  => null,
@@ -82,9 +91,15 @@ function uploadFile(
 
     // Additional check: Ensure mime and extension are compatible
     if (str_starts_with($realMime, 'image/') && in_array($ext, EXT_VIDEOS, true)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Upload rejected: image MIME with video extension', ['folder' => $folder, 'mime' => $realMime, 'ext' => $ext]);
+        }
         return ['ok' => false, 'path' => null, 'error' => 'MIME type does not match extension.'];
     }
     if (str_starts_with($realMime, 'video/') && in_array($ext, EXT_IMAGES, true)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Upload rejected: video MIME with image extension', ['folder' => $folder, 'mime' => $realMime, 'ext' => $ext]);
+        }
         return ['ok' => false, 'path' => null, 'error' => 'MIME type does not match extension.'];
     }
 
@@ -92,6 +107,9 @@ function uploadFile(
     if (str_starts_with($realMime, 'image/') && $realMime !== 'image/svg+xml') {
         $imgInfo = @getimagesize($file['tmp_name']);
         if ($imgInfo === false || empty($imgInfo[0]) || empty($imgInfo[1])) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Upload rejected: invalid image binary', ['folder' => $folder, 'mime' => $realMime, 'orig_name' => $origName]);
+            }
             return ['ok' => false, 'path' => null, 'error' => 'Uploaded file is not a valid image.'];
         }
     }

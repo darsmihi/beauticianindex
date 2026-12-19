@@ -79,6 +79,9 @@ class PaymentController {
                 'user_id'           => isLoggedIn() ? currentUser()['user_id'] : null,
                 'temp_listing_data' => $listingData,
             ]);
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Free ₹0 order created', ['order_id' => $freeOrderId, 'coupon' => $listingData['applied_coupon'] ?? null]);
+            }
 
             if (isLoggedIn()) {
                 $this->createListingForLoggedInUser($freeOrderId);
@@ -101,6 +104,9 @@ class PaymentController {
                 'amount'            => $finalAmountPaise,
                 'temp_listing_data' => $listingData,
             ]);
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Local dev simulated order created', ['order_id' => $devOrderId, 'amount_paise' => $finalAmountPaise]);
+            }
 
             if (isLoggedIn()) {
                 $this->createListingForLoggedInUser($devOrderId);
@@ -126,12 +132,18 @@ class PaymentController {
         $response = $this->razorpayCreateOrder($orderData);
 
         if (!$response || empty($response['id'])) {
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Razorpay order creation failed', ['amount_paise' => $finalAmountPaise]);
+            }
             flash('Unable to create payment order. Please try again.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=add_listing&step=5');
             return;
         }
 
         $razorpayOrderId = $response['id'];
+        if (class_exists('Logger')) {
+            Logger::payment('INFO', 'Razorpay order created', ['order_id' => $razorpayOrderId, 'amount_paise' => $finalAmountPaise, 'coupon' => $listingData['applied_coupon'] ?? null]);
+        }
 
         // Save payment record (listing not yet created — temp data stored as JSON)
         $pm = new PaymentModel();
@@ -185,6 +197,10 @@ class PaymentController {
                 if ($sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
                     (new PaymentModel())->markFailed($orderId);
                 }
+                if (class_exists('Logger')) {
+                    Logger::payment('WARNING', 'Payment signature invalid', ['order_id' => $orderId, 'payment_id' => $paymentId]);
+                    Logger::security('WARNING', 'Invalid Razorpay callback signature', ['order_id' => $orderId]);
+                }
                 flash('Payment signature invalid. Please contact support.', FLASH_ERROR);
                 redirect(APP_URL . 'index.php?page=add_listing');
                 return;
@@ -195,9 +211,15 @@ class PaymentController {
         $pm = new PaymentModel();
         $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
         if (!$payment) {
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Verified payment order not found in DB', ['order_id' => $orderId, 'payment_id' => $paymentId]);
+            }
             flash('Payment record not found. Please contact support.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=add_listing');
             return;
+        }
+        if (class_exists('Logger')) {
+            Logger::payment('INFO', 'Payment verified and marked paid', ['order_id' => $orderId, 'payment_id' => $paymentId]);
         }
 
         unset($_SESSION['checkout_order_id'], $_SESSION['applied_coupon_code']);
@@ -232,6 +254,9 @@ class PaymentController {
         $signature = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] ?? '';
         $expected  = hash_hmac('sha256', $rawBody, $webhookSecret);
         if ($signature === '' || !hash_equals($expected, $signature)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Invalid Razorpay webhook signature');
+            }
             http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'Invalid signature']);
             return;
@@ -263,9 +288,15 @@ class PaymentController {
         $pm      = new PaymentModel();
         $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
         if (!$payment) {
+            if (class_exists('Logger')) {
+                Logger::payment('WARNING', 'Webhook order not found', ['event' => $event, 'order_id' => $orderId, 'payment_id' => $paymentId]);
+            }
             // Return 200 so Razorpay doesn't retry forever for unknown orders
             echo json_encode(['ok' => false, 'error' => 'Order not found']);
             return;
+        }
+        if (class_exists('Logger')) {
+            Logger::payment('INFO', 'Webhook processed', ['event' => $event, 'order_id' => $orderId, 'payment_id' => $paymentId]);
         }
 
         // If user_id is already attached (logged-in checkout where browser closed), activate listing immediately
@@ -283,6 +314,9 @@ class PaymentController {
         $sessionOrderId = (string)($_SESSION['checkout_order_id'] ?? '');
         if ($orderId !== '' && $sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
             (new PaymentModel())->markFailed($orderId);
+            if (class_exists('Logger')) {
+                Logger::payment('WARNING', 'Payment failed callback received', ['order_id' => $orderId]);
+            }
             unset($_SESSION['checkout_order_id']);
         }
         flash('Payment was not completed. Please try again.', FLASH_ERROR);

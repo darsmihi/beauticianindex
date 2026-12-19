@@ -31,6 +31,9 @@ if (session_status() === PHP_SESSION_NONE) {
     $lastActivity = (int)($_SESSION['_last_activity'] ?? $now);
 
     if (($now - $lastActivity) > $idleLimit || ($now - $createdAt) > $maxLimit) {
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Session expired', ['uid' => $_SESSION['user']['user_id'] ?? null, 'reason' => ($now - $lastActivity) > $idleLimit ? 'idle' : 'max_age']);
+        }
         $_SESSION = [];
         session_regenerate_id(true);
         $_SESSION['flash'] = ['message' => 'Your session has expired. Please log in again.', 'type' => 'warning'];
@@ -71,6 +74,9 @@ function verifyCsrf(): void {
     }
     $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($token) || $token === '' || !hash_equals(csrfToken(), $token)) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'CSRF verification failed', ['page' => $_GET['page'] ?? ($GLOBALS['currentPage'] ?? '')]);
+        }
         http_response_code(403);
         flash('Invalid security token. Please try again.', FLASH_ERROR);
         redirect(APP_URL);
@@ -211,6 +217,9 @@ function requireLogin(string $intendedUrl = ''): void {
 function requireAdmin(): void {
     requireLogin();
     if (!isAdmin()) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Unauthorized admin access attempt', ['uid' => currentUser()['user_id'] ?? null, 'role' => currentUser()['role'] ?? null]);
+        }
         flash('Access denied.', FLASH_ERROR);
         redirect(APP_URL);
     }

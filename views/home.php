@@ -327,6 +327,17 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
             <span class="fw-600 text-dark">Build trust with verified listings and customer reviews.</span>
           </li>
         </ul>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
+            <i class="bi bi-calendar-check me-1" style="color:var(--bi-hibiscus)"></i><?= (int)$priceData['duration_days'] ?>-Day Visibility
+          </span>
+          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
+            <i class="bi bi-whatsapp text-success me-1"></i>Direct WhatsApp Leads
+          </span>
+          <span class="badge rounded-pill bg-white text-dark border px-3 py-2 shadow-sm fw-600">
+            <i class="bi bi-star-fill text-warning me-1"></i>Reviews &amp; Maps
+          </span>
+        </div>
         <div class="alert alert-info border-info bg-white shadow-sm border-start border-4" style="border-left-color:var(--bi-sunglo) !important;">
           <i class="bi bi-info-circle-fill me-2" style="color:var(--bi-sunglo)"></i>
           Listing is valid for <strong><?= (int)$priceData['duration_days'] ?> days</strong> and requires renewal after expiry.

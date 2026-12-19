@@ -46,6 +46,41 @@ $selectedCatId = $categoryId;
       </div>
     </form>
 
+    <!-- Active filter chips -->
+    <?php
+    $activeFilters = [];
+    if ($query !== '') {
+        $activeFilters[] = ['label' => 'Search: "' . $query . '"', 'params' => array_filter(['page' => 'search', 'city' => $city, 'cat' => $selectedCatId ?: null, 'featured' => !empty($featuredOnly) ? 1 : null])];
+    }
+    if ($city !== '') {
+        $activeFilters[] = ['label' => 'City: ' . $city, 'params' => array_filter(['page' => 'search', 'q' => $query, 'cat' => $selectedCatId ?: null, 'featured' => !empty($featuredOnly) ? 1 : null])];
+    }
+    if ($selectedCatId > 0) {
+        $selCatName = 'Category';
+        foreach ($categories as $c) {
+            if ((int)$c['category_id'] === $selectedCatId) { $selCatName = $c['name']; break; }
+        }
+        $activeFilters[] = ['label' => $selCatName, 'params' => array_filter(['page' => 'search', 'q' => $query, 'city' => $city, 'featured' => !empty($featuredOnly) ? 1 : null])];
+    }
+    if (!empty($featuredOnly)) {
+        $activeFilters[] = ['label' => 'Featured Only', 'params' => array_filter(['page' => 'search', 'q' => $query, 'city' => $city, 'cat' => $selectedCatId ?: null])];
+    }
+    if (!empty($activeFilters)): ?>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="small text-muted fw-600">Active filters:</span>
+        <?php foreach ($activeFilters as $af): ?>
+          <a href="<?= APP_URL . 'index.php?' . http_build_query($af['params']) ?>"
+             class="badge rounded-pill bg-white text-dark border px-3 py-2 text-decoration-none d-inline-flex align-items-center gap-1 shadow-sm"
+             title="Remove filter">
+            <?= h($af['label']) ?> <i class="bi bi-x-lg text-muted" style="font-size:0.7rem;"></i>
+          </a>
+        <?php endforeach; ?>
+        <a href="<?= APP_URL ?>index.php?page=search" class="small fw-600 text-decoration-none ms-1" style="color:var(--bi-hibiscus);">
+          Clear All
+        </a>
+      </div>
+    <?php endif; ?>
+
     <!-- Results header -->
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
       <h2 class="fs-5 fw-700 mb-0">

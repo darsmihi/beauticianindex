@@ -86,15 +86,23 @@
         <img src="<?= APP_URL ?>assets/images/logo-full.png"
              class="bi-brand-logo" height="44" alt="<?= APP_NAME ?>">
       <?php else: ?>
-        <div class="d-flex flex-column">
+        <div class="d-flex flex-column notranslate" translate="no">
           <span class="bi-brand-text"><?= APP_NAME ?></span>
           <span class="bi-brand-tag"><?= APP_TAGLINE ?></span>
         </div>
       <?php endif; ?>
     </a>
 
-    <!-- Mobile controls: Language toggle + Hamburger -->
+    <!-- Mobile controls: Search icon + Language toggle + Hamburger -->
     <div class="d-flex align-items-center gap-2 d-lg-none">
+      <button type="button"
+              class="btn btn-sm btn-light border rounded-circle d-inline-flex align-items-center justify-content-center"
+              style="width:36px;height:36px;"
+              aria-label="Open search"
+              title="Search"
+              onclick="var nav=document.getElementById('mainNav');if(nav&&typeof bootstrap!=='undefined'){bootstrap.Collapse.getOrCreateInstance(nav).show();setTimeout(function(){var inp=nav.querySelector('.bi-ham-input');if(inp)inp.focus();},260);}">
+        <i class="bi bi-search" style="color:var(--bi-hibiscus);"></i>
+      </button>
       <button type="button"
               class="btn btn-sm bi-lang-toggle notranslate"
               translate="no"
@@ -111,7 +119,11 @@
 
     <div class="collapse navbar-collapse bi-nav-collapse" id="mainNav">
 
-      <!-- Desktop search bar (md+) -->
+      <!-- Desktop search bar (hidden on homepage where hero search is primary) -->
+      <?php
+      $navCurPage = $GLOBALS['currentPage'] ?? ($_GET['page'] ?? 'home');
+      $isHomeNav  = ($navCurPage === 'home' || $navCurPage === '');
+      if (!$isHomeNav): ?>
       <form class="d-none d-lg-flex mx-3 flex-grow-1 bi-navbar-search position-relative"
             action="<?= APP_URL ?>index.php" method="GET">
         <input type="hidden" name="page" value="search">
@@ -127,6 +139,7 @@
           </button>
         </div>
       </form>
+      <?php endif; ?>
 
       <!-- Mobile search (inside hamburger, hidden on lg+) -->
       <div class="bi-hamburger-search d-lg-none px-2 pt-3 pb-2">

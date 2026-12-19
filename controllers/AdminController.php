@@ -17,6 +17,12 @@ require_once BASE_PATH . 'helpers/UploadHelper.php';
 
 class AdminController {
 
+    private function auditLog(string $action, array $ctx = []): void {
+        if (class_exists('Logger')) {
+            Logger::admin('INFO', $action, $ctx);
+        }
+    }
+
     // ── Dashboard overview ────────────────────────────────────
     public function index(): void {
         requireAdmin();
@@ -57,6 +63,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new ListingModel())->toggleFeatured($id);
+        $this->auditLog('Listing featured toggled', ['listing_id' => $id]);
         cacheInvalidateAll();
         flash('Featured status updated.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_listings');
@@ -66,6 +73,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new ListingModel())->toggleStatus($id);
+        $this->auditLog('Listing status toggled', ['listing_id' => $id]);
         cacheInvalidateAll();
         flash('Listing status updated.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_listings');
@@ -87,6 +95,7 @@ class AdminController {
                 }
             }
         }
+        $this->auditLog('Listing deleted', ['listing_id' => $id, 'name' => $listing['name'] ?? null]);
         cacheInvalidateAll();
         flash('Listing deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_listings');
@@ -229,6 +238,7 @@ class AdminController {
         }
         (new ServiceModel())->saveForListing($id, $svcs);
 
+        $this->auditLog('Listing updated', ['listing_id' => $id, 'name' => $name, 'status' => $updateData['status']]);
         cacheInvalidateAll();
         flash('Listing updated successfully.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_listings');
@@ -304,6 +314,7 @@ class AdminController {
         }
         if (!empty($svcs)) (new ServiceModel())->saveForListing($listingId, $svcs);
 
+        $this->auditLog('Listing added by admin', ['listing_id' => $listingId, 'name' => $name]);
         cacheInvalidateAll();
         flash('Listing added successfully!', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_listings');
@@ -354,6 +365,7 @@ class AdminController {
             'description' => trim($_POST['cat_desc'] ?? ''),
             'sort_order'  => (int)($_POST['sort_order'] ?? 0),
         ]);
+        $this->auditLog('Category added', ['name' => $name]);
         cacheInvalidateAll();
         flash('Category added.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_categories');
@@ -366,6 +378,7 @@ class AdminController {
             flash('Cannot delete: category has active listings.', FLASH_ERROR);
         } else {
             (new CategoryModel())->delete($id);
+            $this->auditLog('Category deleted', ['category_id' => $id]);
             cacheInvalidateAll();
             flash('Category deleted.', FLASH_SUCCESS);
         }
@@ -453,6 +466,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new ReviewModel())->delete($id);
+        $this->auditLog('Review deleted', ['review_id' => $id]);
         cacheInvalidateAll();
         flash('Review deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_reviews');
@@ -522,6 +536,7 @@ class AdminController {
         if ($ad && !empty($ad['mobile_image'])) {
             deleteUploadFile($ad['mobile_image']);
         }
+        $this->auditLog('Ad deleted', ['ad_id' => $id]);
         cacheInvalidateAll();
         flash('Ad deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_ads');
@@ -531,6 +546,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new AdModel())->toggleActive($id);
+        $this->auditLog('Ad toggled', ['ad_id' => $id]);
         cacheInvalidateAll();
         redirect(APP_URL . 'index.php?page=admin_ads');
     }
@@ -697,6 +713,7 @@ class AdminController {
         if ($ad && !empty($ad['mobile_image'])) {
             deleteUploadFile($ad['mobile_image']);
         }
+        $this->auditLog('Advanced ad deleted', ['ad_id' => $id]);
         cacheInvalidateAll();
         flash('Ad deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_advanced_ads');
@@ -707,6 +724,7 @@ class AdminController {
         verifyCsrf();
         require_once BASE_PATH . 'models/AdvancedAdModel.php';
         (new AdvancedAdModel())->toggleActive($id);
+        $this->auditLog('Advanced ad toggled', ['ad_id' => $id]);
         cacheInvalidateAll();
         redirect(APP_URL . 'index.php?page=admin_advanced_ads');
     }
@@ -851,6 +869,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new EventModel())->toggleStatus($id);
+        $this->auditLog('Event toggled', ['event_id' => $id]);
         cacheInvalidateAll();
         flash('Event status updated.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_events');
@@ -860,6 +879,7 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
         (new EventModel())->delete($id);
+        $this->auditLog('Event deleted', ['event_id' => $id]);
         cacheInvalidateAll();
         flash('Event deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_events');
@@ -1091,6 +1111,7 @@ class AdminController {
         verifyCsrf();
         require_once BASE_PATH . 'models/ProductModel.php';
         (new ProductModel())->toggleActive($id);
+        $this->auditLog('Product toggled', ['product_id' => $id]);
         cacheInvalidateAll();
         flash('Product visibility updated.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_products');
@@ -1101,6 +1122,7 @@ class AdminController {
         verifyCsrf();
         require_once BASE_PATH . 'models/ProductModel.php';
         (new ProductModel())->delete($id);
+        $this->auditLog('Product deleted', ['product_id' => $id]);
         cacheInvalidateAll();
         flash('Product deleted permanently.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_products');
@@ -1142,6 +1164,7 @@ class AdminController {
                 'duration_days' => $durationDays,
                 'is_active' => $isActive
             ]);
+            $this->auditLog('Pricing updated', ['plan' => $planName, 'base_price_paise' => $basePrice, 'duration_days' => $durationDays]);
             flash('Pricing updated successfully!', FLASH_SUCCESS);
         }
         redirect(APP_URL . 'index.php?page=admin_pricing');
@@ -1184,9 +1207,11 @@ class AdminController {
             $pm = new PricingModel();
             if ($id > 0) {
                 $pm->updatePromotion($id, $data);
+                $this->auditLog('Promotion updated', ['promo_id' => $id, 'name' => $name, 'type' => $type, 'value' => $value]);
                 flash('Promotion updated.', FLASH_SUCCESS);
             } else {
                 $pm->createPromotion($data);
+                $this->auditLog('Promotion created', ['name' => $name, 'type' => $type, 'value' => $value]);
                 flash('Promotion created.', FLASH_SUCCESS);
             }
         }
@@ -1198,6 +1223,7 @@ class AdminController {
         verifyCsrf();
         require_once BASE_PATH . 'models/PricingModel.php';
         (new PricingModel())->deletePromotion($id);
+        $this->auditLog('Promotion deleted', ['promo_id' => $id]);
         flash('Promotion deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_promotions');
     }
@@ -1248,6 +1274,7 @@ class AdminController {
             $pm = new PricingModel();
             if ($id > 0) {
                 $pm->updateCoupon($id, $data);
+                $this->auditLog('Coupon updated', ['coupon_id' => $id, 'code' => $code, 'type' => $type, 'value' => $value]);
                 flash('Coupon updated.', FLASH_SUCCESS);
             } else {
                 // Must ensure code is unique if new
@@ -1259,6 +1286,7 @@ class AdminController {
                     return;
                 }
                 $pm->createCoupon($data);
+                $this->auditLog('Coupon created', ['code' => $code, 'type' => $type, 'value' => $value]);
                 flash('Coupon created.', FLASH_SUCCESS);
             }
         }
@@ -1270,6 +1298,7 @@ class AdminController {
         verifyCsrf();
         require_once BASE_PATH . 'models/PricingModel.php';
         (new PricingModel())->deleteCoupon($id);
+        $this->auditLog('Coupon deleted', ['coupon_id' => $id]);
         flash('Coupon deleted.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin_coupons');
     }
@@ -1340,6 +1369,7 @@ class AdminController {
         $model = new CouponSalesModel();
         $rows = $model->getAllForExport();
         $customFields = $model->getCustomFields();
+        $this->auditLog('Coupon sales CSV exported', ['row_count' => count($rows)]);
 
         $filename = 'coupon_sales_' . date('Y-m-d_His') . '.csv';
         header('Content-Type: text/csv; charset=utf-8');
@@ -1521,6 +1551,7 @@ class AdminController {
         ]);
         $_SESSION['user']['pw_fp'] = passwordFingerprint($newHash);
         session_regenerate_id(true);
+        $this->auditLog('Admin password changed', ['uid' => $admin['user_id'] ?? null]);
 
         flash('Password updated successfully.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=admin');

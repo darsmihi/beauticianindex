@@ -182,6 +182,9 @@ class AuthController {
 
         $user = $this->users->findById($userId);
         loginUser($user);
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Account registered', ['uid' => $userId, 'email' => strtolower($email)]);
+        }
         flash('Account created successfully!', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=dashboard');
     }
@@ -208,6 +211,9 @@ class AuthController {
 
         // Rate Limiting (Check if blocked without incrementing counter on valid attempts)
         if (RateLimiter::isBlocked('login', 5, 900)) { // 5 failed attempts per 15 mins (900s)
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Login rate-limited', ['email' => strtolower($email)]);
+            }
             flash('Too many failed login attempts. Please try again in 15 minutes.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=login');
             return;
@@ -217,6 +223,9 @@ class AuthController {
         if (!$user || !password_verify($password, $user['password_hash'] ?? '')) {
             // Increment rate limiter ONLY on failed credentials
             RateLimiter::hit('login');
+            if (class_exists('Logger')) {
+                Logger::auth('WARNING', 'Login failed: invalid credentials', ['email' => strtolower($email)]);
+            }
 
             flash('Invalid email or password.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=login');
@@ -227,6 +236,9 @@ class AuthController {
         RateLimiter::clear('login');
 
         if (!$user['is_active']) {
+            if (class_exists('Logger')) {
+                Logger::auth('WARNING', 'Login blocked: account disabled', ['uid' => $user['user_id'] ?? null, 'email' => strtolower($email)]);
+            }
             flash('Your account has been disabled. Contact support.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=login');
             return;
@@ -241,6 +253,9 @@ class AuthController {
         }
 
         loginUser($user);
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Login success', ['uid' => $user['user_id'] ?? null, 'email' => strtolower($email), 'role' => $user['role'] ?? null]);
+        }
         flash('Welcome back, ' . h($user['name']) . '!', FLASH_SUCCESS);
         $redirect = $_SESSION['intended_url'] ?? '';
         unset($_SESSION['intended_url']);
@@ -258,6 +273,10 @@ class AuthController {
 
     // ── Logout ───────────────────────────────────────────────
     public function handleLogout(): void {
+        $uid = currentUser()['user_id'] ?? null;
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Logout', ['uid' => $uid]);
+        }
         logoutUser();
         flash('You have been logged out.', FLASH_INFO);
         redirect(APP_URL);
@@ -293,6 +312,9 @@ class AuthController {
             $token = $resetModel->createToken($email);
             $resetLink = APP_URL . 'index.php?page=reset_password&token=' . urlencode($token);
             MailHelper::sendPasswordReset($email, $user['name'] ?? 'User', $resetLink);
+            if (class_exists('Logger')) {
+                Logger::auth('INFO', 'Password reset requested', ['uid' => $user['user_id'] ?? null, 'email' => strtolower($email)]);
+            }
         }
 
         // Always show the same friendly message to avoid user email enumeration
@@ -365,6 +387,9 @@ class AuthController {
 
         // Consume and delete the token
         $resetModel->deleteToken($token);
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Password reset completed', ['uid' => $user['user_id'] ?? null, 'email' => strtolower($record['email'] ?? '')]);
+        }
 
         flash('Your password has been successfully reset! Please sign in with your new password.', FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=login');
@@ -401,6 +426,9 @@ class AuthController {
 
         $returnedState = (string)($_GET['state'] ?? '');
         if (empty($storedState) || empty($returnedState) || !hash_equals($storedState, $returnedState) || (time() - $stateTime > 600)) {
+            if (class_exists('Logger')) {
+                Logger::auth('WARNING', 'Google OAuth state mismatch or expired');
+            }
             flash('OAuth state mismatch or session expired. Please try again.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=login');
             return;
@@ -478,6 +506,9 @@ class AuthController {
         }
 
         loginUser($user);
+        if (class_exists('Logger')) {
+            Logger::auth('INFO', 'Google OAuth login success', ['uid' => $user['user_id'] ?? null, 'email' => $email, 'linked_listing' => $linkedListing]);
+        }
         flash('Signed in with Google!' . ($linkedListing ? ' Your listing is now live.' : ''), FLASH_SUCCESS);
         redirect(APP_URL . 'index.php?page=' . ($user['role'] === ROLE_ADMIN ? 'admin' : 'dashboard'));
     }

@@ -96,6 +96,21 @@ $u = currentUser();
               default    => 'bg-secondary',
           };
           $img = !empty($l['image']) ? UPLOAD_URL . h($l['image']) : APP_URL . 'assets/images/placeholder.jpg';
+          $expiryBadge = '';
+          if (!empty($l['end_date'])) {
+              $endTs = strtotime((string)$l['end_date']);
+              if ($endTs !== false) {
+                  $daysLeft = (int)floor(($endTs - time()) / 86400);
+                  $endFmt   = date('d M Y', $endTs);
+                  if ($daysLeft < 0) {
+                      $expiryBadge = '<span class="badge bg-danger small"><i class="bi bi-exclamation-circle me-1"></i>Expired ' . h($endFmt) . '</span>';
+                  } elseif ($daysLeft <= 30) {
+                      $expiryBadge = '<span class="badge bg-warning text-dark small"><i class="bi bi-hourglass-split me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
+                  } else {
+                      $expiryBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle small"><i class="bi bi-calendar-check me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
+                  }
+              }
+          }
           ?>
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
             <div class="card-body p-3">
@@ -112,6 +127,7 @@ $u = currentUser();
                     <?php if ($l['is_featured']): ?>
                       <span class="badge bg-warning text-dark small"><i class="bi bi-star-fill me-1"></i>Featured</span>
                     <?php endif; ?>
+                    <?= $expiryBadge ?>
                   </div>
                 </div>
               </div>
@@ -161,7 +177,7 @@ $u = currentUser();
               <tr>
                 <th>Listing</th>
                 <th>Category</th>
-                <th>Status</th>
+                <th>Status &amp; Validity</th>
                 <th>Rating</th>
                 <th class="text-center">Actions</th>
               </tr>
@@ -176,6 +192,21 @@ $u = currentUser();
                     default    => 'bg-secondary',
                 };
                 $img = !empty($l['image']) ? UPLOAD_URL . h($l['image']) : APP_URL . 'assets/images/placeholder.jpg';
+                $expiryBadge = '';
+                if (!empty($l['end_date'])) {
+                    $endTs = strtotime((string)$l['end_date']);
+                    if ($endTs !== false) {
+                        $daysLeft = (int)floor(($endTs - time()) / 86400);
+                        $endFmt   = date('d M Y', $endTs);
+                        if ($daysLeft < 0) {
+                            $expiryBadge = '<span class="badge bg-danger small"><i class="bi bi-exclamation-circle me-1"></i>Expired ' . h($endFmt) . '</span>';
+                        } elseif ($daysLeft <= 30) {
+                            $expiryBadge = '<span class="badge bg-warning text-dark small"><i class="bi bi-hourglass-split me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
+                        } else {
+                            $expiryBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle small"><i class="bi bi-calendar-check me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
+                        }
+                    }
+                }
                 ?>
                 <tr>
                   <td>
@@ -190,10 +221,14 @@ $u = currentUser();
                     </div>
                   </td>
                   <td><span class="badge bg-light text-dark border"><?= h($l['category_name']) ?></span></td>
-                  <td><span class="badge <?= $statusBadge ?>"><?= ucfirst(h($l['status'])) ?></span>
-                    <?php if ($l['is_featured']): ?>
-                      <span class="badge bg-warning text-dark ms-1"><i class="bi bi-star-fill me-1"></i>Featured</span>
-                    <?php endif; ?>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
+                      <span class="badge <?= $statusBadge ?>"><?= ucfirst(h($l['status'])) ?></span>
+                      <?php if ($l['is_featured']): ?>
+                        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Featured</span>
+                      <?php endif; ?>
+                      <?= $expiryBadge ?>
+                    </div>
                   </td>
                   <td>
                     <span class="fw-600"><?= number_format((float)$l['avg_rating'], 1) ?></span>

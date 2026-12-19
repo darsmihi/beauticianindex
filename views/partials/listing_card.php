@@ -36,7 +36,7 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
     <div class="card-body d-flex flex-column pb-0">
       <h5 class="card-title fw-700 mb-1">
         <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>"
-           class="text-decoration-none text-dark">
+           class="text-decoration-none text-dark notranslate" translate="no">
           <?= h($listing['name']) ?>
         </a>
       </h5>
@@ -68,7 +68,13 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
             <i class="bi bi-whatsapp me-1"></i>WhatsApp
           </a>
         <?php endif; ?>
-        <a href="<?= MAPS_BASE . $addr ?>" target="_blank"
+        <?php if (!$phone && !$wa): ?>
+          <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>"
+             class="btn btn-outline-secondary btn-sm flex-fill fw-600">
+            <i class="bi bi-eye me-1"></i>View Details
+          </a>
+        <?php endif; ?>
+        <a href="<?= MAPS_BASE . $addr ?>" target="_blank" rel="noopener noreferrer"
            class="btn btn-primary btn-sm flex-fill fw-600">
           <i class="bi bi-map me-1"></i>Map
         </a>

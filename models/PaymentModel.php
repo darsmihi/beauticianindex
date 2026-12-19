@@ -293,13 +293,21 @@ class PaymentModel {
             if (isset($_SESSION['user']['user_id']) && (int)$_SESSION['user']['user_id'] === $userId && ($_SESSION['user']['role'] ?? '') === ROLE_END) {
                 $_SESSION['user']['role'] = ROLE_BUSINESS;
             }
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Order finalized and listing activated', ['order_id' => $orderId, 'listing_id' => $listingId, 'uid' => $userId]);
+            }
 
             return ['ok' => true, 'listing_id' => $listingId, 'already_linked' => false, 'error' => null];
         } catch (Throwable $e) {
             if ($ownTx && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-            error_log('PaymentModel::finalizePaidOrder error (' . $orderId . '): ' . $e->getMessage());
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Order finalization failed', ['order_id' => $orderId, 'uid' => $userId, 'error' => $e->getMessage()]);
+                Logger::logThrowable($e, 'ERROR', ['order_id' => $orderId]);
+            } else {
+                error_log('PaymentModel::finalizePaidOrder error (' . $orderId . '): ' . $e->getMessage());
+            }
             return ['ok' => false, 'listing_id' => null, 'already_linked' => false, 'error' => $e->getMessage()];
         }
     }

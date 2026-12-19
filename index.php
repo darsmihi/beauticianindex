@@ -35,32 +35,13 @@ if ($debugEnabled) {
     error_reporting(E_ALL);
 } else {
     ini_set('display_errors', 0);
-    error_reporting(0);
+    // Keep reporting all errors internally so Logger captures them privately
+    error_reporting(E_ALL);
 }
 
-// ── Global Exception Handler ──────────────────────────────────
-set_exception_handler(function (\Throwable $e) use ($debugEnabled) {
-    // Log the error securely
-    $logFile = BASE_PATH . 'config/error.log';
-    $timestamp = date('Y-m-d H:i:s');
-    error_log("[$timestamp] " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine() . "\n", 3, $logFile);
-
-    // If strictly in debug mode, show it
-    if ($debugEnabled) {
-        echo '<pre style="padding:20px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;">';
-        echo "<b>Fatal Error:</b> " . htmlspecialchars($e->getMessage()) . "\n\n";
-        echo htmlspecialchars($e->getTraceAsString());
-        echo '</pre>';
-        exit;
-    }
-
-    // Generic safe 500 response
-    http_response_code(500);
-    echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>500 Internal Error</title>';
-    echo '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8f9fa;color:#212529;display:flex;align-items:center;justify-content:center;height:100vh;margin:0} .box{background:#fff;padding:2rem 3rem;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.08);text-align:center;} h1{color:#dc3545;margin-top:0;} p{color:#6c757d;margin-bottom:0;}</style></head>';
-    echo '<body><div class="box"><h1>Server Error</h1><p>Something went wrong on our end. Our team has been notified.</p></div></body></html>';
-    exit;
-});
+// ── Private Developer-Only Logger & Global Handlers ───────────
+require_once BASE_PATH . 'helpers/Logger.php';
+Logger::registerHandlers($debugEnabled);
 
 // ── Auto-detect APP_URL (with Host header allowlist) ─────────
 // Prefers BI_APP_URL from .env when set; otherwise validates HTTP_HOST.
@@ -306,6 +287,7 @@ switch ($page) {
         $isDevIpLoopback = in_array($devIp, ['127.0.0.1', '::1'], true)
             || (bool)preg_match('/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/', $devIp);
         if (!defined('LOCAL_DEV_LOGIN') || LOCAL_DEV_LOGIN !== true || !$isDevIpLoopback || $isProdHost) {
+            Logger::security('WARNING', 'Blocked dev_login probe', ['ip' => $devIp]);
             http_response_code(403);
             flash('Dev login is not available in this environment.', FLASH_ERROR);
             redirect(APP_URL);
@@ -804,8 +786,14 @@ switch ($page) {
         include BASE_PATH . 'views/legal/subscription.php';
         break;
 
-    // ── 404 ──────────────────────────────────────────────────
+    // ── 404 (or stealth developer-only log viewer) ────────────
     default:
+        $devLogSlug = trim((string)(getenv('BI_DEV_LOG_SLUG') ?: 'dev_logs'));
+        if ($devLogSlug !== '' && hash_equals($devLogSlug, $page)) {
+            require_once BASE_PATH . 'controllers/DevLogController.php';
+            (new DevLogController())->handle();
+            break;
+        }
         http_response_code(404);
         include BASE_PATH . 'views/404.php';
 }

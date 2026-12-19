@@ -65,6 +65,25 @@ It ensures updates **never** overwrite your live `.env`, customer `uploads/`, da
    - Secret: exact match of `BI_RZP_WEBHOOK_SECRET`
    - Events: `payment.captured`, `order.paid`
 5. **Check permissions:** Directories `0755`, files `0644`. Ensure `uploads/`, `cache/`, and `storage/` are writable by PHP.
+6. **Set up Private Developer-Only Logs (outside `public_html`):**
+   ```bash
+   mkdir -p /home/u194459539/bi_private_logs
+   chmod 700 /home/u194459539/bi_private_logs
+   ```
+   Add to your production `.env`:
+   - `BI_LOG_DIR=/home/u194459539/bi_private_logs/`
+   - `BI_LOG_RETENTION_DAYS=60`
+   - Optional web viewer (leave `BI_DEV_LOG_KEY` empty for SSH-only mode, returning `404` to everyone including normal admins):
+     - `BI_DEV_LOG_KEY=<32+ random characters or bcrypt hash>`
+     - `BI_DEV_LOG_SLUG=<unguessable custom slug>`
+     - `BI_DEV_LOG_IPS=<optional comma-separated static IPs>`
+   Read logs anytime over SSH (even if MySQL or Apache has an error):
+   ```bash
+   cd /home/u194459539/domains/beauticianindex.com/public_html
+   php helpers/dev_logs_cli.php errors --tail=50
+   php helpers/dev_logs_cli.php auth --grep=failed
+   php helpers/dev_logs_cli.php req REQ-XXXXXXXX
+   ```
 
 ---
 

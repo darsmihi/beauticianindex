@@ -721,10 +721,16 @@ $couponCode = $priceData['coupon_code'];
       <i class="bi bi-arrow-left me-1"></i>Back
     </a>
     <div class="text-end">
+      <?php
+      $isDevBypass = isEligibleForLocalPaymentBypass();
+      $isFreeTotal = ((int)($priceData['final_amount'] ?? 0) === 0);
+      ?>
       <button class="btn fw-700 btn-lg px-4 px-md-5" type="submit" id="proceedPayBtn" disabled 
               style="background-color:var(--bi-hibiscus); color:white; border:none">
-        <i class="bi <?= isEligibleForLocalPaymentBypass() ? 'bi-check2-circle' : 'bi-lock' ?> me-2"></i>Proceed to Pay <span id="btnPayAmount">₹<?= number_format($finalPrice) ?></span>
-        <?= isEligibleForLocalPaymentBypass() ? '<span class="badge bg-light text-dark ms-2 small" style="font-size:0.75rem">Dev Mode</span>' : '' ?>
+        <i class="bi <?= ($isFreeTotal || $isDevBypass) ? 'bi-check2-circle' : 'bi-lock' ?> me-2" id="proceedPayIcon"></i>
+        <span id="proceedPayLabel"><?= $isFreeTotal ? 'Publish Listing Free' : 'Proceed to Pay' ?></span>
+        <span id="btnPayAmount" class="notranslate" translate="no" <?= $isFreeTotal ? 'style="display:none"' : '' ?>>₹<?= number_format($finalPrice) ?></span>
+        <?= $isDevBypass ? '<span class="badge bg-light text-dark ms-2 small" style="font-size:0.75rem">Dev Mode</span>' : '' ?>
       </button>
       <div id="agreeHint" class="form-text text-muted mt-1">Check the subscription agreement box above to continue.</div>
     </div>
@@ -787,7 +793,21 @@ $couponCode = $priceData['coupon_code'];
         let disc = pd.discount / 100;
         
         document.getElementById('summaryFinalPrice').innerText = '₹' + finalAmt.toLocaleString('en-IN');
-        document.getElementById('btnPayAmount').innerText = '₹' + finalAmt.toLocaleString('en-IN');
+        var payAmtEl = document.getElementById('btnPayAmount');
+        var payLabelEl = document.getElementById('proceedPayLabel');
+        var payIconEl = document.getElementById('proceedPayIcon');
+        if (finalAmt <= 0) {
+            if (payLabelEl) payLabelEl.innerText = 'Publish Listing Free';
+            if (payAmtEl) payAmtEl.style.display = 'none';
+            if (payIconEl) payIconEl.className = 'bi bi-check2-circle me-2';
+        } else {
+            if (payLabelEl) payLabelEl.innerText = 'Proceed to Pay';
+            if (payAmtEl) {
+                payAmtEl.style.display = '';
+                payAmtEl.innerText = '₹' + finalAmt.toLocaleString('en-IN');
+            }
+            if (payIconEl) payIconEl.className = 'bi <?= isEligibleForLocalPaymentBypass() ? 'bi-check2-circle' : 'bi-lock' ?> me-2';
+        }
 
         let dRow = document.getElementById('summaryDiscountRow');
         if (disc > 0) {
