@@ -36,7 +36,7 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
     <div class="card-body d-flex flex-column pb-0">
       <h5 class="card-title fw-700 mb-1">
         <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>"
-           class="text-decoration-none text-dark notranslate" translate="no">
+           class="text-decoration-none text-dark">
           <?= h($listing['name']) ?>
         </a>
       </h5>

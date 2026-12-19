@@ -136,7 +136,7 @@ include BASE_PATH . 'views/partials/header.php';
 
       <!-- Main content -->
       <div class="col-lg-8">
-        <h1 class="fw-800 mb-2 notranslate" translate="no"><?= h($listing['name']) ?></h1>
+        <h1 class="fw-800 mb-2"><?= h($listing['name']) ?></h1>
 
         <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
           <div class="d-flex align-items-center gap-1">
@@ -390,7 +390,7 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-telephone text-success mt-1"></i>
               <div>
                 <small class="text-muted d-block fw-600">Phone</small>
-                <a href="tel:<?= h($listing['phone']) ?>" class="fw-600 text-decoration-none notranslate" translate="no">
+                <a href="tel:<?= h($listing['phone']) ?>" class="fw-600 text-decoration-none">
                   <?= h($listing['phone']) ?>
                 </a>
               </div>
@@ -402,7 +402,7 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-envelope text-primary mt-1"></i>
               <div>
                 <small class="text-muted d-block fw-600">Email</small>
-                <a href="mailto:<?= h($listing['email']) ?>" class="fw-600 text-decoration-none text-break notranslate" translate="no">
+                <a href="mailto:<?= h($listing['email']) ?>" class="fw-600 text-decoration-none text-break">
                   <?= h($listing['email']) ?>
                 </a>
               </div>

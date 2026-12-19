@@ -729,7 +729,7 @@ $couponCode = $priceData['coupon_code'];
               style="background-color:var(--bi-hibiscus); color:white; border:none">
         <i class="bi <?= ($isFreeTotal || $isDevBypass) ? 'bi-check2-circle' : 'bi-lock' ?> me-2" id="proceedPayIcon"></i>
         <span id="proceedPayLabel"><?= $isFreeTotal ? 'Publish Listing Free' : 'Proceed to Pay' ?></span>
-        <span id="btnPayAmount" class="notranslate" translate="no" <?= $isFreeTotal ? 'style="display:none"' : '' ?>>₹<?= number_format($finalPrice) ?></span>
+        <span id="btnPayAmount" <?= $isFreeTotal ? 'style="display:none"' : '' ?>>₹<?= number_format($finalPrice) ?></span>
         <?= $isDevBypass ? '<span class="badge bg-light text-dark ms-2 small" style="font-size:0.75rem">Dev Mode</span>' : '' ?>
       </button>
       <div id="agreeHint" class="form-text text-muted mt-1">Check the subscription agreement box above to continue.</div>

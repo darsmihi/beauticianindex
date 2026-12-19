@@ -86,14 +86,14 @@
         <img src="<?= APP_URL ?>assets/images/logo-full.png"
              class="bi-brand-logo" height="44" alt="<?= APP_NAME ?>">
       <?php else: ?>
-        <div class="d-flex flex-column notranslate" translate="no">
+        <div class="d-flex flex-column">
           <span class="bi-brand-text"><?= APP_NAME ?></span>
           <span class="bi-brand-tag"><?= APP_TAGLINE ?></span>
         </div>
       <?php endif; ?>
     </a>
 
-    <!-- Mobile controls: Search icon + Language toggle + Hamburger -->
+    <!-- Mobile controls: Search icon + Hamburger -->
     <div class="d-flex align-items-center gap-2 d-lg-none">
       <button type="button"
               class="btn btn-sm btn-light border rounded-circle d-inline-flex align-items-center justify-content-center"
@@ -102,14 +102,6 @@
               title="Search"
               onclick="var nav=document.getElementById('mainNav');if(nav&&typeof bootstrap!=='undefined'){bootstrap.Collapse.getOrCreateInstance(nav).show();setTimeout(function(){var inp=nav.querySelector('.bi-ham-input');if(inp)inp.focus();},260);}">
         <i class="bi bi-search" style="color:var(--bi-hibiscus);"></i>
-      </button>
-      <button type="button"
-              class="btn btn-sm bi-lang-toggle notranslate"
-              translate="no"
-              aria-label="Switch language to Malayalam"
-              title="മലയാളത്തിലേക്ക് മാറ്റുക">
-        <i class="bi bi-translate"></i>
-        <span class="bi-lang-label">മലയാളം</span>
       </button>
       <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
               aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
@@ -172,18 +164,6 @@
         </li>
         <li class="nav-item">
           <a class="nav-link bi-nav-link <?= activeTab('shop') ?>" href="<?= APP_URL ?>index.php?page=shop">Shop</a>
-        </li>
-
-        <!-- Desktop single-button language switch (EN <-> മലയാളം) -->
-        <li class="nav-item d-none d-lg-flex align-items-center ms-lg-1">
-          <button type="button"
-                  class="btn btn-sm bi-lang-toggle notranslate"
-                  translate="no"
-                  aria-label="Switch language to Malayalam"
-                  title="മലയാളത്തിലേക്ക് മാറ്റുക">
-            <i class="bi bi-translate"></i>
-            <span class="bi-lang-label">മലയാളം</span>
-          </button>
         </li>
 
         <?php if (isLoggedIn()): $u = currentUser(); ?>
@@ -249,8 +229,5 @@
   </div>
 </div>
 <?php endif; ?>
-<!-- Hidden Google Translate mount point (controlled by single-button toggle) -->
-<div id="google_translate_element" class="bi-gt-hidden" aria-hidden="true"></div>
-
 <!-- Main Content Anchor (WCAG 2.2 AA) -->
 <main id="main-content">
