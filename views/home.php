@@ -236,9 +236,9 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
 <!-- ═══ ALL CATEGORIES ════════════════════════════════════════ -->
 <section class="bi-section py-5">
   <div class="container-xl">
-    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
-      <h2 class="bi-section-title mb-3 mb-md-0">All Categories</h2>
-      <a href="<?= APP_URL ?>index.php?page=search" class="btn btn-outline-warning btn-sm px-4">
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-4">
+      <h2 class="bi-section-title mb-0">All Categories</h2>
+      <a href="<?= APP_URL ?>index.php?page=search" class="btn btn-outline-warning btn-sm px-4 bi-section-more-btn">
         Browse All <i class="bi bi-arrow-right ms-1"></i>
       </a>
     </div>
@@ -274,17 +274,17 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
 <?php if (!empty($featured)): ?>
 <section class="bi-section bi-featured-section py-5">
   <div class="container-xl">
-    <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-4">
       <h2 class="bi-section-title mb-0">
         <span class="bi-featured-label"><i class="bi bi-star-fill me-1"></i>Featured</span>Listings
       </h2>
-      <a href="<?= APP_URL ?>index.php?page=search&featured=1" class="btn btn-outline-warning btn-sm px-4">
+      <a href="<?= APP_URL ?>index.php?page=search&featured=1" class="btn btn-outline-warning btn-sm px-4 bi-section-more-btn">
         View All <i class="bi bi-arrow-right ms-1"></i>
       </a>
     </div>
 
     <!-- Infinite Featured Listings Carousel (1 card on mobile, 2 tablet, 3 desktop) -->
-    <div class="bi-adv-carousel-container bi-featured-carousel-wrap position-relative">
+    <div class="bi-adv-carousel-container bi-adv-carousel-container--cards bi-featured-carousel-wrap position-relative">
       <div class="bi-marquee-outer" id="featuredMarqueeOuter">
         <div class="bi-marquee-track" id="featuredMarqueeTrack">
 
@@ -459,13 +459,13 @@ if ($homeEventsEnabled && !empty($events)):
 ?>
 <section class="bi-section py-5" style="background:var(--bi-bg)">
   <div class="container-xl">
-    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
-      <h2 class="bi-section-title mb-3 mb-md-0">Upcoming Events</h2>
-      <a href="<?= APP_URL ?>index.php?page=events" class="btn btn-outline-warning btn-sm px-4">
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-4">
+      <h2 class="bi-section-title mb-0">Upcoming Events</h2>
+      <a href="<?= APP_URL ?>index.php?page=events" class="btn btn-outline-warning btn-sm px-4 bi-section-more-btn">
         View All <i class="bi bi-arrow-right ms-1"></i>
       </a>
     </div>
-    <div class="bi-adv-carousel-container position-relative">
+    <div class="bi-adv-carousel-container bi-adv-carousel-container--cards position-relative">
       <div class="bi-adv-carousel dynamic-carousel" id="eventCarousel">
         <div class="bi-adv-track">
           <?php
@@ -558,13 +558,13 @@ if ($homeEventsEnabled && !empty($events)):
 <?php if (!empty($products)): ?>
 <section class="bi-section py-5 bg-light">
   <div class="container-xl">
-    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between mb-4 text-center text-md-start">
-      <h2 class="bi-section-title mb-3 mb-md-0">Beauty Shop</h2>
-      <a href="<?= APP_URL ?>index.php?page=shop" class="btn btn-outline-warning btn-sm px-4">
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-4">
+      <h2 class="bi-section-title mb-0">Beauty Shop</h2>
+      <a href="<?= APP_URL ?>index.php?page=shop" class="btn btn-outline-warning btn-sm px-4 bi-section-more-btn">
         Shop All <i class="bi bi-arrow-right ms-1"></i>
       </a>
     </div>
-    <div class="bi-adv-carousel-container position-relative">
+    <div class="bi-adv-carousel-container bi-adv-carousel-container--cards position-relative">
       <div class="bi-adv-carousel dynamic-carousel" id="shopCarousel">
         <div class="bi-adv-track">
           <?php

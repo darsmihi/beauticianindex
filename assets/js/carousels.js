@@ -124,9 +124,19 @@ document.addEventListener("DOMContentLoaded", function () {
     let initialized = false;
     let lastActiveDot = 0;
 
+    function isCenterMode() {
+      return useCenter && window.innerWidth >= 992;
+    }
+
     function getCenterPad() {
-      if (!useCenter || window.innerWidth < 576 || !items[0]) return 0;
+      if (!isCenterMode() || !items[0]) return 0;
       return Math.max(0, Math.round((scroller.clientWidth - items[0].offsetWidth) / 2));
+    }
+
+    function getItemLeft(idx) {
+      if (!items.length) return 0;
+      const clamped = Math.max(0, Math.min(items.length - 1, idx));
+      return Math.max(0, Math.round(items[clamped].offsetLeft - getCenterPad()));
     }
 
     function syncDots(activeIdx) {
@@ -148,7 +158,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function highlightCenter(skipDotSync) {
-      if (!useCenter || window.innerWidth < 576) {
+      if (!isCenterMode()) {
         items.forEach((it) => it.classList.remove("bi-adv-center"));
         if (!skipDotSync) syncDotsFromScroll();
         return;
@@ -193,16 +203,14 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       if (cardW <= 0) return;
 
-      oneSetW = hasLoop ? setCount * cardW : 0;
+      oneSetW = (hasLoop && items[setCount])
+        ? Math.max(1, Math.round(items[setCount].offsetLeft - first.offsetLeft))
+        : (hasLoop ? setCount * cardW : 0);
 
       // Start at middle copy (Set 1) so users can swipe left OR right seamlessly.
-      // When centerFocus is enabled on tablet/desktop, center Set 1's first card (Dot 0).
+      // When centerFocus is enabled on desktop (>= 992px), center Set 1's first card (Dot 0).
       if (hasLoop && (resetToMiddle || !initialized)) {
-        let initialLeft = oneSetW;
-        if (useCenter && window.innerWidth >= 576 && items[setCount]) {
-          const firstMid = items[setCount];
-          initialLeft = Math.max(0, Math.round(firstMid.offsetLeft - (scroller.clientWidth - firstMid.offsetWidth) / 2));
-        }
+        const initialLeft = items[setCount] ? getItemLeft(setCount) : oneSetW;
         const prevSnap = scroller.style.scrollSnapType;
         scroller.style.scrollSnapType = "none";
         isProgrammatic = true;
@@ -217,11 +225,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function wrapScrollValue(val) {
       if (!hasLoop || oneSetW <= 0) return val;
-      const centerPad = getCenterPad();
-      const minBound = Math.max(0, oneSetW - centerPad) - cardW * 0.55;
-      const maxBound = oneSetW * 2 - centerPad;
-      if (val < minBound) return val + oneSetW;
-      if (val >= maxBound) return val - oneSetW;
+      const setStart = items[setCount] ? getItemLeft(setCount) : Math.max(0, oneSetW - getCenterPad());
+      const setEnd   = items[setCount * 2] ? getItemLeft(setCount * 2) : Math.max(0, oneSetW * 2 - getCenterPad());
+      const minBound = setStart - cardW * 0.55;
+      const maxBound = setEnd - 2;
+      if (val < minBound) return Math.round(val + oneSetW);
+      if (val >= maxBound) return Math.round(val - oneSetW);
       return val;
     }
 
@@ -304,7 +313,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const eased = 1 - Math.pow(1 - progress, 4);
         scroller.scrollLeft = start + distance * eased;
 
-        if (useCenter && window.innerWidth >= 576) {
+        if (isCenterMode()) {
           highlightCenter(isSeekingDots);
         } else if (!isSeekingDots) {
           syncDotsFromScroll();
@@ -341,8 +350,8 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       const currentIdx = Math.round((scroller.scrollLeft + centerPad) / cardW);
-      const nextIdx = currentIdx + direction;
-      let target = nextIdx * cardW - centerPad;
+      const nextIdx = Math.max(0, Math.min(items.length - 1, currentIdx + direction));
+      let target = getItemLeft(nextIdx);
 
       // Clamp gracefully for non-looping carousels
       if (!hasLoop) {
@@ -383,14 +392,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const idx = ((targetIdx % setCount) + setCount) % setCount;
       let target;
       if (hasLoop) {
-        if (useCenter && window.innerWidth >= 576 && items[setCount + idx]) {
-          const item = items[setCount + idx];
-          target = Math.round(item.offsetLeft - (scroller.clientWidth - item.offsetWidth) / 2);
-        } else {
-          target = oneSetW + idx * cardW;
-        }
+        target = items[setCount + idx] ? getItemLeft(setCount + idx) : (oneSetW + idx * cardW);
       } else {
-        target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, idx * cardW));
+        target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, getItemLeft(idx)));
       }
 
       syncDots(idx);
@@ -479,7 +483,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Track manual scrolling & silently wrap after momentum stops
     scroller.addEventListener("scroll", function () {
-      if (useCenter && window.innerWidth >= 576) {
+      if (isCenterMode()) {
         highlightCenter(isSeekingDots);
       } else if (!isSeekingDots) {
         syncDotsFromScroll();
@@ -519,10 +523,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const oldW = cardW;
         measure(false);
         if (oldW !== cardW && hasLoop && cardW > 0) {
-          const pad = getCenterPad();
           scroller.style.scrollSnapType = "none";
           isProgrammatic = true;
-          scroller.scrollLeft = Math.max(0, (setCount + lastActiveDot) * cardW - pad);
+          scroller.scrollLeft = getItemLeft(setCount + lastActiveDot);
           scroller.style.scrollSnapType = "";
           requestAnimationFrame(() => { isProgrammatic = false; });
         }
