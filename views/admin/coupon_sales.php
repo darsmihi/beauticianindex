@@ -493,23 +493,23 @@ include BASE_PATH . 'views/partials/header.php';
             </div>
 
             <!-- Dynamic Custom Fields -->
-            <?php foreach ($customFields as $cf): ?>
+            <?php foreach ($customFields as $cf): $cfKey = h((string)$cf['field_key']); ?>
               <div class="col-md-6">
                 <label class="form-label">
                   <?= h($cf['field_name']) ?> 
                   <?php if ($cf['is_required']): ?><span class="text-danger">*</span><?php endif; ?>
                 </label>
                 <?php if ($cf['field_type'] === 'textarea'): ?>
-                  <textarea name="custom_fields[<?= $cf['field_key'] ?>]" id="cs_cf_<?= $cf['field_key'] ?>"
+                  <textarea name="custom_fields[<?= $cfKey ?>]" id="cs_cf_<?= $cfKey ?>"
                             class="form-control" rows="2" <?= $cf['is_required'] ? 'required' : '' ?>></textarea>
                 <?php elseif ($cf['field_type'] === 'date'): ?>
-                  <input type="date" name="custom_fields[<?= $cf['field_key'] ?>]" id="cs_cf_<?= $cf['field_key'] ?>"
+                  <input type="date" name="custom_fields[<?= $cfKey ?>]" id="cs_cf_<?= $cfKey ?>"
                          class="form-control" <?= $cf['is_required'] ? 'required' : '' ?>>
                 <?php elseif ($cf['field_type'] === 'number'): ?>
-                  <input type="number" name="custom_fields[<?= $cf['field_key'] ?>]" id="cs_cf_<?= $cf['field_key'] ?>"
+                  <input type="number" name="custom_fields[<?= $cfKey ?>]" id="cs_cf_<?= $cfKey ?>"
                          class="form-control" step="any" <?= $cf['is_required'] ? 'required' : '' ?>>
                 <?php else: ?>
-                  <input type="text" name="custom_fields[<?= $cf['field_key'] ?>]" id="cs_cf_<?= $cf['field_key'] ?>"
+                  <input type="text" name="custom_fields[<?= $cfKey ?>]" id="cs_cf_<?= $cfKey ?>"
                          class="form-control" <?= $cf['is_required'] ? 'required' : '' ?>>
                 <?php endif; ?>
               </div>

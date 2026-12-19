@@ -774,7 +774,7 @@ class AdminController {
                 $mobilePath = $mr['path'];
             } else {
                 flash('Mobile image error: ' . $mr['error'], FLASH_ERROR);
-                redirect(APP_URL . 'index.php?page=admin_edit_ad&id=' . $id);
+                redirect(APP_URL . 'index.php?page=admin_edit_advanced_ad&id=' . $id);
                 return;
             }
         }

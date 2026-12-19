@@ -199,9 +199,9 @@ switch ($page) {
             'p'        => $_GET['p'] ?? 1
         ];
         
-        // Save user's searched city context globally
+        // Save user's searched city context globally (clamped to 80 chars to avoid cookie bloat)
         if (isset($_GET['city'])) {
-            $userCity = trim($_GET['city']);
+            $userCity = mb_substr(trim((string)$_GET['city']), 0, 80);
             $isCookieSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || (($_SERVER['SERVER_PORT'] ?? 80) == 443)
                 || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

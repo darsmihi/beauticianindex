@@ -110,23 +110,30 @@ class MailHelper {
     }
 
     private static function deliver(string $toEmail, string $subject, string $body): bool {
+        // Guard against CR/LF email header injection
+        $safeTo      = preg_replace('/[\r\n]+/', '', trim($toEmail));
+        $safeSubject = preg_replace('/[\r\n]+/', ' ', trim($subject));
+        if (!filter_var($safeTo, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
         $fromEmail = getenv('BI_SMTP_FROM') ?: (defined('SUPPORT_EMAIL') ? SUPPORT_EMAIL : 'info@beauticianindex.com');
         $sent      = false;
 
         $smtpHost = trim((string)(getenv('BI_SMTP_HOST') ?: ''));
         if ($smtpHost !== '') {
-            $sent = self::sendViaSmtp($toEmail, $subject, $body, $fromEmail);
+            $sent = self::sendViaSmtp($safeTo, $safeSubject, $body, $fromEmail);
         }
 
         if (!$sent) {
             $headers = [
                 'MIME-Version: 1.0',
                 'Content-type: text/html; charset=utf-8',
-                'From: ' . APP_NAME . ' <' . $fromEmail . '>',
-                'Reply-To: ' . $fromEmail,
+                'From: ' . APP_NAME . ' <' . preg_replace('/[\r\n]+/', '', $fromEmail) . '>',
+                'Reply-To: ' . preg_replace('/[\r\n]+/', '', $fromEmail),
                 'X-Mailer: PHP/' . phpversion()
             ];
-            $sent = @mail($toEmail, $subject, $body, implode("\r\n", $headers));
+            $sent = @mail($safeTo, $safeSubject, $body, implode("\r\n", $headers));
         }
 
         return $sent;

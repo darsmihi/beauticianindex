@@ -7,16 +7,18 @@
 class HomeController {
 
     public function index(): void {
-        $userCity  = trim($_GET['city'] ?? $_COOKIE['user_city'] ?? '');
-        $cacheFile = BASE_PATH . 'cache/home_' . md5($userCity) . '.html';
-        $cacheTime = 300; // 5 minutes
+        $userCity  = mb_substr(trim((string)($_GET['city'] ?? $_COOKIE['user_city'] ?? '')), 0, 80);
+        // Only serve/store shared anonymous HTML cache when no city filter or personal flash banner is active
+        $isCacheable = !isLoggedIn() && empty($_SESSION['flash']) && $userCity === '';
+        $cacheFile   = BASE_PATH . 'cache/home_default.html';
+        $cacheTime   = 300; // 5 minutes
 
-        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime && !isLoggedIn()) {
+        if ($isCacheable && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime) {
             readfile($cacheFile);
             return;
         }
 
-        if (!isLoggedIn()) {
+        if ($isCacheable) {
             ob_start();
         }
 
@@ -37,11 +39,11 @@ class HomeController {
 
         include BASE_PATH . 'views/home.php';
 
-        if (!isLoggedIn()) {
+        if ($isCacheable) {
             $html = ob_get_contents();
             ob_end_flush();
-            if ($html !== false) {
-                @file_put_contents($cacheFile, $html);
+            if ($html !== false && http_response_code() === 200 && empty($_SESSION['flash'])) {
+                @file_put_contents($cacheFile, $html, LOCK_EX);
             }
         }
     }

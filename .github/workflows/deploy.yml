@@ -66,6 +66,7 @@ jobs:
             --exclude='storage/' \
             --exclude='cache/*.html' \
             --exclude='cache/*.dat' \
+            --exclude='cache/*.xml' \
             --exclude='database/.migrated' \
             --exclude='database/*.sqlite' \
             --exclude='*.log' \
@@ -76,11 +77,11 @@ jobs:
             --exclude='README.md' \
             ./ "${{ secrets.HOSTINGER_SSH_USER }}@${{ secrets.HOSTINGER_SSH_HOST }}:${{ secrets.HOSTINGER_PROD_PATH }}"
 
-      - name: Clear page & object cache after deploy
+      - name: Clear page, object & sitemap cache after deploy
         run: |
           ssh -p "${{ secrets.HOSTINGER_SSH_PORT || 65002 }}" -i ~/.ssh/id_deploy \
             "${{ secrets.HOSTINGER_SSH_USER }}@${{ secrets.HOSTINGER_SSH_HOST }}" \
-            "rm -f ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.html ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.dat"
+            "rm -f ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.html ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.dat ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.xml"
 
   # Optional: duplicate deploy-production as deploy-staging targeting refs/heads/staging
   # and secrets.HOSTINGER_STAGING_PATH once a staging subdomain & DB are created.
