@@ -1957,6 +1957,45 @@ h6 {
   border-radius: var(--bi-r-xl) !important;
   border: 1px solid var(--bi-hairline) !important;
   box-shadow: var(--bi-shadow-md);
+  background: var(--bi-white, #ffffff);
+}
+
+.bi-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--bi-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.bi-auth-divider::before,
+.bi-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bi-hairline);
+}
+
+.bi-google-btn {
+  height: 52px;
+  min-height: 52px !important;
+  border-radius: var(--bi-r-pill) !important;
+  background: #ffffff;
+  color: var(--bi-dark);
+  border: 1px solid var(--bi-hairline-strong) !important;
+  box-shadow: 0 1px 3px rgba(24, 8, 16, 0.04);
+  transition: background var(--bi-t-fast) var(--bi-ease),
+    border-color var(--bi-t-fast) var(--bi-ease),
+    box-shadow var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-google-btn:hover,
+.bi-google-btn:focus-visible {
+  background: #f9f9fb;
+  color: var(--bi-dark);
+  border-color: rgba(24, 8, 16, 0.22) !important;
+  box-shadow: 0 4px 12px rgba(24, 8, 16, 0.07);
 }
 
 .bi-logo-icon {
@@ -1987,9 +2026,26 @@ h6 {
     box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
-/* Fix Bootstrap .input-group border-radius & overlap when paired with .bi-form-input */
+/* Fix Bootstrap .input-group border-radius, height & focus seam when paired with .bi-form-input */
 .input-group:not(.bi-loc-group):has(> .bi-form-input) {
   flex-wrap: nowrap;
+  align-items: stretch;
+  border-radius: var(--bi-r-md);
+  transition: box-shadow var(--bi-t-fast) var(--bi-ease);
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input):focus-within {
+  box-shadow: 0 0 0 3.5px rgba(219, 108, 124, .18);
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input):focus-within > .input-group-text,
+.input-group:not(.bi-loc-group):has(> .bi-form-input):focus-within > .bi-form-input,
+.input-group:not(.bi-loc-group):has(> .bi-form-input):focus-within > .btn {
+  border-color: var(--bi-sunglo) !important;
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input):focus-within > .bi-input-icon {
+  color: var(--bi-hibiscus);
 }
 
 .input-group:not(.bi-loc-group) > .bi-form-input,
@@ -2001,33 +2057,63 @@ h6 {
 .input-group:not(.bi-loc-group) > .bi-form-input:not(:first-child) {
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
+  border-left: 0 !important;
 }
 
 .input-group:not(.bi-loc-group) > .bi-form-input:not(:last-child) {
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
+  border-right: 0 !important;
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .bi-form-input:focus {
+  box-shadow: none !important;
 }
 
 .input-group:not(.bi-loc-group):has(> .bi-form-input) > .input-group-text,
 .input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn {
-  min-height: 52px;
+  height: 48px;
+  min-height: 48px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   white-space: nowrap;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .input-group:not(.bi-loc-group):has(> .bi-form-input) > .input-group-text:first-child {
+  width: 46px;
+  padding-left: 0;
+  padding-right: 0;
+  background-color: #fdf4f6;
+  color: var(--bi-muted);
   border-radius: var(--bi-r-md) 0 0 var(--bi-r-md) !important;
-  border: 1.5px solid var(--bi-border) !important;
-  border-right: 0 !important;
+  border: 1px solid var(--bi-hairline-strong) !important;
+  border-right: 1px solid rgba(24, 8, 16, 0.06) !important;
   margin-right: 0 !important;
+  transition: border-color var(--bi-t-fast) var(--bi-ease), color var(--bi-t-fast) var(--bi-ease);
 }
 
 .input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child {
+  width: 46px;
+  padding-left: 0;
+  padding-right: 0;
+  background-color: var(--bi-white, #ffffff);
+  color: var(--bi-muted);
+  border: 1px solid var(--bi-hairline-strong) !important;
+  border-left: 0 !important;
   border-radius: 0 var(--bi-r-md) var(--bi-r-md) 0 !important;
   margin-left: 0 !important;
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+    color var(--bi-t-fast) var(--bi-ease),
+    border-color var(--bi-t-fast) var(--bi-ease);
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child:hover {
+  background-color: #fdf4f6;
+  color: var(--bi-hibiscus);
 }
 
 /* Dedicated clean join for location/map input-groups (handles hidden d-none siblings from city_state.js) */
