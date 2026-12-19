@@ -286,12 +286,41 @@ class PaymentController {
         }
 
         $pm      = new PaymentModel();
-        $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
-        if (!$payment) {
+        $existingPayment = $pm->getByOrderId($orderId);
+        if (!$existingPayment) {
             if (class_exists('Logger')) {
                 Logger::payment('WARNING', 'Webhook order not found', ['event' => $event, 'order_id' => $orderId, 'payment_id' => $paymentId]);
             }
             // Return 200 so Razorpay doesn't retry forever for unknown orders
+            echo json_encode(['ok' => false, 'error' => 'Order not found']);
+            return;
+        }
+
+        // Verify captured amount & currency match our server-stored order (defense-in-depth)
+        $webhookAmount   = isset($paymentEntity['amount']) ? (int)$paymentEntity['amount'] : null;
+        $webhookCurrency = strtoupper((string)($paymentEntity['currency'] ?? 'INR'));
+        $expectedAmount  = (int)($existingPayment['amount'] ?? 0);
+        if ($webhookAmount !== null && ($webhookAmount < $expectedAmount || $webhookCurrency !== 'INR')) {
+            if (class_exists('Logger')) {
+                Logger::payment('CRITICAL', 'Webhook amount/currency mismatch', [
+                    'event'             => $event,
+                    'order_id'          => $orderId,
+                    'payment_id'        => $paymentId,
+                    'expected_amount'   => $expectedAmount,
+                    'webhook_amount'    => $webhookAmount,
+                    'webhook_currency'  => $webhookCurrency,
+                ]);
+                Logger::security('CRITICAL', 'Razorpay webhook amount mismatch blocked', ['order_id' => $orderId]);
+            }
+            echo json_encode(['ok' => false, 'error' => 'Amount mismatch']);
+            return;
+        }
+
+        $payment = $pm->markPaidAndRecordCoupon($orderId, $paymentId, $signature);
+        if (!$payment) {
+            if (class_exists('Logger')) {
+                Logger::payment('WARNING', 'Webhook order update failed', ['event' => $event, 'order_id' => $orderId, 'payment_id' => $paymentId]);
+            }
             echo json_encode(['ok' => false, 'error' => 'Order not found']);
             return;
         }

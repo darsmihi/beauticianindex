@@ -22,8 +22,9 @@ class ListingController {
             return;
         }
 
-        // If listing is not active, restrict view to admins and listing owner only
-        if ($listing['status'] !== STATUS_ACTIVE) {
+        // If listing is not active OR subscription has expired, restrict view to admins and listing owner only
+        $isExpired = !empty($listing['end_date']) && $listing['end_date'] < date('Y-m-d');
+        if ($listing['status'] !== STATUS_ACTIVE || $isExpired) {
             $currentUserId = currentUser()['user_id'] ?? null;
             $canPreview = isAdmin() || ($currentUserId !== null && (int)$listing['user_id'] === (int)$currentUserId);
             if (!$canPreview) {
@@ -47,7 +48,8 @@ class ListingController {
         verifyCsrf();
 
         $listing = (new ListingModel())->getById($listingId);
-        if (!$listing || ($listing['status'] ?? '') !== STATUS_ACTIVE) {
+        $isExpired = $listing && !empty($listing['end_date']) && $listing['end_date'] < date('Y-m-d');
+        if (!$listing || ($listing['status'] ?? '') !== STATUS_ACTIVE || $isExpired) {
             flash('Listing not found or unavailable for reviews.', FLASH_ERROR);
             redirect(APP_URL);
             return;

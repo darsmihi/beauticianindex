@@ -67,7 +67,8 @@
       <div class="col-12 col-lg-3 text-center text-lg-start">
         <h6 class="bi-footer-heading">Contact Us</h6>
         <p class="bi-footer-contact-text mb-2">
-          <i class="bi bi-envelope me-2" style="color:var(--bi-sunglo)"></i><?= SUPPORT_EMAIL ?>
+          <i class="bi bi-envelope me-2" style="color:var(--bi-sunglo)"></i>
+          <a href="mailto:<?= SUPPORT_EMAIL ?>" style="color:inherit;text-decoration:none;"><?= SUPPORT_EMAIL ?></a>
         </p>
         <p class="bi-footer-contact-text mb-2">
           <i class="bi bi-geo-alt me-2" style="color:var(--bi-sunglo)"></i>
@@ -78,7 +79,7 @@
           <a href="tel:+919656508622" style="color:inherit;text-decoration:none;">+91 9656508622</a>
         </p>
         <div class="d-flex justify-content-center justify-content-lg-start">
-          <a href="<?= APP_URL ?>index.php?page=register"
+          <a href="<?= APP_URL ?>index.php?page=add_listing"
              class="btn btn-sm px-4 bi-btn-cta w-auto">
             <i class="bi bi-plus-circle me-1"></i>List Your Business
           </a>
@@ -92,8 +93,7 @@
   <div class="bi-footer-bottom py-3">
     <div class="container-xl d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
       <p class="bi-footer-copy mb-0">
-        &copy; <span id="footerYear"></span> <strong style="color:var(--bi-hibiscus)"><?= APP_NAME ?></strong>. All rights reserved. <span style="color:var(--bi-hibiscus);font-weight:600;">BLUEPEMA LLP</span>
-        <script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+        &copy; <?= date('Y') ?> <strong style="color:var(--bi-hibiscus)"><?= APP_NAME ?></strong>. All rights reserved. <span style="color:var(--bi-hibiscus);font-weight:600;">BLUEPEMA LLP</span>
       </p>
       <p class="bi-footer-copy mb-0">
         Design &amp; Developed by

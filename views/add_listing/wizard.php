@@ -833,9 +833,13 @@ $couponCode = $priceData['coupon_code'];
         </div><!-- /card -->
 
         <div class="text-center mt-3">
-          <a href="<?= APP_URL ?>index.php?page=reset_listing_form" class="text-muted small">
-            <i class="bi bi-arrow-counterclockwise me-1"></i>Start Over
-          </a>
+          <form action="<?= APP_URL ?>index.php?page=reset_listing_form" method="POST" class="d-inline"
+                onsubmit="return confirm('Start over? This will clear your current draft progress.');">
+            <?= csrfField() ?>
+            <button type="submit" class="btn btn-link text-muted small text-decoration-none p-0">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Start Over
+            </button>
+          </form>
         </div>
 
       </div>

@@ -30,6 +30,8 @@
 
   --bi-surface: #ffffff;
   --bi-bg-light: #f8f9fa;
+  --bi-bg: #f8f9fa;
+  --bi-font-head: 'Montserrat', sans-serif;
   /* Off-white canvas */
   --bi-dark: #2d0a18;
   /* High contrast headings */

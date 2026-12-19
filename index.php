@@ -217,30 +217,37 @@ switch ($page) {
         $qHash     = md5(json_encode($allowedParams));
         $cacheFile = BASE_PATH . 'cache/search_' . $qHash . '.html';
         $cacheTime = 300; // 5 mins
-        
-        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime && !isLoggedIn()) {
+        // Only cache clean public browse pages (prevents flash leaks & unbounded random-query disk fill)
+        $isCacheable = !isLoggedIn()
+            && empty($_SESSION['flash'])
+            && trim((string)$allowedParams['q']) === ''
+            && trim((string)$allowedParams['city']) === '';
+
+        if ($isCacheable && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime) {
             readfile($cacheFile);
             break;
-        }
-        if (!isLoggedIn()) {
-            ob_start();
         }
 
         // Search rate limiting (Anti-scraping: 30 searches per minute)
         if (!RateLimiter::check('search', 30, 60)) {
             http_response_code(429);
             echo "Too Many Requests. Please slow down your searches.";
-            if (!isLoggedIn()) ob_end_flush();
             break;
+        }
+
+        if ($isCacheable) {
+            ob_start();
         }
 
         require_once BASE_PATH . 'controllers/ListingController.php';
         (new ListingController())->search();
 
-        if (!isLoggedIn()) {
+        if ($isCacheable) {
             $html = ob_get_contents();
             ob_end_flush();
-            file_put_contents($cacheFile, $html);
+            if (http_response_code() === 200 && empty($_SESSION['flash'])) {
+                @file_put_contents($cacheFile, $html, LOCK_EX);
+            }
         }
         break;
 
@@ -370,6 +377,11 @@ switch ($page) {
         break;
 
     case 'reset_listing_form':
+        if ($method !== 'POST') {
+            redirect(APP_URL . 'index.php?page=add_listing&step=1');
+            break;
+        }
+        verifyCsrf();
         requireLogin();
         require_once BASE_PATH . 'controllers/AddListingController.php';
         (new AddListingController())->reset();
@@ -763,6 +775,58 @@ switch ($page) {
     // ── Geocode proxy (server-side Nominatim call) ────────────
     case 'geocode':
         include BASE_PATH . 'geocode.php';
+        break;
+
+    // ── Dynamic XML Sitemap (SEO) ─────────────────────────────
+    case 'sitemap':
+        header('Content-Type: application/xml; charset=utf-8');
+        $sitemapCache = BASE_PATH . 'cache/sitemap.xml';
+        if (file_exists($sitemapCache) && (time() - filemtime($sitemapCache)) < 3600) {
+            readfile($sitemapCache);
+            break;
+        }
+        require_once BASE_PATH . 'models/CategoryModel.php';
+        require_once BASE_PATH . 'models/ListingModel.php';
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        $addUrl = static function (string $loc, string $freq = 'weekly', string $prio = '0.7', string $lastmod = '') use (&$xml): void {
+            $xml .= "  <url>\n";
+            $xml .= '    <loc>' . htmlspecialchars($loc, ENT_XML1, 'UTF-8') . "</loc>\n";
+            if ($lastmod !== '') {
+                $xml .= '    <lastmod>' . htmlspecialchars($lastmod, ENT_XML1, 'UTF-8') . "</lastmod>\n";
+            }
+            $xml .= "    <changefreq>{$freq}</changefreq>\n";
+            $xml .= "    <priority>{$prio}</priority>\n";
+            $xml .= "  </url>\n";
+        };
+        $addUrl(APP_URL, 'daily', '1.0');
+        $addUrl(APP_URL . 'index.php?page=search', 'daily', '0.9');
+        $addUrl(APP_URL . 'index.php?page=events', 'weekly', '0.8');
+        $addUrl(APP_URL . 'index.php?page=shop', 'weekly', '0.8');
+        foreach (['privacy', 'terms', 'refund', 'advertising_policy', 'subscription_info'] as $lp) {
+            $addUrl(APP_URL . 'index.php?page=' . $lp, 'monthly', '0.3');
+        }
+        try {
+            foreach ((new CategoryModel())->getAll() as $cat) {
+                if (!empty($cat['slug'])) {
+                    $addUrl(APP_URL . 'index.php?page=search&cat_slug=' . urlencode($cat['slug']), 'daily', '0.8');
+                }
+            }
+            $stmt = getDB()->query("SELECT slug, updated_at FROM listings_tbl WHERE status = 'active' AND (end_date IS NULL OR end_date >= CURDATE()) ORDER BY updated_at DESC LIMIT 2000");
+            foreach ($stmt->fetchAll() as $row) {
+                if (!empty($row['slug'])) {
+                    $mod = !empty($row['updated_at']) ? date('Y-m-d', strtotime((string)$row['updated_at'])) : '';
+                    $addUrl(APP_URL . 'index.php?page=listing&slug=' . urlencode($row['slug']), 'weekly', '0.8', $mod);
+                }
+            }
+        } catch (\Throwable $e) {
+            if (class_exists('Logger')) {
+                Logger::logThrowable($e, 'WARNING', ['route' => 'sitemap']);
+            }
+        }
+        $xml .= "</urlset>\n";
+        @file_put_contents($sitemapCache, $xml, LOCK_EX);
+        echo $xml;
         break;
 
     // ── Legal pages ───────────────────────────────────────────

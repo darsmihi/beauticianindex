@@ -1,0 +1,24 @@
+User-agent: *
+Allow: /
+
+# Block private application directories & endpoints
+Disallow: /config/
+Disallow: /controllers/
+Disallow: /models/
+Disallow: /helpers/
+Disallow: /database/
+Disallow: /storage/
+Disallow: /cache/
+Disallow: /docs/
+Disallow: /*?page=admin
+Disallow: /*?page=dashboard
+Disallow: /*?page=edit_listing
+Disallow: /*?page=add_listing
+Disallow: /*?page=checkout
+Disallow: /*?page=pay_done
+Disallow: /*?page=pay_fail
+Disallow: /*?page=razorpay_webhook
+Disallow: /*?page=dev_login
+Disallow: /*?page=reset_listing_form
+
+Sitemap: https://beauticianindex.com/index.php?page=sitemap
