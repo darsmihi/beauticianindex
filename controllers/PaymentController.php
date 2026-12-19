@@ -404,7 +404,7 @@ class PaymentController {
             return;
         }
 
-        $webhookSecret = defined('RAZORPAY_WEBHOOK_SECRET') ? RAZORPAY_WEBHOOK_SECRET : '';
+        $webhookSecret = defined('RAZORPAY_WEBHOOK_SECRET') ? trim((string)RAZORPAY_WEBHOOK_SECRET) : '';
         if ($webhookSecret === '') {
             http_response_code(503);
             echo json_encode(['ok' => false, 'error' => 'Webhook not configured']);
@@ -412,7 +412,16 @@ class PaymentController {
         }
 
         $rawBody   = file_get_contents('php://input') ?: '';
-        $signature = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] ?? '';
+        $signature = (string)($_SERVER['HTTP_X_RAZORPAY_SIGNATURE'] ?? '');
+        if ($signature === '' && function_exists('getallheaders')) {
+            foreach (getallheaders() as $hKey => $hVal) {
+                if (strcasecmp((string)$hKey, 'X-Razorpay-Signature') === 0) {
+                    $signature = (string)$hVal;
+                    break;
+                }
+            }
+        }
+        $signature = trim($signature);
         $expected  = hash_hmac('sha256', $rawBody, $webhookSecret);
         if ($signature === '' || !hash_equals($expected, $signature)) {
             if (class_exists('Logger')) {
@@ -458,8 +467,10 @@ class PaymentController {
         }
 
         // Verify captured amount & currency match our server-stored order (defense-in-depth)
-        $webhookAmount   = isset($paymentEntity['amount']) ? (int)$paymentEntity['amount'] : null;
-        $webhookCurrency = strtoupper((string)($paymentEntity['currency'] ?? 'INR'));
+        $webhookAmount   = isset($paymentEntity['amount'])
+            ? (int)$paymentEntity['amount']
+            : (isset($orderEntity['amount']) ? (int)$orderEntity['amount'] : null);
+        $webhookCurrency = strtoupper((string)($paymentEntity['currency'] ?? $orderEntity['currency'] ?? 'INR'));
         $expectedAmount  = (int)($existingPayment['amount'] ?? 0);
         if ($webhookAmount !== null && ($webhookAmount < $expectedAmount || $webhookCurrency !== 'INR')) {
             if (class_exists('Logger')) {
