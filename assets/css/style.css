@@ -2815,9 +2815,39 @@ textarea.bi-form-input {
   color: var(--bi-text);
 }
 
+.bi-footer-brand-logos {
+  gap: 14px;
+  flex-wrap: nowrap;
+}
+
 .bi-footer-logo {
-  height: 48px;
+  height: 46px;
   width: auto;
+  display: block;
+}
+
+.bi-footer-logo-sep {
+  width: 1px;
+  height: 34px;
+  background: var(--bi-hairline-strong);
+  flex-shrink: 0;
+}
+
+.bi-footer-ksum-logo {
+  height: 42px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.bi-footer-brand-link img,
+.bi-footer-ksum-link img {
+  transition: opacity var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-footer-brand-link:hover img,
+.bi-footer-ksum-link:hover img {
+  opacity: 0.85;
 }
 
 .bi-footer-brand-text {

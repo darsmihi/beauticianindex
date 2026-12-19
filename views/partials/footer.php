@@ -6,20 +6,33 @@
 
       <!-- Brand -->
       <div class="col-12 col-lg-3 text-center text-lg-start mb-5 mb-lg-0">
-        <a href="<?= APP_URL ?>" class="d-inline-flex justify-content-center justify-content-lg-start mb-3">
-          <?php
-          $logoIcon = BASE_PATH . 'assets/images/logo-icon.png';
-          $logoFull = BASE_PATH . 'assets/images/logo-full.png';
-          if (file_exists($logoIcon)): ?>
-            <img src="<?= APP_URL ?>assets/images/logo-icon.png"
-                 class="bi-footer-logo" alt="<?= APP_NAME ?>">
-          <?php elseif (file_exists($logoFull)): ?>
-            <img src="<?= APP_URL ?>assets/images/logo-full.png"
-                 class="bi-footer-logo" alt="<?= APP_NAME ?>">
-          <?php else: ?>
-            <span class="fw-700 fs-5 bi-footer-brand-text"><?= APP_NAME ?></span>
-          <?php endif; ?>
-        </a>
+        <div class="bi-footer-brand-logos d-flex align-items-center justify-content-center justify-content-lg-start mb-3">
+          <a href="<?= APP_URL ?>" class="bi-footer-brand-link d-inline-flex align-items-center" aria-label="<?= h(APP_NAME) ?> Home">
+            <?php
+            $logoIcon = BASE_PATH . 'assets/images/logo-icon.png';
+            $logoFull = BASE_PATH . 'assets/images/logo-full.png';
+            if (file_exists($logoIcon)): ?>
+              <img src="<?= APP_URL ?>assets/images/logo-icon.png"
+                   class="bi-footer-logo" alt="<?= APP_NAME ?>">
+            <?php elseif (file_exists($logoFull)): ?>
+              <img src="<?= APP_URL ?>assets/images/logo-full.png"
+                   class="bi-footer-logo" alt="<?= APP_NAME ?>">
+            <?php else: ?>
+              <span class="fw-700 fs-5 bi-footer-brand-text"><?= APP_NAME ?></span>
+            <?php endif; ?>
+          </a>
+          <span class="bi-footer-logo-sep" aria-hidden="true"></span>
+          <a href="https://startups.startupmission.in/startups/0WbNa"
+             target="_blank" rel="noopener noreferrer"
+             class="bi-footer-ksum-link d-inline-flex align-items-center"
+             title="Registered under Kerala Startup Mission"
+             aria-label="Kerala Startup Mission Official Startup Profile">
+            <img src="<?= APP_URL ?>assets/images/ksum-logo.png"
+                 class="bi-footer-ksum-logo"
+                 alt="Kerala Startup Mission"
+                 width="165" height="92" loading="lazy">
+          </a>
+        </div>
         <p class="bi-footer-tagline"><?= APP_TAGLINE ?></p>
         <div class="bi-social d-flex justify-content-center justify-content-lg-start gap-3 mt-3">
           <a href="https://www.facebook.com/thebeauticianindex" aria-label="Facebook" target="_blank" rel="noopener"><i class="bi bi-facebook fs-5"></i></a>
