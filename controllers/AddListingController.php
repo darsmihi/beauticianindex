@@ -87,19 +87,21 @@ class AddListingController {
         if (!in_array($slug, USER_CAT_SLUGS, true)) {
             return ['Please select a valid listing type.'];
         }
-        $_SESSION['pending_listing'] = [
-            'cat_slug' => $slug,
-            'cat_name' => CAT_NAMES[$slug],
-        ];
+
+        // Preserve already-entered details/media when switching categories
+        $existing = is_array($_SESSION['pending_listing'] ?? null) ? $_SESSION['pending_listing'] : [];
+        $existing['cat_slug'] = $slug;
+        $existing['cat_name'] = CAT_NAMES[$slug];
 
         // Resolve category_id from DB
         $cats = (new CategoryModel())->getAll();
         foreach ($cats as $cat) {
             if ($cat['slug'] === $slug) {
-                $_SESSION['pending_listing']['category_id'] = $cat['category_id'];
+                $existing['category_id'] = $cat['category_id'];
                 break;
             }
         }
+        $_SESSION['pending_listing'] = $existing;
         return [];
     }
 
@@ -116,8 +118,26 @@ class AddListingController {
         $spec    = trim($_POST['specialization'] ?? '');
         $email   = trim($_POST['business_email'] ?? '');
         $mapUrl  = trim($_POST['map_url']        ?? '');
-        $lat     = $_POST['lat'] ?? null;
-        $lng     = $_POST['lng'] ?? null;
+        $rawLat  = trim((string)($_POST['lat'] ?? ''));
+        $rawLng  = trim((string)($_POST['lng'] ?? ''));
+
+        // Validate coordinates safely (never turn invalid text into 0.0)
+        $lat = null;
+        $lng = null;
+        if ($rawLat !== '') {
+            if (!is_numeric($rawLat) || (float)$rawLat < -90 || (float)$rawLat > 90) {
+                $errors[] = 'Latitude must be a valid number between -90 and 90.';
+            } else {
+                $lat = (float)$rawLat;
+            }
+        }
+        if ($rawLng !== '') {
+            if (!is_numeric($rawLng) || (float)$rawLng < -180 || (float)$rawLng > 180) {
+                $errors[] = 'Longitude must be a valid number between -180 and 180.';
+            } else {
+                $lng = (float)$rawLng;
+            }
+        }
 
         // Common validations
         if (empty($display))  $errors[] = 'Display name is required.';
@@ -130,6 +150,7 @@ class AddListingController {
         if ($slug === 'beauty-academy' && empty($spec)) $errors[] = 'Academy subject details are required.';
         if (!empty($email) && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email address.';
         if (!empty($ownerPh) && !preg_match('/^[\d\+\-\s]+$/', $ownerPh)) $errors[] = 'Invalid owner phone format.';
+        if ($mapUrl !== '' && !preg_match('#^https?://#i', $mapUrl)) $errors[] = 'Google Maps URL must start with http:// or https://.';
 
         // Listing name logic
         $listingName = trim($_POST['listing_name'] ?? '');
@@ -139,22 +160,21 @@ class AddListingController {
             $errors[] = ($slug === 'beauty-academy' ? 'Academy' : 'Parlour') . ' name is required.';
         }
 
-        if (empty($errors)) {
-            $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
-                'name'           => $listingName,
-                'display_name'   => $display,
-                'applicant_name' => $appName,
-                'specialization' => $spec,
-                'address'        => $address,
-                'city'           => $city,
-                'state'          => $state,
-                'owner_phone'    => $ownerPh,
-                'email'          => $email,
-                'map_url'        => $mapUrl,
-                'lat'            => ($lat !== '' && $lat !== null) ? (float)$lat : null,
-                'lng'            => ($lng !== '' && $lng !== null) ? (float)$lng : null,
-            ]);
-        }
+        // Always persist entered values so users never lose typed data on validation errors
+        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+            'name'           => $listingName,
+            'display_name'   => $display,
+            'applicant_name' => $appName,
+            'specialization' => $spec,
+            'address'        => $address,
+            'city'           => $city,
+            'state'          => $state,
+            'owner_phone'    => $ownerPh,
+            'email'          => $email,
+            'map_url'        => $mapUrl,
+            'lat'            => $lat,
+            'lng'            => $lng,
+        ]);
         return $errors;
     }
 
@@ -172,7 +192,7 @@ class AddListingController {
         if ($slug === 'makeup-artist') {
             $phone = $_SESSION['pending_listing']['owner_phone'] ?? '';
         }
-        
+
         if (!empty($phone) && !preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
         if (!empty($wa) && !preg_match('/^[\d\+\-\s]+$/', $wa)) $errors[] = 'Invalid WhatsApp format.';
 
@@ -182,17 +202,20 @@ class AddListingController {
         $youtube       = trim($_POST['youtube']         ?? '');
         $working_hours = trim($_POST['working_hours']   ?? '');
 
-        if (empty($errors)) {
-            $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
-                'phone'         => $phone,
-                'whatsapp'      => $wa,
-                'instagram'     => $instagram,
-                'facebook'      => $facebook,
-                'telegram'      => $telegram,
-                'youtube'       => $youtube,
-                'working_hours' => $working_hours,
-            ]);
+        if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) {
+            $errors[] = 'YouTube URL must start with http:// or https://.';
         }
+
+        // Always persist entered values so users never lose typed data on validation errors
+        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+            'phone'         => $phone,
+            'whatsapp'      => $wa,
+            'instagram'     => $instagram,
+            'facebook'      => $facebook,
+            'telegram'      => $telegram,
+            'youtube'       => $youtube,
+            'working_hours' => $working_hours,
+        ]);
         return $errors;
     }
 
@@ -207,74 +230,104 @@ class AddListingController {
             $svcNames = $_POST['service_name'] ?? [];
             $services = [];
             foreach ($svcNames as $n) {
-                $n = trim($n);
+                $n = trim((string)$n);
                 if ($n !== '') $services[] = ['name' => $n, 'price' => null];
             }
+            $_SESSION['pending_listing']['services'] = $services;
             if (empty($services)) $errors[] = 'Please add at least one service.';
-            else $_SESSION['pending_listing']['services'] = $services;
         }
 
         /* ── Cover Image (required if not already uploaded) ── */
         $coverPath = $_SESSION['pending_listing']['image'] ?? null;
-        if (!empty($_FILES['cover_image']['name'])) {
+        if (!empty($_FILES['cover_image']['name']) && ($_FILES['cover_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $res = uploadFile($_FILES['cover_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
             if (!$res['ok']) $errors[] = 'Cover image: ' . $res['error'];
-            else $coverPath = $res['path'];
+            else {
+                if (!empty($coverPath) && $coverPath !== $res['path']) deleteUploadFile($coverPath);
+                $coverPath = $res['path'];
+            }
         } elseif (empty($coverPath)) {
             $errors[] = 'Cover image is required.';
         }
 
         /* ── Logo / Artist Square Image (required if not already uploaded) ── */
         $logoPath = $_SESSION['pending_listing']['logo_path'] ?? null;
-        if (!empty($_FILES['logo_image']['name'])) {
+        if (!empty($_FILES['logo_image']['name']) && ($_FILES['logo_image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $res = uploadFile($_FILES['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
             if (!$res['ok']) $errors[] = 'Logo image: ' . $res['error'];
-            else $logoPath = $res['path'];
+            else {
+                if (!empty($logoPath) && $logoPath !== $res['path']) deleteUploadFile($logoPath);
+                $logoPath = $res['path'];
+            }
         } elseif (empty($logoPath)) {
             $errors[] = ($slug === 'makeup-artist' ? 'Artist square photo' : 'Logo') . ' is required.';
         }
 
-        /* ── Work Photos (max $maxPics) ── */
+        /* ── Work Photos: remove marked pending photos first, then append up to $maxPics ── */
         $workPhotos = $_SESSION['pending_listing']['work_photos'] ?? [];
+        if (!is_array($workPhotos)) $workPhotos = [];
+
+        $removePending = $_POST['remove_pending_photos'] ?? [];
+        if (!empty($removePending) && is_array($removePending)) {
+            $validRemovals = array_values(array_intersect($removePending, $workPhotos));
+            $workPhotos    = array_values(array_diff($workPhotos, $validRemovals));
+            foreach ($validRemovals as $rp) {
+                deleteUploadFile($rp);
+            }
+        }
+
         if (!empty($_FILES['work_photos']['name'][0])) {
             $remaining = max(0, $maxPics - count($workPhotos));
-            $count = min(count($_FILES['work_photos']['name']), $remaining);
+            $count = count($_FILES['work_photos']['name']);
+            $added = 0;
             for ($i = 0; $i < $count; $i++) {
+                $errCode = $_FILES['work_photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+                if ($errCode === UPLOAD_ERR_NO_FILE) continue;
+                if ($added >= $remaining) break;
                 $file = [
                     'name'     => $_FILES['work_photos']['name'][$i],
                     'type'     => $_FILES['work_photos']['type'][$i],
                     'tmp_name' => $_FILES['work_photos']['tmp_name'][$i],
                     'size'     => $_FILES['work_photos']['size'][$i],
-                    'error'    => $_FILES['work_photos']['error'][$i],
+                    'error'    => $errCode,
                 ];
-                if ($file['error'] !== UPLOAD_ERR_OK) continue;
                 $res = uploadFile($file, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
-                if (!$res['ok']) { $errors[] = 'Photo ' . ($i+1) . ': ' . $res['error']; }
-                else             { $workPhotos[] = $res['path']; }
+                if (!$res['ok']) {
+                    $errors[] = 'Photo ' . ($i + 1) . ': ' . $res['error'];
+                } else {
+                    $workPhotos[] = $res['path'];
+                    $added++;
+                }
             }
         }
 
-        /* ── Work Video ── */
+        /* ── Work Video: allow removing pending video, or replacing ── */
         $videoPath = $_SESSION['pending_listing']['video_path'] ?? null;
-        if (!empty($_FILES['work_video']['name']) && $_FILES['work_video']['error'] === UPLOAD_ERR_OK) {
+        if (!empty($_POST['remove_pending_video']) && $_POST['remove_pending_video'] === '1') {
+            if (!empty($videoPath)) deleteUploadFile($videoPath);
+            $videoPath = null;
+        }
+        if (!empty($_FILES['work_video']['name']) && ($_FILES['work_video']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $res = uploadFile(
                 $_FILES['work_video'], 'videos',
                 MIME_VIDEOS, EXT_VIDEOS,
                 MAX_VIDEO_BYTES, 'vid_'
             );
             if (!$res['ok']) $errors[] = 'Video: ' . $res['error'];
-            else $videoPath = $res['path'];
+            else {
+                if (!empty($videoPath) && $videoPath !== $res['path']) deleteUploadFile($videoPath);
+                $videoPath = $res['path'];
+            }
         }
 
-        if (empty($errors)) {
-            $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
-                'image'       => $coverPath,
-                'logo_path'   => $logoPath,
-                'logo'        => $logoPath,   // alias used by model
-                'work_photos' => $workPhotos,
-                'video_path'  => $videoPath,
-            ]);
-        }
+        // Always persist valid uploaded media paths so a single error doesn't orphan/lose other uploads
+        $_SESSION['pending_listing'] = array_merge($_SESSION['pending_listing'] ?? [], [
+            'image'       => $coverPath,
+            'logo_path'   => $logoPath,
+            'logo'        => $logoPath,
+            'work_photos' => array_values($workPhotos),
+            'video_path'  => $videoPath,
+        ]);
         return $errors;
     }
 

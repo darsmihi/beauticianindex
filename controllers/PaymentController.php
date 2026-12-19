@@ -48,6 +48,13 @@ class PaymentController {
         
         $couponCode = $_SESSION['applied_coupon_code'] ?? null;
         $priceData = $pricingModel->calculateFinalPrice($couponCode);
+        // Never silently charge full price if a coupon expired or hit max_usage after Step 5 loaded
+        if (!empty($couponCode) && !empty($priceData['error'])) {
+            unset($_SESSION['applied_coupon_code']);
+            flash('Your coupon "' . strtoupper((string)$couponCode) . '" is no longer valid or has reached its usage limit. Please review the updated total before paying.', FLASH_WARNING);
+            redirect(APP_URL . 'index.php?page=add_listing&step=5');
+            return;
+        }
         $finalAmountPaise = $priceData['final_amount'];
 
         // Persist pricing snapshot (duration, coupon, promo) inside temp_listing_data for atomic finalization & webhook recovery

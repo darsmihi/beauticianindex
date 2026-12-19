@@ -111,8 +111,15 @@ document.addEventListener('DOMContentLoaded', function () {
     customInput.name = '';
     customInput.required = false;
 
+    var backToListBtn = document.createElement('button');
+    backToListBtn.type = 'button';
+    backToListBtn.className = 'btn btn-outline-secondary d-none';
+    backToListBtn.title = 'Back to district list';
+    backToListBtn.innerHTML = '<i class="bi bi-list"></i>';
+
     parent.replaceChild(districtSelect, districtInput);
     districtSelect.insertAdjacentElement('afterend', customInput);
+    customInput.insertAdjacentElement('afterend', backToListBtn);
 
     var CUSTOM_VALUE = '__bi_custom__';
 
@@ -125,6 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
         customInput.required = wasRequired;
         customInput.value = initialText || '';
         customInput.classList.remove('d-none');
+        backToListBtn.classList.remove('d-none');
         customInput.id = 'cityInput';
         districtSelect.id = 'citySelect';
         customInput.focus();
@@ -134,6 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
         customInput.name = '';
         customInput.required = false;
         customInput.classList.add('d-none');
+        backToListBtn.classList.add('d-none');
         customInput.id = 'cityCustomInput';
 
         districtSelect.name = originalName;
@@ -141,6 +150,11 @@ document.addEventListener('DOMContentLoaded', function () {
         districtSelect.classList.remove('d-none');
         districtSelect.id = 'cityInput';
     }
+
+    backToListBtn.addEventListener('click', function () {
+        var curState = stateSelects[0] ? stateSelects[0].value : '';
+        updateDistricts(curState, '');
+    });
 
     // Keep select available via a tiny reset helper if user clears custom input
     function updateDistricts(selectedState, preselectedValue) {

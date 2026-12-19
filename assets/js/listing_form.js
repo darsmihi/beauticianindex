@@ -40,34 +40,51 @@
     }
   });
 
+  var catSubmitting = false;
   document.querySelectorAll('.bi-cat-radio').forEach(function (radio) {
     radio.addEventListener('change', function () {
-      // Visual selection
+      if (catSubmitting) return;
+      catSubmitting = true;
+      // Visual selection + subtle loading cue
       document.querySelectorAll('.bi-cat-pick-card').forEach(function (c) { c.classList.remove('selected'); });
       var card = radio.closest('label').querySelector('.bi-cat-pick-card');
       if (card) {
         card.classList.add('selected');
-        // Brief pulse so user sees the selection, then submit
         card.style.transform = 'scale(0.97)';
+        card.style.opacity = '0.85';
+        var icon = card.querySelector('.bi-cat-pick-icon i');
+        if (icon) icon.className = 'bi bi-arrow-repeat spin-anim';
         setTimeout(function () {
           card.style.transform = '';
           radio.closest('form').submit();
-        }, 180);
+        }, 160);
+      } else {
+        radio.closest('form').submit();
       }
     });
   });
 
-  /* ── 2. Service rows (Parlour Step 4) ──────────────────────── */
+  /* ── 2. Service rows (Parlour Step 4 + Dashboard/Admin Edit) ── */
   var svcContainer = document.getElementById('servicesContainer');
   var addSvcBtn = document.getElementById('addServiceBtn');
 
   if (addSvcBtn && svcContainer) {
+    var hasPriceCol = !!svcContainer.querySelector('input[name="service_price[]"]');
     addSvcBtn.addEventListener('click', function () {
       var row = document.createElement('div');
-      row.className = 'd-flex gap-2 mb-2 service-row';
-      row.innerHTML =
-        '<input type="text" name="service_name[]" class="form-control bi-form-input" placeholder="Service name…">' +
-        '<button type="button" class="btn btn-outline-danger btn-sm remove-service" title="Remove"><i class="bi bi-trash"></i></button>';
+      if (hasPriceCol) {
+        row.className = 'row g-2 mb-2 service-row';
+        row.innerHTML =
+          '<div class="col-8"><input type="text" name="service_name[]" class="form-control bi-form-input" placeholder="Service name"></div>' +
+          '<div class="col-3"><div class="input-group"><span class="input-group-text">₹</span>' +
+          '<input type="number" name="service_price[]" class="form-control bi-form-input" placeholder="Price"></div></div>' +
+          '<div class="col-1"><button type="button" class="btn btn-outline-danger btn-sm remove-service" title="Remove"><i class="bi bi-trash"></i></button></div>';
+      } else {
+        row.className = 'd-flex gap-2 mb-2 service-row';
+        row.innerHTML =
+          '<input type="text" name="service_name[]" class="form-control bi-form-input" placeholder="Service name…">' +
+          '<button type="button" class="btn btn-outline-danger btn-sm remove-service" title="Remove"><i class="bi bi-trash"></i></button>';
+      }
       svcContainer.appendChild(row);
     });
     svcContainer.addEventListener('click', function (e) {
@@ -75,19 +92,23 @@
       if (!btn) return;
       var rows = svcContainer.querySelectorAll('.service-row');
       if (rows.length > 1) { btn.closest('.service-row').remove(); }
-      else { btn.closest('.service-row').querySelector('input').value = ''; }
+      else { btn.closest('.service-row').querySelectorAll('input').forEach(function (inp) { inp.value = ''; }); }
     });
   }
 
-  /* ── 3. Same-as-Phone checkbox ─────────────────────────────── */
+  /* ── 3. Same-as-Phone checkbox (supports source phone attr for MUA) ── */
   var sameChk = document.getElementById('sameAsPhone');
   var phoneInp = document.getElementById('phoneInput');
   var waInp = document.getElementById('whatsappInput');
 
-  if (sameChk && phoneInp && waInp) {
+  if (sameChk && waInp) {
+    function sourcePhoneVal() {
+      if (phoneInp) return phoneInp.value;
+      return sameChk.getAttribute('data-source-phone') || '';
+    }
     function syncWa() {
       if (sameChk.checked) {
-        waInp.value = phoneInp.value;
+        waInp.value = sourcePhoneVal();
         waInp.readOnly = true;
         waInp.style.background = '#fdf0f3';
       } else {
@@ -97,7 +118,9 @@
     }
     if (sameChk.checked) syncWa();
     sameChk.addEventListener('change', syncWa);
-    phoneInp.addEventListener('input', function () { if (sameChk.checked) waInp.value = phoneInp.value; });
+    if (phoneInp) {
+      phoneInp.addEventListener('input', function () { if (sameChk.checked) waInp.value = phoneInp.value; });
+    }
   }
 
   /* ── 4. Detect City button ─────────────────────────────────── */
@@ -252,10 +275,13 @@
   /* ── 6. Work-photos: accumulate + preview with × remove ─────── */
   var photosInput = document.getElementById('workPhotosInput');
   var photoPreview = document.getElementById('photoPreviewWrap');
+  var updateBadgeRef = null;
 
   if (photosInput && photoPreview) {
     var maxFiles = parseInt(photosInput.getAttribute('data-max-files') || '5', 10);
     var photoFiles = [];   // plain JS array – cross-browser
+    var allowedPhotoExts = ['jpg', 'jpeg', 'png', 'webp'];
+    var maxPhotoBytes = 3 * 1024 * 1024; // matches UploadHelper::MAX_PHOTO_BYTES
 
     /* ── Styled thumbnail helper ── */
     function makeThumb(src, isBlob) {
@@ -292,6 +318,19 @@
       return { wrap: wrap, btn: btn, img: img };
     }
 
+    function countKeptExisting() {
+      var existingCount = 0;
+      var existingWrapLocal = document.getElementById('existingGalleryPreviews');
+      if (existingWrapLocal) {
+        existingWrapLocal.querySelectorAll('[data-gallery-card]').forEach(function (card) {
+          if (card.getAttribute('data-marked-remove') !== '1') {
+            existingCount++;
+          }
+        });
+      }
+      return existingCount;
+    }
+
     /* ── Count badge ── */
     function updateBadge() {
       var countEl = document.getElementById('photoCountBadge');
@@ -307,19 +346,7 @@
         photoPreview.parentNode.insertBefore(countEl, photoPreview.nextSibling);
       }
 
-      var existingCount = 0;
-      var existingWrapLocal = document.getElementById('existingGalleryPreviews');
-      if (existingWrapLocal) {
-        // Count existing photos that are NOT marked for removal
-        var existingCards = existingWrapLocal.querySelectorAll('div[style*="relative"]');
-        existingCards.forEach(function (card) {
-          if (card.style.opacity !== '0.35' && card.style.opacity !== '0.3') {
-            existingCount++;
-          }
-        });
-      }
-
-      var totalPhotos = photoFiles.length + existingCount;
+      var totalPhotos = photoFiles.length + countKeptExisting();
 
       countEl.textContent = totalPhotos > 0
         ? totalPhotos + ' / ' + maxFiles + ' photo(s) selected'
@@ -328,7 +355,7 @@
       countEl.style.display = totalPhotos > 0 ? '' : 'none';
 
       // Disable add button if limit reached
-      var triggerBtn = photosInput.nextElementSibling;
+      var triggerBtn = document.getElementById('workPhotosBtn') || photosInput.nextElementSibling;
       if (triggerBtn && triggerBtn.tagName === 'BUTTON') {
         if (totalPhotos >= maxFiles) {
           triggerBtn.disabled = true;
@@ -341,6 +368,8 @@
         }
       }
     }
+    updateBadgeRef = updateBadge;
+    window.biUpdateGalleryBadge = updateBadge;
 
     /* ── Render new-file previews ── */
     function renderPreviews() {
@@ -368,67 +397,89 @@
       } catch (e) { }
     }
 
-    /* ── Listen for new file picks ── */
+    /* ── Listen for new file picks (validate BEFORE queuing!) ── */
     photosInput.addEventListener('change', function () {
-      var existingCount = 0;
-      var existingWrapLocal = document.getElementById('existingGalleryPreviews');
-      if (existingWrapLocal) {
-        var existingCards = existingWrapLocal.querySelectorAll('div[style*="relative"]');
-        existingCards.forEach(function (card) {
-          if (card.style.opacity !== '0.35' && card.style.opacity !== '0.3') {
-            existingCount++;
-          }
-        });
-      }
+      var existingCount = countKeptExisting();
+      var rejected = [];
 
-      Array.from(this.files).forEach(function (file) {
+      Array.from(this.files || []).forEach(function (file) {
         if ((photoFiles.length + existingCount) >= maxFiles) return;
-        if (!file.type.startsWith('image/')) return;
+        var ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (allowedPhotoExts.indexOf(ext) === -1 || !file.type.startsWith('image/')) {
+          rejected.push(file.name + ': invalid format (use JPG/PNG/WebP).');
+          return;
+        }
+        if (file.size > maxPhotoBytes) {
+          rejected.push(file.name + ': exceeds 3 MB limit.');
+          return;
+        }
         var isDupe = photoFiles.some(function (f) {
           return f.name === file.name && f.size === file.size;
         });
         if (!isDupe) photoFiles.push(file);
       });
-      if ((photoFiles.length + existingCount) >= maxFiles) {
-        if (typeof showToast === 'function') {
-          showToast('Maximum ' + maxFiles + ' photos allowed.', 'warning');
-        }
+
+      if (rejected.length > 0) {
+        showToast('Skipped invalid file(s): ' + rejected.join(' | '), 'error');
       }
+      if ((photoFiles.length + existingCount) >= maxFiles) {
+        showToast('Maximum ' + maxFiles + ' photos allowed.', 'warning');
+      }
+      syncInputFiles();
       renderPreviews();
     });
 
     /* ── Sync at submit time ── */
-    var mediaForm = photosInput.closest('form');
-    if (mediaForm) {
-      mediaForm.addEventListener('submit', syncInputFiles, true);
+    var mediaFormSync = photosInput.closest('form');
+    if (mediaFormSync) {
+      mediaFormSync.addEventListener('submit', syncInputFiles, true);
     }
+    updateBadge();
   }
 
-  /* ── 6b. Existing gallery photos (dashboard edit) – × to queue removal ── */
+  /* ── 6b. Existing/pending gallery photos – toggle mark/undo removal ── */
   var existingWrap = document.getElementById('existingGalleryPreviews');
   if (existingWrap) {
     existingWrap.querySelectorAll('[data-remove-photo]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var filename = btn.getAttribute('data-remove-photo');
-        var card = btn.parentNode;
-        // Mark visually
-        card.style.opacity = '0.35';
-        card.style.outline = '2px solid #dc3545';
-        btn.disabled = true;
-        // Inject hidden field so the server knows to remove this file
+        var inputName = btn.getAttribute('data-remove-input') || 'remove_photos[]';
+        var card = btn.closest('[data-gallery-card]') || btn.parentNode;
         var hiddenForm = card.closest('form');
-        if (hiddenForm) {
-          var inp = document.createElement('input');
-          inp.type = 'hidden';
-          inp.name = 'remove_photos[]';
-          inp.value = filename;
-          hiddenForm.appendChild(inp);
+        var marked = card.getAttribute('data-marked-remove') === '1';
+
+        if (!marked) {
+          card.setAttribute('data-marked-remove', '1');
+          card.style.opacity = '0.35';
+          card.style.outline = '2px dashed #dc3545';
+          btn.title = 'Undo remove';
+          btn.style.background = '#6c757d';
+          btn.innerHTML = '&#8634;';
+          if (hiddenForm) {
+            var inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = inputName;
+            inp.value = filename;
+            inp.setAttribute('data-for-photo', filename);
+            hiddenForm.appendChild(inp);
+          }
+        } else {
+          card.removeAttribute('data-marked-remove');
+          card.style.opacity = '1';
+          card.style.outline = 'none';
+          btn.title = 'Remove this photo';
+          btn.style.background = '#dc3545';
+          btn.innerHTML = '&times;';
+          if (hiddenForm) {
+            hiddenForm.querySelectorAll('input[name="' + inputName + '"]').forEach(function (el) {
+              if (el.getAttribute('data-for-photo') === filename) el.remove();
+            });
+          }
         }
-        if (typeof updateBadge === 'function') updateBadge();
+
+        if (typeof updateBadgeRef === 'function') updateBadgeRef();
       });
     });
-    // Call it initially on load if existing photos exist
-    if (typeof updateBadge === 'function') updateBadge();
   }
 
 
@@ -495,7 +546,7 @@
 
       if (missing.length > 0) {
         e.preventDefault();
-        missing.forEach(function (msg) { showToast('<strong>Validation Error:</strong> ' + msg, 'error'); });
+        missing.forEach(function (msg) { showToast('Validation Error: ' + msg, 'error'); });
       }
     });
   }
@@ -509,7 +560,8 @@
 
       inputs.forEach(function (inp) {
         if (!inp.value.trim()) {
-          var label = inp.closest('div').querySelector('label');
+          var fieldCol = inp.closest('.col-12, .col-md-3, .col-md-4, .col-md-5, .col-md-6, .col-md-8, .col-md-12') || inp.parentElement;
+          var label = fieldCol ? fieldCol.querySelector('label') : null;
           var labelText = label ? label.textContent.replace('*', '').trim() : 'A required field';
           missing.push(labelText + ' is required.');
         }
@@ -535,7 +587,7 @@
         missing = missing.filter(function (value, index, self) {
           return self.indexOf(value) === index;
         });
-        missing.forEach(function (msg) { showToast('<strong>Required:</strong> ' + msg, 'error'); });
+        missing.forEach(function (msg) { showToast('Required: ' + msg, 'error'); });
       }
     });
   });

@@ -27,12 +27,15 @@ $indianStates = INDIAN_STATES;
         <!-- Page header -->
         <div class="text-center mb-4">
           <h1 class="fw-800">Add Your Business Listing</h1>
-          <?php
+          <?php if ($step === 1):
             require_once BASE_PATH . 'models/PricingModel.php';
             $__wizardPlanPrice  = (new PricingModel())->calculateFinalPrice(null);
             $__wizardFeeDisplay = '₹' . number_format($__wizardPlanPrice['final_amount'] / 100);
           ?>
-          <p class="text-muted">Complete all 4 steps, then pay <?= h($__wizardFeeDisplay) ?> to go live.</p>
+            <p class="text-muted">Complete all 4 steps, then pay <?= h($__wizardFeeDisplay) ?> to go live.</p>
+          <?php else: ?>
+            <p class="text-muted">Complete all 4 steps to publish your listing.</p>
+          <?php endif; ?>
         </div>
 
         <?php if ($step > 1): ?>
@@ -329,6 +332,13 @@ $indianStates = INDIAN_STATES;
                  <?= !empty($pending['whatsapp']) && $pending['whatsapp'] === ($pending['phone'] ?? '') ? 'checked' : '' ?>>
           Same as above
         </label>
+        <?php else: ?>
+        <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;font-size:.8rem;color:var(--bi-muted)">
+          <input type="checkbox" id="sameAsPhone" class="form-check-input mt-0"
+                 data-source-phone="<?= h($pending['owner_phone'] ?? '') ?>"
+                 <?= !empty($pending['whatsapp']) && $pending['whatsapp'] === ($pending['owner_phone'] ?? '') ? 'checked' : '' ?>>
+          Same as owner mobile
+        </label>
         <?php endif; ?>
       </label>
       <input type="tel" name="whatsapp" id="whatsappInput" class="form-control bi-form-input"
@@ -368,16 +378,14 @@ $indianStates = INDIAN_STATES;
              value="<?= h($pending['youtube'] ?? '') ?>" placeholder="https://youtube.com/@channel">
     </div>
 
-    <?php if ($catSlug !== 'makeup-artist'): ?>
     <div class="col-md-6">
       <label class="form-label fw-600">
-        <?= $catSlug === 'beauty-parlour' ? 'Parlour Working Time' : 'Academy Office Time' ?>
+        <?= $catSlug === 'beauty-parlour' ? 'Parlour Working Time' : ($catSlug === 'makeup-artist' ? 'Availability / Working Hours' : 'Academy Office Time') ?>
       </label>
       <input type="text" name="working_hours" class="form-control bi-form-input"
              value="<?= h($pending['working_hours'] ?? '') ?>"
              placeholder="e.g. Mon–Sat 9am–8pm">
     </div>
-    <?php endif; ?>
 
   </div>
 
@@ -454,15 +462,24 @@ $indianStates = INDIAN_STATES;
       <!-- Preview strip (rendered by listing_form.js) -->
       <div id="photoPreviewWrap" class="d-flex flex-wrap mt-2" style="gap:6px"></div>
 
-      <!-- Show previously uploaded -->
+      <!-- Show previously uploaded (with × toggle-remove) -->
       <?php if (!empty($pending['work_photos'])): ?>
-        <div class="d-flex flex-wrap gap-2 mt-2" id="existingPhotos">
+        <div class="d-flex flex-wrap gap-2 mt-2" id="existingGalleryPreviews">
           <?php foreach ($pending['work_photos'] as $wp): ?>
-            <img src="<?= UPLOAD_URL . h($wp) ?>" alt="Photo"
-                 class="rounded border" style="height:70px;width:70px;object-fit:cover">
+            <div data-gallery-card="1" style="position:relative;display:inline-block;width:74px;height:74px;flex-shrink:0;transition:opacity .2s">
+              <img src="<?= UPLOAD_URL . h($wp) ?>" alt="Photo"
+                   class="rounded border" style="height:74px;width:74px;object-fit:cover;display:block">
+              <button type="button"
+                      title="Remove this photo"
+                      data-remove-photo="<?= h($wp) ?>"
+                      data-remove-input="remove_pending_photos[]"
+                      style="position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#dc3545;border:2px solid #fff;color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2">
+                &times;
+              </button>
+            </div>
           <?php endforeach; ?>
         </div>
-        <small class="text-muted">Upload new photos to replace the above.</small>
+        <small class="text-muted">Click <strong>&times;</strong> to mark a photo for removal, or add more up to <?= $maxPhotos ?> total.</small>
       <?php endif; ?>
     </div>
 
@@ -473,11 +490,16 @@ $indianStates = INDIAN_STATES;
              class="form-control bi-form-input" accept="video/*">
       <div class="form-text">MP4/MOV/AVI/WebM · Max 20 MB</div>
       <?php if (!empty($pending['video_path'])): ?>
-        <small class="text-muted d-block mt-1">
-          <i class="bi bi-camera-video me-1" style="color:var(--bi-sunglo)"></i>
-          Video uploaded: <?= h(basename($pending['video_path'])) ?>
-          &nbsp;·&nbsp; Upload new to replace.
-        </small>
+        <div class="d-flex align-items-center flex-wrap gap-3 mt-1">
+          <small class="text-muted">
+            <i class="bi bi-camera-video me-1" style="color:var(--bi-sunglo)"></i>
+            Current video: <?= h(basename($pending['video_path'])) ?>
+          </small>
+          <div class="form-check form-check-inline mb-0">
+            <input class="form-check-input" type="checkbox" name="remove_pending_video" id="removePendingVideo" value="1">
+            <label class="form-check-label small text-danger" for="removePendingVideo">Remove video</label>
+          </div>
+        </div>
       <?php endif; ?>
     </div>
 
@@ -485,6 +507,7 @@ $indianStates = INDIAN_STATES;
     <div class="col-md-6">
       <label class="form-label fw-600">Cover Image <span class="text-danger">*</span></label>
       <?php if (!empty($pending['image'])): ?>
+        <div class="small text-muted mb-1">Current:</div>
         <img src="<?= UPLOAD_URL . h($pending['image']) ?>" alt="Cover"
              class="img-thumbnail mb-2 d-block" style="max-height:100px">
       <?php endif; ?>
@@ -502,6 +525,7 @@ $indianStates = INDIAN_STATES;
         <span class="text-danger">*</span>
       </label>
       <?php if (!empty($pending['logo_path'])): ?>
+        <div class="small text-muted mb-1">Current:</div>
         <img src="<?= UPLOAD_URL . h($pending['logo_path']) ?>" alt="Logo"
              class="img-thumbnail mb-2 d-block" style="max-height:100px;width:100px;object-fit:cover">
       <?php endif; ?>
@@ -547,6 +571,10 @@ $indianStates = INDIAN_STATES;
       </label>
       <p class="fw-600 mb-0"><?= h($pending['name'] ?? $pending['display_name'] ?? '—') ?></p>
     </div>
+    <div class="col-md-12">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Address</label>
+      <p class="fw-600 mb-0"><?= h($pending['address'] ?? '—') ?></p>
+    </div>
     <div class="col-md-6">
       <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">District</label>
       <p class="fw-600 mb-0"><?= h($pending['city'] ?? '—') ?></p>
@@ -556,9 +584,35 @@ $indianStates = INDIAN_STATES;
       <p class="fw-600 mb-0"><?= h($pending['state'] ?? '—') ?></p>
     </div>
     <div class="col-md-6">
-      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Contact Number</label>
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Public Contact</label>
       <p class="fw-600 mb-0"><?= h($pending['phone'] ?? $pending['owner_phone'] ?? '—') ?></p>
     </div>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Owner Mobile</label>
+      <p class="fw-600 mb-0"><?= h($pending['owner_phone'] ?? '—') ?></p>
+    </div>
+    <?php if (!empty($pending['whatsapp'])): ?>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">WhatsApp</label>
+      <p class="fw-600 mb-0"><?= h($pending['whatsapp']) ?></p>
+    </div>
+    <?php endif; ?>
+    <?php if (!empty($pending['email'])): ?>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Email</label>
+      <p class="fw-600 mb-0"><?= h($pending['email']) ?></p>
+    </div>
+    <?php endif; ?>
+    <?php if (!empty($pending['map_url'])): ?>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Google Maps</label>
+      <p class="fw-600 mb-0">
+        <a href="<?= safeUrl($pending['map_url']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--bi-hibiscus)">
+          <i class="bi bi-map me-1"></i>Verify link
+        </a>
+      </p>
+    </div>
+    <?php endif; ?>
     <?php if ($catSlug === 'beauty-parlour' && !empty($pending['services'])): ?>
     <div class="col-md-6">
       <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Services</label>
@@ -572,6 +626,22 @@ $indianStates = INDIAN_STATES;
       <?php else: ?>
         <p class="fw-600 mb-0 text-danger">Not uploaded</p>
       <?php endif; ?>
+    </div>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Logo / Artist Photo</label>
+      <?php if (!empty($pending['logo_path'])): ?>
+        <p class="fw-600 mb-0"><i class="bi bi-check-circle text-success me-1"></i>Uploaded</p>
+      <?php else: ?>
+        <p class="fw-600 mb-0 text-danger">Not uploaded</p>
+      <?php endif; ?>
+    </div>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Work Gallery</label>
+      <p class="fw-600 mb-0"><?= count($pending['work_photos'] ?? []) ?> photo(s)</p>
+    </div>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Video</label>
+      <p class="fw-600 mb-0"><?= !empty($pending['video_path']) ? '<i class="bi bi-check-circle text-success me-1"></i>Uploaded' : 'None' ?></p>
     </div>
   </div>
 </div>
@@ -646,15 +716,18 @@ $couponCode = $priceData['coupon_code'];
 <form action="<?= APP_URL ?>index.php?page=checkout" method="POST" id="payForm">
   <?= csrfField() ?>
   <input type="hidden" name="agree_subscription" value="1">
-  <div class="d-flex justify-content-between flex-wrap gap-2">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
     <a href="<?= APP_URL ?>index.php?page=add_listing&step=4" class="btn btn-outline-secondary">
       <i class="bi bi-arrow-left me-1"></i>Back
     </a>
-    <button class="btn fw-700 btn-lg px-4 px-md-5" type="submit" id="proceedPayBtn" disabled 
-            style="background-color:var(--bi-hibiscus); color:white; border:none">
-      <i class="bi <?= isEligibleForLocalPaymentBypass() ? 'bi-check2-circle' : 'bi-lock' ?> me-2"></i>Proceed to Pay <span id="btnPayAmount">₹<?= number_format($finalPrice) ?></span>
-      <?= isEligibleForLocalPaymentBypass() ? '<span class="badge bg-light text-dark ms-2 small" style="font-size:0.75rem">Dev Mode</span>' : '' ?>
-    </button>
+    <div class="text-end">
+      <button class="btn fw-700 btn-lg px-4 px-md-5" type="submit" id="proceedPayBtn" disabled 
+              style="background-color:var(--bi-hibiscus); color:white; border:none">
+        <i class="bi <?= isEligibleForLocalPaymentBypass() ? 'bi-check2-circle' : 'bi-lock' ?> me-2"></i>Proceed to Pay <span id="btnPayAmount">₹<?= number_format($finalPrice) ?></span>
+        <?= isEligibleForLocalPaymentBypass() ? '<span class="badge bg-light text-dark ms-2 small" style="font-size:0.75rem">Dev Mode</span>' : '' ?>
+      </button>
+      <div id="agreeHint" class="form-text text-muted mt-1">Check the subscription agreement box above to continue.</div>
+    </div>
   </div>
 </form>
 
@@ -662,14 +735,27 @@ $couponCode = $priceData['coupon_code'];
 (function(){
   var cb = document.getElementById('agreeSubscription');
   var btn = document.getElementById('proceedPayBtn');
+  var hint = document.getElementById('agreeHint');
   if(cb && btn){
-    cb.addEventListener('change', function(){ btn.disabled = !this.checked; });
+    cb.addEventListener('change', function(){
+      btn.disabled = !this.checked;
+      if (hint) hint.style.display = this.checked ? 'none' : '';
+    });
   }
 
   // Coupon Logic
   const applyBtn = document.getElementById('applyCouponBtn');
   const couponInput = document.getElementById('couponCodeInput');
   const msgBox = document.getElementById('couponMessage');
+
+  if(couponInput && applyBtn){
+    couponInput.addEventListener('keydown', function(e){
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyBtn.click();
+      }
+    });
+  }
 
   if(applyBtn){
     applyBtn.addEventListener('click', function(){

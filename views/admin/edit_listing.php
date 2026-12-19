@@ -280,7 +280,7 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 <small class="text-muted d-block mb-2">Upload new to replace.</small>
               <?php endif; ?>
               <input type="file" name="logo_image" class="form-control" accept="image/*">
-              <div class="form-text">Square · JPG/PNG · Max 2 MB</div>
+              <div class="form-text">Square · JPG/PNG/WebP · Max 5 MB</div>
             </div>
           </div>
 
@@ -293,7 +293,7 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 <small class="text-muted d-block mb-2">Upload a new image to replace.</small>
               <?php endif; ?>
               <input type="file" name="listing_image" class="form-control" accept="image/*">
-              <div class="form-text">JPG/PNG/WebP · Max 3 MB</div>
+              <div class="form-text">JPG/PNG/WebP · Max 5 MB</div>
             </div>
           </div>
 
@@ -315,7 +315,7 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 <small class="text-muted d-block mb-2"><?= count($adminGallery) ?> photos. Upload to replace.</small>
               <?php endif; ?>
               <input type="file" name="work_photos[]" class="form-control" accept="image/*" multiple>
-              <div class="form-text">JPG/PNG/WebP · Max 2 MB each · Up to 8</div>
+              <div class="form-text">JPG/PNG/WebP · Max 3 MB each · Up to 8</div>
             </div>
           </div>
 
@@ -332,7 +332,7 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 <small class="text-muted d-block mb-2">Upload new to replace.</small>
               <?php endif; ?>
               <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/webm">
-              <div class="form-text">MP4/MOV/WebM · Max 50 MB</div>
+              <div class="form-text">MP4/MOV/WebM · Max 20 MB</div>
             </div>
           </div>
 

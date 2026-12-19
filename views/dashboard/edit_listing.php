@@ -272,7 +272,7 @@ $indianStates = INDIAN_STATES;
                 <small class="text-muted d-block mb-2">Upload new to replace.</small>
               <?php endif; ?>
               <input type="file" name="listing_image" class="form-control" accept="image/*">
-              <div class="form-text">JPG/PNG/WebP · Max <?= round(MAX_UPLOAD_SIZE/1024/1024) ?> MB</div>
+              <div class="form-text">JPG/PNG/WebP · Max 5 MB</div>
             </div>
           </div>
 
@@ -286,7 +286,7 @@ $indianStates = INDIAN_STATES;
                 <small class="text-muted d-block mb-2">Upload new to replace.</small>
               <?php endif; ?>
               <input type="file" name="logo_image" class="form-control" accept="image/*">
-              <div class="form-text">Square image · JPG/PNG · Max 2 MB</div>
+              <div class="form-text">Square image · JPG/PNG/WebP · Max 5 MB</div>
             </div>
           </div>
 
@@ -295,16 +295,17 @@ $indianStates = INDIAN_STATES;
             <div class="card-body p-4">
               <h5 class="fw-700 mb-3"><i class="bi bi-images me-2 text-warning"></i>Work Gallery</h5>
               <?php if (!empty($gallery)): ?>
-                <p class="text-muted small mb-2">Click <strong>&times;</strong> on a photo to mark it for removal. Save Changes to apply.</p>
+                <p class="text-muted small mb-2">Click <strong>&times;</strong> on a photo to mark it for removal (click again to undo). Save Changes to apply.</p>
                 <div class="d-flex flex-wrap gap-2 mb-3" id="existingGalleryPreviews">
                   <?php foreach ($gallery as $g): ?>
-                    <div id="gp-<?= h(md5($g)) ?>" style="position:relative;display:inline-block;width:90px;height:90px;flex-shrink:0;transition:opacity .25s">
+                    <div id="gp-<?= h(md5($g)) ?>" data-gallery-card="1" style="position:relative;display:inline-block;width:90px;height:90px;flex-shrink:0;transition:opacity .25s">
                       <img src="<?= UPLOAD_URL . h($g) ?>"
                            style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:2px solid #e9ecef;display:block"
                            alt="gallery photo">
                       <button type="button"
                               title="Remove this photo"
-                              onclick="biRemovePhoto(this,'<?= h($g) ?>')"
+                              data-remove-photo="<?= h($g) ?>"
+                              data-remove-input="remove_photos[]"
                               style="position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#dc3545;border:2px solid #fff;color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2">
                         &times;
                       </button>
@@ -318,12 +319,12 @@ $indianStates = INDIAN_STATES;
                      accept="image/*" multiple data-max-files="5"
                      style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
               <!-- Styled trigger button -->
-              <button type="button"
+              <button type="button" id="workPhotosBtn"
                       onclick="document.getElementById('workPhotosInput').click()"
                       class="btn btn-outline-secondary btn-sm d-block">
                 <i class="bi bi-plus-circle me-2"></i>Add Photos
               </button>
-              <div class="form-text mt-1">JPG/PNG/WebP · Max 2 MB · Up to <span id="galleryLimitLabel">5</span> total</div>
+              <div class="form-text mt-1">JPG/PNG/WebP · Max 3 MB · Up to <span id="galleryLimitLabel">5</span> total</div>
               <!-- New-file preview strip rendered by listing_form.js -->
               <div id="photoPreviewWrap" class="d-flex flex-wrap mt-2" style="gap:6px"></div>
 
@@ -343,7 +344,7 @@ $indianStates = INDIAN_STATES;
                 <small class="text-muted d-block mb-2">Upload new video below to <strong>replace</strong>.</small>
               <?php endif; ?>
               <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/webm">
-              <div class="form-text">MP4/MOV/WebM · Max 50 MB</div>
+              <div class="form-text">MP4/MOV/WebM · Max 20 MB</div>
             </div>
           </div>
 
@@ -365,24 +366,6 @@ $indianStates = INDIAN_STATES;
 $extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js?v=' . (@filemtime(BASE_PATH . 'assets/js/city_state.js') ?: APP_VERSION) . '"></script>' .
                '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>' .
                '<script src="' . APP_URL . 'assets/js/upload-validate.js?v=' . (@filemtime(BASE_PATH . 'assets/js/upload-validate.js') ?: APP_VERSION) . '"></script>' .
-               '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' .
-               '<script>
-function biRemovePhoto(btn, filename) {
-  var card = btn.parentNode;
-  card.style.opacity = "0.3";
-  card.style.outline = "3px dashed #dc3545";
-  card.style.borderRadius = "10px";
-  btn.disabled = true;
-  btn.style.background = "#6c757d";
-  var form = document.querySelector("form[action*=edit_listing]");
-  if (form) {
-    var inp = document.createElement("input");
-    inp.type = "hidden";
-    inp.name = "remove_photos[]";
-    inp.value = filename;
-    form.appendChild(inp);
-  }
-}
-</script>';
+               '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>';
 include BASE_PATH . 'views/partials/footer.php';
 ?>
