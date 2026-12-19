@@ -387,7 +387,8 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
             </h2>
             <div id="collapseAbout" class="accordion-collapse collapse show" aria-labelledby="headingAbout" data-bs-parent="#accordionBluePema">
               <div class="accordion-body text-muted bg-white pb-3 pt-2" style="font-size: 0.95rem; line-height: 1.6;">
-                Blue Pema LLP is a forward-thinking enterprise dedicated to elevating the beauty and wellness sector. As the proud parent company of Beautician Index, we build smart, reliable digital platforms that bridge the gap between exceptional artistry and the modern consumer. Our goal is to provide the digital infrastructure that helps beauty businesses grow and clients find exactly what they are looking for.
+                <p class="mb-2">Blue Pema LLP is a forward-thinking enterprise dedicated to elevating the beauty and wellness sector. As the proud parent company of Beautician Index, we build smart, reliable digital platforms that bridge the gap between exceptional artistry and the modern consumer. Our goal is to provide the digital infrastructure that helps beauty businesses grow and clients find exactly what they are looking for.</p>
+                <p class="mb-0">Based in Kozhikode, Kerala, Blue Pema LLP is officially registered and certified under the <strong class="text-dark">Kerala Startup Mission (KSUM)</strong>.</p>
               </div>
             </div>
           </div>
@@ -417,6 +418,35 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Kerala Startup Mission Verification Card -->
+        <div class="bi-ksum-card mt-3">
+          <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-3">
+            <div class="bi-ksum-logo-wrap flex-shrink-0">
+              <img src="<?= APP_URL ?>assets/images/ksum-logo.png"
+                   alt="Kerala Startup Mission (KSUM)"
+                   width="165" height="92" loading="lazy"
+                   class="bi-ksum-logo">
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <span class="bi-ksum-pill">
+                <i class="bi bi-patch-check-fill"></i> KSUM Registered &amp; Certified
+              </span>
+              <div class="fw-700 text-dark mt-1" style="font-size:0.93rem;line-height:1.35;">
+                Kerala Startup Mission Entity
+              </div>
+              <p class="text-muted mb-0 mt-1" style="font-size:0.82rem;line-height:1.45;">
+                Recognized startup under Govt. of Kerala&rsquo;s nodal startup agency (Blue Pema LLP).
+              </p>
+            </div>
+          </div>
+          <a href="https://startups.startupmission.in/startups/0WbNa"
+             target="_blank" rel="noopener noreferrer"
+             class="btn bi-ksum-btn w-100 mt-3 fw-700">
+            <span>View Official KSUM Profile</span>
+            <i class="bi bi-box-arrow-up-right ms-2"></i>
+          </a>
         </div>
       </div>
     </div>

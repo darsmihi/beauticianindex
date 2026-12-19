@@ -1808,6 +1808,66 @@ h6 {
   }
 }
 
+.bi-ksum-card {
+  background: var(--bi-white, #ffffff);
+  border: 1px solid var(--bi-hairline);
+  border-radius: var(--bi-r-lg);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--bi-shadow-sm);
+}
+
+.bi-ksum-logo-wrap {
+  background: #ffffff;
+  border: 1px solid var(--bi-hairline);
+  border-radius: var(--bi-r-md);
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bi-ksum-logo {
+  height: 46px;
+  width: auto;
+  max-width: 110px;
+  object-fit: contain;
+  display: block;
+}
+
+.bi-ksum-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ecfdf5;
+  border: 1px solid rgba(15, 118, 110, 0.18);
+}
+
+.bi-ksum-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 999px !important;
+  font-size: 0.9rem;
+  color: var(--bi-hibiscus);
+  background: var(--bi-vanilla);
+  border: 1px solid rgba(166, 42, 96, 0.22);
+  transition: background var(--bi-t-fast) var(--bi-ease), color var(--bi-t-fast) var(--bi-ease), border-color var(--bi-t-fast) var(--bi-ease), box-shadow var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-ksum-btn:hover,
+.bi-ksum-btn:focus-visible {
+  background: var(--bi-hibiscus);
+  border-color: var(--bi-hibiscus);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(166, 42, 96, 0.22);
+}
+
 .bi-cta-section {
   background: var(--bi-bg, #f9f9fb);
 }
