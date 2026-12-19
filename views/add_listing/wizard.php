@@ -759,6 +759,6 @@ $couponCode = $priceData['coupon_code'];
 
 <?php
 $extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js?v=' . (@filemtime(BASE_PATH . 'assets/js/city_state.js') ?: APP_VERSION) . '"></script>' .
-               '<script src="' . APP_URL . 'assets/js/listing_form.js"></script>' .
-               '<script src="' . APP_URL . 'assets/js/upload-validate.js"></script>';
+               '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>' .
+               '<script src="' . APP_URL . 'assets/js/upload-validate.js?v=' . (@filemtime(BASE_PATH . 'assets/js/upload-validate.js') ?: APP_VERSION) . '"></script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>

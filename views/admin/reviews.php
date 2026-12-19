@@ -20,13 +20,12 @@ include BASE_PATH . 'views/partials/header.php';
               <th>Rating</th>
               <th>Comment</th>
               <th>Date</th>
-              <th>Status</th>
               <th class="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             <?php if (empty($reviews)): ?>
-              <tr><td colspan="7" class="text-center text-muted py-4">No reviews yet.</td></tr>
+              <tr><td colspan="6" class="text-center text-muted py-4">No reviews yet.</td></tr>
             <?php else: foreach ($reviews as $r): ?>
               <tr>
                 <td class="fw-600 small"><?= h($r['listing_name'] ?? '—') ?></td>
@@ -38,24 +37,8 @@ include BASE_PATH . 'views/partials/header.php';
                 </td>
                 <td class="small" style="max-width:200px"><?= h(mb_substr($r['comment'] ?? '', 0, 100)) ?><?= strlen($r['comment'] ?? '') > 100 ? '…' : '' ?></td>
                 <td class="small text-muted"><?= date('d M Y', strtotime($r['created_at'])) ?></td>
-                <td>
-                  <?php if (!empty($r['is_approved'])): ?>
-                    <span class="badge bg-success bg-opacity-10 text-success border border-success">Approved</span>
-                  <?php else: ?>
-                    <span class="badge bg-warning bg-opacity-10 text-dark border border-warning">Pending</span>
-                  <?php endif; ?>
-                </td>
                 <td class="text-center">
                   <div class="d-inline-flex gap-1 align-items-center">
-                    <?php if (empty($r['is_approved'])): ?>
-                      <form action="<?= APP_URL ?>index.php?page=admin_approve_review" method="POST">
-                        <?= csrfField() ?>
-                        <input type="hidden" name="id" value="<?= (int)$r['review_id'] ?>">
-                        <button class="btn btn-sm btn-outline-success" type="submit" title="Approve Review">
-                          <i class="bi bi-check-lg"></i>
-                        </button>
-                      </form>
-                    <?php endif; ?>
                     <form action="<?= APP_URL ?>index.php?page=admin_delete_review" method="POST"
                           onsubmit="return confirm('Delete this review?')">
                       <?= csrfField() ?>

@@ -41,69 +41,219 @@ const IN_CITIES = {
 };
 
 document.addEventListener('DOMContentLoaded', function () {
-    // There might be multiple state selects (e.g. mobile vs desktop, or modals).
-    // We bind to all state selects that have a sibling/child district input nearby, 
-    // or just bind to all state selects on the page.
     var stateSelects = document.querySelectorAll('select[name="state"]');
     var districtInput = document.getElementById('cityInput');
 
-    if (stateSelects.length > 0 && districtInput) {
-        // Change text input structure into a select when initialized
-        var districtSelect = document.createElement('select');
-        districtSelect.name = 'city';
+    if (stateSelects.length === 0 || !districtInput) {
+        return;
+    }
+
+    var wasRequired = !!districtInput.required;
+    var originalName = districtInput.name || 'city';
+    var originalValue = (districtInput.value || '').trim();
+    var originalPlaceholder = districtInput.getAttribute('placeholder') || 'Type district / city…';
+
+    // Map common legacy spellings to canonical state names
+    var STATE_ALIASES = {
+        'jammu & kashmir': 'Jammu and Kashmir',
+        'orissa': 'Odisha',
+        'pondicherry': 'Puducherry',
+        'uttaranchal': 'Uttarakhand',
+        'andaman & nicobar': 'Andaman and Nicobar Islands',
+        'andaman & nicobar islands': 'Andaman and Nicobar Islands',
+        'dadra & nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu',
+        'daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
+        'nct of delhi': 'Delhi',
+        'new delhi': 'Delhi'
+    };
+
+    function findCanonicalState(val) {
+        if (!val) return '';
+        var low = val.trim().toLowerCase();
+        if (STATE_ALIASES[low]) return STATE_ALIASES[low];
+        var keys = Object.keys(IN_CITIES);
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i].toLowerCase() === low) return keys[i];
+        }
+        var ampNorm = low.replace(/\s*&\s*/g, ' and ');
+        for (var j = 0; j < keys.length; j++) {
+            if (keys[j].toLowerCase() === ampNorm) return keys[j];
+        }
+        return val.trim();
+    }
+
+    function normalizeText(s) {
+        return String(s || '').toLowerCase().replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function matchesDistrict(optionVal, targetVal) {
+        if (!optionVal || !targetVal) return false;
+        var a = optionVal.trim().toLowerCase();
+        var b = targetVal.trim().toLowerCase();
+        if (a === b) return true;
+        if (normalizeText(a) === normalizeText(b)) return true;
+        if (a.indexOf('(' + b + ')') !== -1) return true;
+        return false;
+    }
+
+    // Build wrapper so user can always switch to typing a custom district if needed
+    var parent = districtInput.parentNode;
+    var districtSelect = document.createElement('select');
+    districtSelect.name = originalName;
+    districtSelect.id = 'cityInput';
+    districtSelect.className = 'form-select bi-form-input';
+    districtSelect.required = wasRequired;
+
+    var customInput = document.createElement('input');
+    customInput.type = 'text';
+    customInput.className = 'form-control bi-form-input d-none';
+    customInput.placeholder = originalPlaceholder;
+    customInput.name = '';
+    customInput.required = false;
+
+    parent.replaceChild(districtSelect, districtInput);
+    districtSelect.insertAdjacentElement('afterend', customInput);
+
+    var CUSTOM_VALUE = '__bi_custom__';
+
+    function showCustomInput(initialText) {
+        districtSelect.name = '';
+        districtSelect.required = false;
+        districtSelect.classList.add('d-none');
+
+        customInput.name = originalName;
+        customInput.required = wasRequired;
+        customInput.value = initialText || '';
+        customInput.classList.remove('d-none');
+        customInput.id = 'cityInput';
+        districtSelect.id = 'citySelect';
+        customInput.focus();
+    }
+
+    function showSelectMode() {
+        customInput.name = '';
+        customInput.required = false;
+        customInput.classList.add('d-none');
+        customInput.id = 'cityCustomInput';
+
+        districtSelect.name = originalName;
+        districtSelect.required = wasRequired;
+        districtSelect.classList.remove('d-none');
         districtSelect.id = 'cityInput';
-        districtSelect.className = 'form-select bi-form-input';
-        districtSelect.required = true;
+    }
 
-        var defaultOption = document.createElement('option');
-        defaultOption.value = '';
-        defaultOption.text = 'Select District…';
-        districtSelect.appendChild(defaultOption);
+    // Keep select available via a tiny reset helper if user clears custom input
+    function updateDistricts(selectedState, preselectedValue) {
+        showSelectMode();
+        var canonicalState = findCanonicalState(selectedState);
+        var target = (preselectedValue !== undefined && preselectedValue !== null)
+            ? String(preselectedValue).trim()
+            : '';
 
-        // Retain original value
-        var originalValue = districtInput.value;
+        districtSelect.innerHTML = '<option value="">Select District…</option>';
+        var matched = false;
 
-        // Replace text input with select
-        districtInput.parentNode.replaceChild(districtSelect, districtInput);
-
-        function updateDistricts(selectedState, preselectedValue) {
-            // Keep first option
-            districtSelect.innerHTML = '<option value="">Select District…</option>';
-            if (selectedState && IN_CITIES[selectedState]) {
-                var districts = IN_CITIES[selectedState];
-                districts.forEach(function (district) {
-                    var option = document.createElement('option');
-                    option.value = district;
-                    option.text = district;
-                    if (preselectedValue && district.toLowerCase() === preselectedValue.toLowerCase()) {
-                        option.selected = true;
-                    }
-                    districtSelect.appendChild(option);
-                });
-            } else if (preselectedValue) {
+        if (canonicalState && IN_CITIES[canonicalState]) {
+            var districts = IN_CITIES[canonicalState];
+            districts.forEach(function (district) {
                 var option = document.createElement('option');
-                option.value = preselectedValue;
-                option.text = preselectedValue;
-                option.selected = true;
+                option.value = district;
+                option.text = district;
+                if (target && !matched && matchesDistrict(district, target)) {
+                    option.selected = true;
+                    matched = true;
+                }
                 districtSelect.appendChild(option);
-            }
+            });
         }
 
-        // Initialize on load using the first found state select's value (or whichever is visible/filled)
-        var activeState = '';
-        stateSelects.forEach(function(sel) {
-            if (sel.value) activeState = sel.value;
-        });
-        updateDistricts(activeState, originalValue);
+        // Preserve any existing/saved district or GPS-detected district even if not in static list
+        if (target && !matched) {
+            var savedOpt = document.createElement('option');
+            savedOpt.value = target;
+            savedOpt.text = target;
+            savedOpt.selected = true;
+            districtSelect.appendChild(savedOpt);
+            matched = true;
+        }
 
-        // Update when state changes (attach to all)
-        stateSelects.forEach(function(stateSelect) {
-            stateSelect.addEventListener('change', function () {
-                updateDistricts(this.value, null);
-                
-                // Keep other state selects in sync if there are duplicates
-                stateSelects.forEach(s => { if(s !== this) s.value = this.value; });
+        // Always allow typing a custom district / city
+        var otherOpt = document.createElement('option');
+        otherOpt.value = CUSTOM_VALUE;
+        otherOpt.text = 'Other (type manually)…';
+        districtSelect.appendChild(otherOpt);
+    }
+
+    districtSelect.addEventListener('change', function () {
+        if (this.value === CUSTOM_VALUE) {
+            showCustomInput('');
+        }
+    });
+
+    // Normalize initial state select value if a legacy alias was saved
+    var activeState = '';
+    stateSelects.forEach(function (sel) {
+        if (sel.value) {
+            var canon = findCanonicalState(sel.value);
+            if (canon !== sel.value) {
+                for (var i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value.toLowerCase() === canon.toLowerCase()) {
+                        sel.value = sel.options[i].value;
+                        break;
+                    }
+                }
+            }
+            activeState = sel.value;
+        }
+    });
+
+    updateDistricts(activeState, originalValue);
+
+    // Update districts when state changes — preserve value only if valid for new state or explicitly passed
+    stateSelects.forEach(function (stateSelect) {
+        stateSelect.addEventListener('change', function (e) {
+            var currentVal = (districtSelect.value === CUSTOM_VALUE ? customInput.value : (customInput.name === originalName ? customInput.value : districtSelect.value)).trim();
+            // If triggered programmatically with detail.preserveDistrict, pass it through
+            var preserve = (e && e.detail && e.detail.preserveDistrict) ? e.detail.preserveDistrict : '';
+            var keepVal = preserve || (matchesDistrictInState(this.value, currentVal) ? currentVal : '');
+            updateDistricts(this.value, keepVal);
+
+            // Keep any duplicate state selects in sync
+            stateSelects.forEach(function (s) {
+                if (s !== stateSelect) s.value = stateSelect.value;
             });
         });
+    });
+
+    function matchesDistrictInState(stateVal, districtVal) {
+        if (!stateVal || !districtVal) return false;
+        var canon = findCanonicalState(stateVal);
+        var list = IN_CITIES[canon];
+        if (!list) return false;
+        for (var i = 0; i < list.length; i++) {
+            if (matchesDistrict(list[i], districtVal)) return true;
+        }
+        return false;
     }
+
+    // Expose helper so listing_form.js GPS Detect can reliably apply detected state + district
+    window.biSetStateAndDistrict = function (stateName, districtName) {
+        var canonState = findCanonicalState(stateName);
+        var matchedState = '';
+        if (canonState && stateSelects.length > 0) {
+            var primary = stateSelects[0];
+            for (var i = 0; i < primary.options.length; i++) {
+                if (primary.options[i].value.toLowerCase() === canonState.toLowerCase()) {
+                    primary.value = primary.options[i].value;
+                    matchedState = primary.value;
+                    break;
+                }
+            }
+            if (matchedState) {
+                stateSelects.forEach(function (s) { s.value = matchedState; });
+            }
+        }
+        updateDistricts(matchedState || (stateSelects[0] ? stateSelects[0].value : ''), districtName || '');
+        return { state: matchedState, district: districtName || '' };
+    };
 });

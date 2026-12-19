@@ -112,14 +112,16 @@
   function applyDetectedDistrict(cityEl, district) {
     if (!cityEl || !district) return;
     if (cityEl.tagName === 'SELECT') {
+      var low = district.toLowerCase();
       var target = Array.from(cityEl.options).find(function (o) {
-        return o.value.toLowerCase() === district.toLowerCase();
+        var ov = (o.value || '').toLowerCase();
+        return ov === low || ov.indexOf('(' + low + ')') !== -1;
       });
       if (!target) {
         target = document.createElement('option');
         target.value = district;
         target.text = district;
-        cityEl.appendChild(target);
+        cityEl.insertBefore(target, cityEl.lastElementChild || null);
       }
       cityEl.value = target.value;
     } else {
@@ -134,15 +136,6 @@
   }
 
   if (detectBtn && getCityField()) {
-    try {
-      var cached = sessionStorage.getItem('bi_detected_city');
-      var initialCity = getCityField();
-      if (cached && !initialCity.value) {
-        applyDetectedDistrict(initialCity, cached);
-        setStatus(detectStatus, 'District auto-filled. Change if needed.', 'var(--bi-hibiscus)');
-      }
-    } catch (e) { }
-
     detectBtn.addEventListener('click', function () {
       if (!navigator.geolocation) { setStatus(detectStatus, 'Geolocation not supported.', '#dc3545'); return; }
       detectIcon.className = 'bi bi-arrow-repeat spin-anim';
@@ -159,25 +152,26 @@
           .then(function (d) {
             if (d.district) {
               var matchedState = '';
-              // Auto-select state FIRST so city_state.js repopulates district options before setting value
-              if (d.state) {
-                var stateSelect = document.querySelector('select[name="state"]');
-                if (stateSelect) {
-                  var opts = Array.from(stateSelect.options);
-                  var match = opts.find(function (o) {
-                    return o.value.toLowerCase() === d.state.toLowerCase();
-                  });
-                  if (match) {
-                    stateSelect.value = match.value;
-                    matchedState = match.value;
-                    stateSelect.dispatchEvent(new Event('change', { bubbles: true }));
+              if (typeof window.biSetStateAndDistrict === 'function') {
+                var res = window.biSetStateAndDistrict(d.state || '', d.district);
+                matchedState = res.state || '';
+              } else {
+                if (d.state) {
+                  var stateSelect = document.querySelector('select[name="state"]');
+                  if (stateSelect) {
+                    var lowSt = d.state.toLowerCase().replace(/\s*&\s*/g, ' and ');
+                    var match = Array.from(stateSelect.options).find(function (o) {
+                      return o.value.toLowerCase().replace(/\s*&\s*/g, ' and ') === lowSt;
+                    });
+                    if (match) {
+                      stateSelect.value = match.value;
+                      matchedState = match.value;
+                      stateSelect.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { preserveDistrict: d.district } }));
+                    }
                   }
                 }
+                applyDetectedDistrict(getCityField(), d.district);
               }
-
-              // Re-query #cityInput dynamically (city_state.js replaces input with select)
-              var currentCityEl = getCityField();
-              applyDetectedDistrict(currentCityEl, d.district);
               try { sessionStorage.setItem('bi_detected_city', d.district); } catch (e) { }
 
               if (matchedState) {
@@ -215,7 +209,19 @@
   }
 
   if (mapUrlInp) {
-    mapUrlInp.addEventListener('input', function () { showMapPreview(this.value.trim() || null); });
+    mapUrlInp.addEventListener('input', function () {
+      var val = this.value.trim();
+      // When user manually edits/pastes a new Map URL, extract @lat,lng if present or clear stale coords
+      var coordMatch = val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || val.match(/[?&](?:q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (coordMatch) {
+        if (latInp) latInp.value = parseFloat(coordMatch[1]).toFixed(7);
+        if (lngInp) lngInp.value = parseFloat(coordMatch[2]).toFixed(7);
+      } else {
+        if (latInp) latInp.value = '';
+        if (lngInp) lngInp.value = '';
+      }
+      showMapPreview(val || null);
+    });
     if (mapUrlInp.value) showMapPreview(mapUrlInp.value);
   }
 

@@ -168,7 +168,14 @@ include BASE_PATH . 'views/partials/header.php';
               <i class="bi bi-whatsapp me-2"></i>WhatsApp
             </a>
           <?php endif; ?>
-          <a href="<?= MAPS_BASE . $addr ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
+          <?php
+            $directionsHref = !empty($listing['map_url'])
+                ? safeUrl($listing['map_url'])
+                : ((!empty($listing['lat']) && !empty($listing['lng']))
+                    ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
+                    : MAPS_BASE . $addr);
+          ?>
+          <a href="<?= $directionsHref ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary fw-700 px-4">
             <i class="bi bi-map me-2"></i>Get Directions
           </a>
           <?php if ($listing['website']): ?>
@@ -412,15 +419,15 @@ include BASE_PATH . 'views/partials/header.php';
             </div>
             <?php endif; ?>
 
-            <?php if ($listing['lat'] && $listing['lng']): ?>
-            <a href="https://www.google.com/maps?q=<?= h($listing['lat']) ?>,<?= h($listing['lng']) ?>"
-               target="_blank" class="btn btn-outline-primary w-100 mt-2">
-              <i class="bi bi-map me-2"></i>Open in Google Maps
-            </a>
-            <?php elseif (!empty($listing['map_url'])): ?>
+            <?php if (!empty($listing['map_url'])): ?>
             <a href="<?= safeUrl($listing['map_url']) ?>" target="_blank" rel="noopener noreferrer"
                class="btn btn-outline-primary w-100 mt-2">
-              <i class="bi bi-map me-2"></i>View on Maps
+              <i class="bi bi-map me-2"></i>Open in Google Maps
+            </a>
+            <?php elseif (!empty($listing['lat']) && !empty($listing['lng'])): ?>
+            <a href="https://www.google.com/maps?q=<?= urlencode((string)$listing['lat']) ?>,<?= urlencode((string)$listing['lng']) ?>"
+               target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary w-100 mt-2">
+              <i class="bi bi-map me-2"></i>Open in Google Maps
             </a>
             <?php endif; ?>
           </div>

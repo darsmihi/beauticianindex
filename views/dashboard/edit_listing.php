@@ -156,33 +156,68 @@ $indianStates = INDIAN_STATES;
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-600">State</label>
+                  <?php
+                    $savedState = trim((string)($l['state'] ?? ''));
+                    $stateMatched = false;
+                  ?>
                   <select name="state" class="form-select bi-form-input">
                     <option value="">Select state…</option>
-                    <?php foreach ($indianStates as $st): ?>
-                      <option value="<?= h($st) ?>" <?= ($l['state'] ?? '') === $st ? 'selected' : '' ?>>
+                    <?php foreach ($indianStates as $st):
+                      $isSel = strcasecmp($savedState, $st) === 0 || strcasecmp(str_replace('&', 'and', $savedState), $st) === 0;
+                      if ($isSel) $stateMatched = true;
+                    ?>
+                      <option value="<?= h($st) ?>" <?= $isSel ? 'selected' : '' ?>>
                         <?= h($st) ?>
                       </option>
                     <?php endforeach; ?>
+                    <?php if ($savedState !== '' && !$stateMatched): ?>
+                      <option value="<?= h($savedState) ?>" selected><?= h($savedState) ?></option>
+                    <?php endif; ?>
                   </select>
                 </div>
                 <div class="col-md-5">
                   <label class="form-label fw-600">District / City <span class="text-danger">*</span></label>
-                  <input type="text" name="city" id="cityInput" class="form-control bi-form-input"
-                         value="<?= h($l['city'] ?? '') ?>" required>
+                  <div class="input-group">
+                    <input type="text" name="city" id="cityInput" class="form-control bi-form-input"
+                           value="<?= h($l['city'] ?? '') ?>" placeholder="Type or select district…" required>
+                    <button type="button" id="detectCityBtn"
+                            class="btn fw-600 px-3"
+                            style="background:var(--bi-vanilla);border:1px solid var(--bi-beauty-bush);color:var(--bi-hibiscus);border-left:none"
+                            title="Detect my district">
+                      <i class="bi bi-crosshair2" id="detectCityIcon"></i>
+                      <span class="d-none d-sm-inline" style="font-size:.8rem"> Detect</span>
+                    </button>
+                  </div>
+                  <div class="form-text" id="detectCityStatus">Select state, choose district, or click Detect</div>
                 </div>
                 <div class="col-md-3">
-                  <label class="form-label fw-600">Map URL</label>
-                  <input type="url" name="map_url" class="form-control bi-form-input"
-                         value="<?= h($l['map_url'] ?? '') ?>" placeholder="Google Maps link">
+                  <label class="form-label fw-600">Google Maps Link</label>
+                  <div class="input-group">
+                    <input type="url" name="map_url" id="mapUrlInput" class="form-control bi-form-input"
+                           value="<?= h($l['map_url'] ?? '') ?>" placeholder="Paste link or GPS">
+                    <button type="button" id="getLocationBtn"
+                            class="btn fw-600 px-2"
+                            style="background:var(--bi-hibiscus);border:none;color:#fff;font-size:.78rem;white-space:nowrap"
+                            title="Use current GPS location">
+                      <i class="bi bi-crosshair2 me-1" id="getLocationIcon"></i>GPS
+                    </button>
+                  </div>
+                  <div id="mapPreview" class="mt-1" style="<?= empty($l['map_url']) ? 'display:none' : '' ?>">
+                    <a id="mapPreviewLink" href="<?= safeUrl($l['map_url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer"
+                       class="small text-decoration-none fw-600" style="color:var(--bi-hibiscus)">
+                      <i class="bi bi-map me-1"></i>Preview Map
+                    </a>
+                  </div>
+                  <div class="form-text" id="locationStatus"></div>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-600">Latitude</label>
-                  <input type="number" step="any" name="lat" class="form-control bi-form-input"
+                  <input type="number" step="any" name="lat" id="latInput" class="form-control bi-form-input"
                          value="<?= h($l['lat'] ?? '') ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-600">Longitude</label>
-                  <input type="number" step="any" name="lng" class="form-control bi-form-input"
+                  <input type="number" step="any" name="lng" id="lngInput" class="form-control bi-form-input"
                          value="<?= h($l['lng'] ?? '') ?>">
                 </div>
               </div>
@@ -327,9 +362,9 @@ $indianStates = INDIAN_STATES;
 </section>
 
 <?php
-$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js"></script>' .
-               '<script src="' . APP_URL . 'assets/js/listing_form.js"></script>' .
-               '<script src="' . APP_URL . 'assets/js/upload-validate.js"></script>' .
+$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js?v=' . (@filemtime(BASE_PATH . 'assets/js/city_state.js') ?: APP_VERSION) . '"></script>' .
+               '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>' .
+               '<script src="' . APP_URL . 'assets/js/upload-validate.js?v=' . (@filemtime(BASE_PATH . 'assets/js/upload-validate.js') ?: APP_VERSION) . '"></script>' .
                '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' .
                '<script>
 function biRemovePhoto(btn, filename) {

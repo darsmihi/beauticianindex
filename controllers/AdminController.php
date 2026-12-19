@@ -182,7 +182,7 @@ class AdminController {
             return;
         }
 
-        (new ListingModel())->update($id, [
+        $updateData = [
             'category_id'    => $catId,
             'name'           => $name,
             'display_name'   => trim($_POST['display_name']   ?? ''),
@@ -192,27 +192,33 @@ class AdminController {
             'address'        => trim($_POST['address']        ?? ''),
             'city'           => trim($_POST['city']           ?? ''),
             'state'          => trim($_POST['state']          ?? ''),
-            'phone'          => trim($_POST['phone']          ?? ''),
+            'phone'          => $phone,
             'whatsapp'       => trim($_POST['whatsapp']       ?? ''),
-            'email'          => trim($_POST['email']          ?? ''),
-            'website'        => trim($_POST['website']        ?? ''),
+            'email'          => $email,
+            'website'        => $website,
             'instagram'      => ltrim(trim($_POST['instagram'] ?? ''), '@'),
             'facebook'       => ltrim(trim($_POST['facebook']  ?? ''), '@'),
             'telegram'       => ltrim(trim($_POST['telegram']  ?? ''), '@'),
-            'youtube'        => trim($_POST['youtube']         ?? ''),
+            'youtube'        => $youtube,
             'working_hours'  => trim($_POST['working_hours']  ?? ''),
-            'map_url'        => trim($_POST['map_url']        ?? ''),
+            'map_url'        => $mapUrl,
             'lat'            => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
             'lng'            => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
             'status'         => in_array($_POST['status'] ?? '', ['active','pending','disabled']) ? $_POST['status'] : 'active',
             'is_featured'    => isset($_POST['is_featured']) ? 1 : 0,
-            'start_date'     => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
-            'end_date'       => !empty($_POST['end_date'])   ? $_POST['end_date']   : null,
             'image'          => $imagePath,
             'logo'           => $logoPath,
             'video_path'     => $videoPath,
             'gallery'        => $galleryJson,
-        ]);
+        ];
+        // Preserve existing subscription dates unless explicitly supplied in POST
+        if (array_key_exists('start_date', $_POST)) {
+            $updateData['start_date'] = !empty($_POST['start_date']) ? $_POST['start_date'] : null;
+        }
+        if (array_key_exists('end_date', $_POST)) {
+            $updateData['end_date'] = !empty($_POST['end_date']) ? $_POST['end_date'] : null;
+        }
+        (new ListingModel())->update($id, $updateData);
 
         // Re-sync services
         $names  = $_POST['service_name']  ?? [];
@@ -275,6 +281,10 @@ class AdminController {
             'whatsapp'     => trim($_POST['whatsapp']     ?? $phone),
             'address'      => $address,
             'city'         => $city,
+            'state'        => trim($_POST['state']          ?? ''),
+            'map_url'      => trim($_POST['map_url']        ?? ''),
+            'lat'          => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
+            'lng'          => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
             'email'        => trim($_POST['business_email'] ?? ''),
             'website'      => trim($_POST['website']        ?? ''),
             'working_hours'=> trim($_POST['working_hours']  ?? ''),

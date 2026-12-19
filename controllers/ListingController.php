@@ -78,7 +78,7 @@ class ListingController {
                 'rating'     => $rating,
                 'comment'    => $comment,
             ]);
-            flash('Thank you for your review! It will be published once reviewed by our moderation team.', FLASH_SUCCESS);
+            flash('Thank you for your review! It is now live.', FLASH_SUCCESS);
         } else {
             flash(implode(' ', $errors), FLASH_ERROR);
         }

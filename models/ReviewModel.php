@@ -10,11 +10,8 @@ class ReviewModel {
         $this->db = getDB();
     }
 
-    public function getByListing(int $listingId, bool $approvedOnly = true): array {
-        $sql = 'SELECT * FROM reviews_tbl WHERE listing_id = ?';
-        if ($approvedOnly) $sql .= ' AND is_approved = 1';
-        $sql .= ' ORDER BY created_at DESC';
-        $stmt = $this->db->prepare($sql);
+    public function getByListing(int $listingId): array {
+        $stmt = $this->db->prepare('SELECT * FROM reviews_tbl WHERE listing_id = ? ORDER BY created_at DESC');
         $stmt->execute([$listingId]);
         return $stmt->fetchAll();
     }
@@ -32,7 +29,7 @@ class ReviewModel {
     }
 
     public function create(array $data): int {
-        $isApproved = isset($data['is_approved']) ? (int)$data['is_approved'] : 0;
+        $isApproved = isset($data['is_approved']) ? (int)$data['is_approved'] : 1;
         $stmt = $this->db->prepare('
             INSERT INTO reviews_tbl (listing_id, user_name, user_email, rating, comment, is_approved)
             VALUES (:listing_id, :user_name, :user_email, :rating, :comment, :is_approved)
@@ -45,24 +42,32 @@ class ReviewModel {
             ':comment'     => $data['comment'] ?? null,
             ':is_approved' => $isApproved,
         ]);
-        return (int)$this->db->lastInsertId();
+        $id = (int)$this->db->lastInsertId();
+        if (function_exists('cacheInvalidateAll')) {
+            cacheInvalidateAll();
+        }
+        return $id;
     }
 
     public function delete(int $id): bool {
         $stmt = $this->db->prepare('DELETE FROM reviews_tbl WHERE review_id = ?');
-        return $stmt->execute([$id]);
+        $res  = $stmt->execute([$id]);
+        if ($res && function_exists('cacheInvalidateAll')) {
+            cacheInvalidateAll();
+        }
+        return $res;
     }
 
     public function getRatingAvg(int $listingId): float {
         $stmt = $this->db->prepare('
-            SELECT COALESCE(AVG(rating), 0) FROM reviews_tbl WHERE listing_id = ? AND is_approved = 1
+            SELECT COALESCE(AVG(rating), 0) FROM reviews_tbl WHERE listing_id = ?
         ');
         $stmt->execute([$listingId]);
         return round((float)$stmt->fetchColumn(), 1);
     }
 
     public function getCount(int $listingId): int {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reviews_tbl WHERE listing_id = ? AND is_approved = 1');
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reviews_tbl WHERE listing_id = ?');
         $stmt->execute([$listingId]);
         return (int)$stmt->fetchColumn();
     }

@@ -54,14 +54,51 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
               <label class="form-label fw-600">Address</label>
               <input type="text" name="address" class="form-control bi-form-input">
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-600">City</label>
-              <input type="text" name="city" class="form-control bi-form-input">
+            <div class="col-md-4">
+              <label class="form-label fw-600">State</label>
+              <select name="state" class="form-select bi-form-input">
+                <option value="">Select state…</option>
+                <?php foreach (INDIAN_STATES as $st): ?>
+                  <option value="<?= h($st) ?>"><?= h($st) ?></option>
+                <?php endforeach; ?>
+              </select>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
+              <label class="form-label fw-600">City / District</label>
+              <div class="input-group">
+                <input type="text" name="city" id="cityInput" class="form-control bi-form-input" placeholder="Type or select district…">
+                <button type="button" id="detectCityBtn"
+                        class="btn fw-600 px-3"
+                        style="background:var(--bi-vanilla);border:1px solid var(--bi-beauty-bush);color:var(--bi-hibiscus);border-left:none"
+                        title="Detect district">
+                  <i class="bi bi-crosshair2" id="detectCityIcon"></i>
+                </button>
+              </div>
+              <div class="form-text" id="detectCityStatus"></div>
+            </div>
+            <div class="col-md-4">
               <label class="form-label fw-600">Working Hours</label>
               <input type="text" name="working_hours" class="form-control bi-form-input"
                      placeholder="e.g. Mon–Sat 9am–8pm">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label fw-600">Map URL (Google Maps)</label>
+              <input type="hidden" name="lat" id="latInput">
+              <input type="hidden" name="lng" id="lngInput">
+              <div class="input-group">
+                <input type="url" name="map_url" id="mapUrlInput" class="form-control bi-form-input" placeholder="Paste Google Maps link or use GPS">
+                <button type="button" id="getLocationBtn"
+                        class="btn fw-600 px-3"
+                        style="background:var(--bi-hibiscus);border:none;color:#fff;white-space:nowrap">
+                  <i class="bi bi-crosshair2 me-1" id="getLocationIcon"></i>My Location
+                </button>
+              </div>
+              <div id="mapPreview" class="mt-1" style="display:none">
+                <a id="mapPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="small fw-600 text-decoration-none" style="color:var(--bi-hibiscus)">
+                  <i class="bi bi-map me-1"></i>Open in Maps
+                </a>
+              </div>
+              <div class="form-text" id="locationStatus"></div>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-600">Business Email</label>
@@ -136,5 +173,6 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
 </section>
 
 <?php
-$extraFooter = '<script src="' . APP_URL . 'assets/js/listing_form.js"></script>';
+$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js?v=' . (@filemtime(BASE_PATH . 'assets/js/city_state.js') ?: APP_VERSION) . '"></script>' .
+               '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>
