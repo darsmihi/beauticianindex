@@ -175,19 +175,19 @@ include BASE_PATH . 'views/partials/header.php';
                     ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
                     : MAPS_BASE . $addr);
           ?>
-          <div class="bi-detail-actions">
+          <div class="bi-detail-actions<?= empty($listing['website']) ? ' bi-detail-actions-mobile-empty' : '' ?>">
             <?php if ($listing['phone']): ?>
-              <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn fw-700" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+              <a href="tel:<?= h($listing['phone']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="call" class="btn fw-700 bi-detail-cta-mobile-hide" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <i class="bi bi-telephone-fill"></i><span>Call Now</span>
               </a>
             <?php endif; ?>
             <?php if ($listing['whatsapp']): ?>
               <a href="<?= formatWhatsAppUrl($listing['whatsapp']) ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="whatsapp"
-                 target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700">
+                 target="_blank" rel="noopener noreferrer" class="btn btn-success fw-700 bi-detail-cta-mobile-hide">
                 <i class="bi bi-whatsapp"></i><span>WhatsApp</span>
               </a>
             <?php endif; ?>
-            <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600">
+            <a href="<?= $directionsHref ?>" data-lead-id="<?= $detailLid ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer" class="btn btn-light border fw-600 bi-detail-cta-mobile-hide">
               <i class="bi bi-map" style="color:var(--bi-hibiscus)"></i><span>Directions</span>
             </a>
             <?php if ($listing['website']): ?>

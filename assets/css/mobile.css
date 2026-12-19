@@ -1157,3 +1157,19 @@
         padding-bottom: 8px;
     }
 }
+
+/* Listing detail (?page=listing): hide inline Call / WhatsApp / Directions on phones
+   since the sticky bottom bar already provides them; keep Website & Tablet/Desktop untouched. */
+@media (max-width: 767.98px) {
+    .bi-detail-actions.bi-detail-actions-mobile-empty {
+        display: none !important;
+    }
+
+    .bi-detail-actions > a.btn.bi-detail-cta-mobile-hide {
+        display: none !important;
+    }
+
+    .bi-detail-actions > a.btn[data-lead-type="website"] {
+        grid-column: 1 / -1;
+    }
+}
