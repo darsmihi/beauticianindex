@@ -1507,10 +1507,99 @@ class AdminController {
         redirect(APP_URL . 'index.php?page=admin_events');
     }
 
-    // ── Change Password ───────────────────────────────────────
+    // ── Change Password & Admin Google Sign-In Security ──────
     public function showChangePassword(): void {
         requireAdmin();
+        $um = new UserModel();
+        $admin = $um->findById((int)currentUser()['user_id']);
+        $adminSecurity = [
+            'email'         => (string)($admin['email'] ?? ''),
+            'google_linked' => !empty($admin['google_id']),
+            'google_ready'  => (defined('GOOGLE_CLIENT_ID') && GOOGLE_CLIENT_ID !== '' && defined('GOOGLE_CLIENT_SECRET') && GOOGLE_CLIENT_SECRET !== ''),
+            'has_password'  => !empty($admin['password_hash']),
+        ];
         include BASE_PATH . 'views/admin/change_password.php';
+    }
+
+    public function linkGoogle(): void {
+        requireAdmin();
+        verifyCsrf();
+
+        if (!RateLimiter::check('admin_google_link', 5, 900)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Admin Google link rate-limited', ['uid' => currentUser()['user_id'] ?? null]);
+            }
+            flash('Too many attempts. Please wait 15 minutes and try again.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        if (!defined('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID === '' || !defined('GOOGLE_CLIENT_SECRET') || GOOGLE_CLIENT_SECRET === '') {
+            flash('Google OAuth is not configured on this server (.env).', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        $password = (string)($_POST['admin_password'] ?? '');
+        if (!$this->verifyAdminPassword($password)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Admin Google link failed password re-auth', ['uid' => currentUser()['user_id'] ?? null]);
+            }
+            flash('Incorrect administrator password.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        $adminId = (int)currentUser()['user_id'];
+        $state   = bin2hex(random_bytes(32));
+        $_SESSION['admin_google_link'] = [
+            'uid'     => $adminId,
+            'state'   => $state,
+            'expires' => time() + 300, // 5-minute single-use link nonce
+        ];
+        $this->auditLog('Admin initiated Google account linking', ['uid' => $adminId]);
+
+        $params = http_build_query([
+            'client_id'     => GOOGLE_CLIENT_ID,
+            'redirect_uri'  => GOOGLE_REDIRECT_URI,
+            'response_type' => 'code',
+            'scope'         => 'openid email profile',
+            'access_type'   => 'online',
+            'prompt'        => 'select_account',
+            'state'         => $state,
+        ]);
+        redirect('https://accounts.google.com/o/oauth2/v2/auth?' . $params);
+    }
+
+    public function unlinkGoogle(): void {
+        requireAdmin();
+        verifyCsrf();
+
+        if (!RateLimiter::check('admin_google_link', 5, 900)) {
+            flash('Too many attempts. Please wait 15 minutes and try again.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        $password = (string)($_POST['admin_password'] ?? '');
+        $um = new UserModel();
+        $admin = $um->findById((int)currentUser()['user_id']);
+        if (!$admin || empty($admin['password_hash']) || !password_verify($password, $admin['password_hash'])) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Admin Google unlink failed password re-auth', ['uid' => currentUser()['user_id'] ?? null]);
+            }
+            flash('Incorrect administrator password.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        $um->update((int)$admin['user_id'], ['google_id' => null]);
+        if (class_exists('Logger')) {
+            Logger::security('INFO', 'Admin disconnected linked Google account', ['uid' => $admin['user_id']]);
+        }
+        $this->auditLog('Admin disconnected Google account', ['uid' => $admin['user_id']]);
+        flash('Google account disconnected. Admin login now requires email and password only.', FLASH_SUCCESS);
+        redirect(APP_URL . 'index.php?page=admin_change_password');
     }
 
     public function updatePassword(): void {
@@ -1550,6 +1639,7 @@ class AdminController {
             'password_hash' => $newHash
         ]);
         $_SESSION['user']['pw_fp'] = passwordFingerprint($newHash);
+        unset($_SESSION['admin_google_link']);
         session_regenerate_id(true);
         $this->auditLog('Admin password changed', ['uid' => $admin['user_id'] ?? null]);
 

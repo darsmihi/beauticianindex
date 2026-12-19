@@ -97,14 +97,17 @@ $u = currentUser();
           };
           $img = !empty($l['image']) ? UPLOAD_URL . h($l['image']) : APP_URL . 'assets/images/placeholder.jpg';
           $expiryBadge = '';
+          $canRenew    = false;
           if (!empty($l['end_date'])) {
               $endTs = strtotime((string)$l['end_date']);
               if ($endTs !== false) {
                   $daysLeft = (int)floor(($endTs - time()) / 86400);
                   $endFmt   = date('d M Y', $endTs);
                   if ($daysLeft < 0) {
+                      $canRenew = true;
                       $expiryBadge = '<span class="badge bg-danger small"><i class="bi bi-exclamation-circle me-1"></i>Expired ' . h($endFmt) . '</span>';
                   } elseif ($daysLeft <= 30) {
+                      $canRenew = true;
                       $expiryBadge = '<span class="badge bg-warning text-dark small"><i class="bi bi-hourglass-split me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
                   } else {
                       $expiryBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle small"><i class="bi bi-calendar-check me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
@@ -142,6 +145,13 @@ $u = currentUser();
               </div>
 
               <!-- Large Touch Target Actions (Min 44px) -->
+              <?php if ($canRenew): ?>
+                <a href="<?= APP_URL ?>index.php?page=renew_listing&id=<?= (int)$l['listing_id'] ?>"
+                   class="btn fw-700 w-100 mb-2 d-flex align-items-center justify-content-center gap-2"
+                   style="min-height:44px;background:var(--bi-hibiscus);color:#fff;border:none;">
+                  <i class="bi bi-arrow-repeat"></i><span>Renew Subscription</span>
+                </a>
+              <?php endif; ?>
               <div class="d-flex gap-2">
                 <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
                    class="btn btn-outline-primary flex-fill d-flex align-items-center justify-content-center gap-1"
@@ -193,14 +203,17 @@ $u = currentUser();
                 };
                 $img = !empty($l['image']) ? UPLOAD_URL . h($l['image']) : APP_URL . 'assets/images/placeholder.jpg';
                 $expiryBadge = '';
+                $canRenew    = false;
                 if (!empty($l['end_date'])) {
                     $endTs = strtotime((string)$l['end_date']);
                     if ($endTs !== false) {
                         $daysLeft = (int)floor(($endTs - time()) / 86400);
                         $endFmt   = date('d M Y', $endTs);
                         if ($daysLeft < 0) {
+                            $canRenew = true;
                             $expiryBadge = '<span class="badge bg-danger small"><i class="bi bi-exclamation-circle me-1"></i>Expired ' . h($endFmt) . '</span>';
                         } elseif ($daysLeft <= 30) {
+                            $canRenew = true;
                             $expiryBadge = '<span class="badge bg-warning text-dark small"><i class="bi bi-hourglass-split me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
                         } else {
                             $expiryBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle small"><i class="bi bi-calendar-check me-1"></i>' . $daysLeft . 'd left · ' . h($endFmt) . '</span>';
@@ -236,6 +249,13 @@ $u = currentUser();
                     <small class="text-muted">(<?= (int)$l['review_count'] ?>)</small>
                   </td>
                   <td class="text-center">
+                    <?php if ($canRenew): ?>
+                      <a href="<?= APP_URL ?>index.php?page=renew_listing&id=<?= (int)$l['listing_id'] ?>"
+                         class="btn btn-sm fw-700 me-1" title="Renew Subscription"
+                         style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                        <i class="bi bi-arrow-repeat me-1"></i>Renew
+                      </a>
+                    <?php endif; ?>
                     <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
                        class="btn btn-sm btn-outline-primary me-1" title="View">
                       <i class="bi bi-eye"></i>

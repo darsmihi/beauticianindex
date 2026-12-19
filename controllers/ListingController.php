@@ -95,6 +95,8 @@ class ListingController {
         $categoryId   = (int)($_GET['cat'] ?? 0);
         $catSlug      = trim($_GET['cat_slug'] ?? '');
         $featuredOnly = !empty($_GET['featured']) && (string)$_GET['featured'] === '1';
+        $rawSort      = (string)($_GET['sort'] ?? 'featured');
+        $sort         = in_array($rawSort, ['featured', 'rating', 'newest'], true) ? $rawSort : 'featured';
         $page         = max(1, (int)($_GET['p'] ?? 1));
 
         $categories = (new CategoryModel())->getAll();
@@ -134,7 +136,7 @@ class ListingController {
 
         // Standard Business Listings view
         $lm         = new ListingModel();
-        $listings   = $lm->search($query, $city, $categoryId, $page, $featuredOnly);
+        $listings   = $lm->search($query, $city, $categoryId, $page, $featuredOnly, $sort);
         $total      = $lm->countSearch($query, $city, $categoryId, $featuredOnly);
         $totalPages = (int)ceil($total / PER_PAGE);
 

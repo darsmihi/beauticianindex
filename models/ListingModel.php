@@ -133,7 +133,7 @@ class ListingModel {
         return $stmt->fetchAll();
     }
 
-    public function search(string $query = '', string $city = '', int $categoryId = 0, int $page = 1, bool $featuredOnly = false): array {
+    public function search(string $query = '', string $city = '', int $categoryId = 0, int $page = 1, bool $featuredOnly = false, string $sort = 'featured'): array {
         $where  = ["l.status = 'active'", "(l.end_date IS NULL OR l.end_date >= CURDATE())"];
         $params = [];
         if ($featuredOnly) {
@@ -156,6 +156,12 @@ class ListingModel {
             $params[':cat']    = $categoryId;
         }
 
+        $orderBy = match ($sort) {
+            'rating' => 'avg_rating DESC, review_count DESC, l.is_featured DESC',
+            'newest' => 'l.created_at DESC',
+            default  => 'l.is_featured DESC, avg_rating DESC, l.created_at DESC',
+        };
+
         $offset = ($page - 1) * PER_PAGE;
         $sql    = '
             SELECT l.*, c.name AS category_name, c.icon AS category_icon,
@@ -166,7 +172,7 @@ class ListingModel {
             LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
             WHERE ' . implode(' AND ', $where) . '
             GROUP BY l.listing_id
-            ORDER BY l.is_featured DESC, avg_rating DESC
+            ORDER BY ' . $orderBy . '
             LIMIT ' . PER_PAGE . ' OFFSET ' . $offset;
 
         $stmt = $this->db->prepare($sql);

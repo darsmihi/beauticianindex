@@ -397,6 +397,9 @@ class AuthController {
 
     // ── Google OAuth Initiate ────────────────────────────────
     public function googleRedirect(): void {
+        // Clear any stale admin link nonce when initiating regular login OAuth
+        unset($_SESSION['admin_google_link']);
+
         // Bind OAuth order linking ONLY to the verified session pending_order_id (never untrusted GET)
         $sessionOrderId = (string)($_SESSION['pending_order_id'] ?? '');
         $_SESSION['oauth_order_id'] = $sessionOrderId;
@@ -419,6 +422,101 @@ class AuthController {
 
     // ── Google OAuth Callback ────────────────────────────────
     public function googleCallback(): void {
+        // ── Branch A: Explicit password-verified Admin Google Linking ──
+        if (!empty($_SESSION['admin_google_link']) && is_array($_SESSION['admin_google_link'])) {
+            $linkCtx = $_SESSION['admin_google_link'];
+            unset($_SESSION['admin_google_link']);
+
+            $returnedState = (string)($_GET['state'] ?? '');
+            $expectedState = (string)($linkCtx['state'] ?? '');
+            $linkUid       = (int)($linkCtx['uid'] ?? 0);
+            $expires       = (int)($linkCtx['expires'] ?? 0);
+
+            if (
+                $expectedState === '' || $returnedState === '' ||
+                !hash_equals($expectedState, $returnedState) ||
+                time() > $expires ||
+                !isLoggedIn() || !isAdmin() ||
+                (int)(currentUser()['user_id'] ?? 0) !== $linkUid
+            ) {
+                if (class_exists('Logger')) {
+                    Logger::security('WARNING', 'Admin Google link callback rejected: invalid state or session mismatch', ['link_uid' => $linkUid]);
+                }
+                flash('Google linking session expired or could not be verified. Please try again.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $code = (string)($_GET['code'] ?? '');
+            if ($code === '') {
+                flash('Google account linking was cancelled.', FLASH_WARNING);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $tokenResp = $this->googleTokenExchange($code);
+            if (!$tokenResp || empty($tokenResp['id_token'])) {
+                flash('Failed to obtain Google verification token.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $profile = $this->verifyGoogleIdToken($tokenResp['id_token']);
+            if (!$profile) {
+                flash('Failed to verify Google account securely.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $emailVerified = ($profile['email_verified'] ?? false) === true || ($profile['email_verified'] ?? '') === 'true';
+            if (!$emailVerified) {
+                flash('Only a verified Google email address can be attached to an admin account.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $admin = $this->users->findById($linkUid);
+            if (!$admin || ($admin['role'] ?? '') !== ROLE_ADMIN || !(int)($admin['is_active'] ?? 0)) {
+                flash('Administrator account is not eligible for linking.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=login');
+                return;
+            }
+
+            $googleId    = (string)$profile['sub'];
+            $googleEmail = strtolower(trim((string)$profile['email']));
+            $avatar      = $profile['picture'] ?? ($admin['avatar'] ?? null);
+
+            // Prevent attaching a Google account already linked to any other user
+            $existingOwner = $this->users->findByGoogleId($googleId);
+            if ($existingOwner && (int)$existingOwner['user_id'] !== $linkUid) {
+                if (class_exists('Logger')) {
+                    Logger::security('WARNING', 'Admin Google link blocked: Google account already belongs to another user', [
+                        'admin_uid' => $linkUid,
+                        'other_uid' => (int)$existingOwner['user_id'],
+                    ]);
+                }
+                flash('That Google account is already linked to a different account and cannot be reused.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=admin_change_password');
+                return;
+            }
+
+            $this->users->update($linkUid, [
+                'google_id' => $googleId,
+                'avatar'    => $avatar,
+            ]);
+            if (isset($_SESSION['user']) && (int)$_SESSION['user']['user_id'] === $linkUid) {
+                $_SESSION['user']['avatar'] = $avatar;
+            }
+            if (class_exists('Logger')) {
+                Logger::security('INFO', 'Admin linked Google account successfully', ['uid' => $linkUid, 'google_email' => $googleEmail]);
+                Logger::admin('INFO', 'Admin Google sign-in attached', ['uid' => $linkUid, 'google_email' => $googleEmail]);
+            }
+            flash('Google account (' . h($googleEmail) . ') is now approved and linked for administrator sign-in.', FLASH_SUCCESS);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
+
+        // ── Branch B: Normal Google Sign-In ───────────────────────────
         // Verify state against single-use session nonce
         $storedState = $_SESSION['google_oauth_state'] ?? '';
         $stateTime   = (int)($_SESSION['google_oauth_state_time'] ?? 0);
@@ -459,12 +557,29 @@ class AuthController {
 
         // Find or create user
         $user = $this->users->findByGoogleId($googleId);
+        if ($user && ($user['role'] ?? '') === ROLE_ADMIN) {
+            // Admin Google login is permitted ONLY when explicitly pre-linked and unique in DB
+            if ($this->users->countByGoogleId($googleId) !== 1) {
+                if (class_exists('Logger')) {
+                    Logger::security('CRITICAL', 'Admin Google login blocked: duplicate google_id detected', ['uid' => $user['user_id'] ?? null]);
+                }
+                flash('Google sign-in is unavailable for this administrator account. Please use your password.', FLASH_ERROR);
+                redirect(APP_URL . 'index.php?page=login');
+                return;
+            }
+            if (class_exists('Logger')) {
+                Logger::security('INFO', 'Admin signed in via pre-approved linked Google account', ['uid' => $user['user_id'], 'google_email' => $email]);
+            }
+        }
         if (!$user) {
             $user = $this->users->findByEmail($email);
             if ($user) {
-                // Do not allow passwordless Google OAuth auto-linking onto admin accounts
+                // Strictly block passwordless Google OAuth auto-linking onto admin accounts
                 if (($user['role'] ?? '') === ROLE_ADMIN) {
-                    flash('Please sign in to administrator accounts using your password.', FLASH_ERROR);
+                    if (class_exists('Logger')) {
+                        Logger::security('WARNING', 'Blocked unapproved Google OAuth login attempt on admin account', ['uid' => $user['user_id'], 'email' => $email]);
+                    }
+                    flash('Admin Google sign-in requires approval first. Log in with your password and attach your Google account under Security.', FLASH_ERROR);
                     redirect(APP_URL . 'index.php?page=login');
                     return;
                 }

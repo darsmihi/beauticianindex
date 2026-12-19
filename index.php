@@ -195,6 +195,7 @@ switch ($page) {
             'cat'      => $_GET['cat'] ?? '',
             'cat_slug' => $_GET['cat_slug'] ?? '',
             'featured' => $_GET['featured'] ?? '',
+            'sort'     => $_GET['sort'] ?? '',
             'p'        => $_GET['p'] ?? 1
         ];
         
@@ -414,6 +415,16 @@ switch ($page) {
     case 'delete_listing':
         require_once BASE_PATH . 'controllers/DashboardController.php';
         (new DashboardController())->delete((int)($_POST['listing_id'] ?? 0));
+        break;
+
+    case 'renew_listing':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->showRenewal((int)($_GET['id'] ?? 0));
+        break;
+
+    case 'renew_checkout':
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+        (new PaymentController())->createRenewalOrder((int)($_POST['listing_id'] ?? 0));
         break;
 
     // ── Admin ─────────────────────────────────────────────────
@@ -729,6 +740,16 @@ switch ($page) {
     case 'admin_update_password':
         require_once BASE_PATH . 'controllers/AdminController.php';
         (new AdminController())->updatePassword();
+        break;
+
+    case 'admin_link_google':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->linkGoogle();
+        break;
+
+    case 'admin_unlink_google':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->unlinkGoogle();
         break;
 
     // ── Public Events page ────────────────────────────────────

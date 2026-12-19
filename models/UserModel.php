@@ -28,6 +28,12 @@ class UserModel {
         return $stmt->fetch() ?: null;
     }
 
+    public function countByGoogleId(string $googleId): int {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM users_tbl WHERE google_id = ?');
+        $stmt->execute([$googleId]);
+        return (int)$stmt->fetchColumn();
+    }
+
     public function create(array $data): int {
         $stmt = $this->db->prepare('
             INSERT INTO users_tbl (name, email, phone, password_hash, role, google_id, avatar)

@@ -7,6 +7,167 @@ require_once BASE_PATH . 'models/PaymentModel.php';
 
 class PaymentController {
 
+        // ── Self-Serve Listing Renewal View ──────────────────────
+    public function showRenewal(int $listingId): void {
+        requireBusiness();
+        require_once BASE_PATH . 'models/ListingModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+
+        $listing = (new ListingModel())->getById($listingId);
+        if (!$listing || (int)$listing['user_id'] !== (int)currentUser()['user_id']) {
+            flash('Listing not found or access denied.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+
+        // Only allow renewal when expired or within 30 days of expiry
+        $daysLeft = null;
+        if (!empty($listing['end_date'])) {
+            $endTs = strtotime((string)$listing['end_date']);
+            if ($endTs !== false) {
+                $daysLeft = (int)floor(($endTs - time()) / 86400);
+            }
+        }
+        if ($daysLeft !== null && $daysLeft > 30) {
+            flash('Your listing is active for another ' . $daysLeft . ' days. Renewal opens 30 days before expiry.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+
+        $couponCode = $_SESSION['applied_coupon_code'] ?? null;
+        $priceData  = (new PricingModel())->calculateFinalPrice($couponCode);
+        if (!empty($couponCode) && !empty($priceData['error'])) {
+            unset($_SESSION['applied_coupon_code']);
+            $couponCode = null;
+            $priceData  = (new PricingModel())->calculateFinalPrice(null);
+        }
+
+        include BASE_PATH . 'views/dashboard/renew.php';
+    }
+
+    // ── Self-Serve Listing Renewal Checkout ──────────────────
+    public function createRenewalOrder(int $listingId): void {
+        requireBusiness();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . 'index.php?page=renew_listing&id=' . $listingId);
+            return;
+        }
+        verifyCsrf();
+
+        if (empty($_POST['agree_subscription'])) {
+            flash('Please agree to the subscription terms before proceeding.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=renew_listing&id=' . $listingId);
+            return;
+        }
+
+        require_once BASE_PATH . 'models/ListingModel.php';
+        require_once BASE_PATH . 'models/PricingModel.php';
+
+        $listing = (new ListingModel())->getById($listingId);
+        $userId  = (int)currentUser()['user_id'];
+        if (!$listing || (int)$listing['user_id'] !== $userId) {
+            flash('Listing not found or access denied.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+
+        if (!empty($listing['end_date'])) {
+            $endTs = strtotime((string)$listing['end_date']);
+            if ($endTs !== false && (int)floor(($endTs - time()) / 86400) > 30) {
+                flash('Renewal opens 30 days before expiry.', FLASH_INFO);
+                redirect(APP_URL . 'index.php?page=dashboard');
+                return;
+            }
+        }
+
+        $couponCode = $_SESSION['applied_coupon_code'] ?? null;
+        $priceData  = (new PricingModel())->calculateFinalPrice($couponCode);
+        if (!empty($couponCode) && !empty($priceData['error'])) {
+            unset($_SESSION['applied_coupon_code']);
+            flash('Your coupon is no longer valid. Please review the updated total.', FLASH_WARNING);
+            redirect(APP_URL . 'index.php?page=renew_listing&id=' . $listingId);
+            return;
+        }
+
+        $finalAmountPaise = (int)$priceData['final_amount'];
+        $durationDays     = max(1, (int)($priceData['duration_days'] ?? 365));
+        $renewalData = [
+            'mode'            => 'renewal',
+            'listing_id'      => $listingId,
+            'listing_name'    => $listing['name'] ?? 'Your Listing',
+            'duration_days'   => $durationDays,
+            'original_amount' => (int)($priceData['original_amount'] ?? $finalAmountPaise),
+            'discount_amount' => (int)($priceData['discount'] ?? 0),
+        ];
+        if ($couponCode && ($priceData['applied'] ?? '') === 'coupon') {
+            $renewalData['applied_coupon'] = strtoupper(trim($couponCode));
+        }
+
+        $pm = new PaymentModel();
+
+        // ₹0 Free Renewal
+        if ($finalAmountPaise === 0) {
+            $freeOrderId = $pm->createFreeOrder([
+                'user_id'           => $userId,
+                'temp_listing_data' => $renewalData,
+            ]);
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Free ₹0 renewal order created', ['order_id' => $freeOrderId, 'listing_id' => $listingId]);
+            }
+            $this->createListingForLoggedInUser($freeOrderId);
+            return;
+        }
+
+        // Localhost dev bypass
+        if (isEligibleForLocalPaymentBypass()) {
+            $devOrderId = $pm->createDevSimulatedOrder([
+                'user_id'           => $userId,
+                'amount'            => $finalAmountPaise,
+                'temp_listing_data' => $renewalData,
+            ]);
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Local dev simulated renewal order created', ['order_id' => $devOrderId, 'listing_id' => $listingId]);
+            }
+            $this->createListingForLoggedInUser($devOrderId);
+            return;
+        }
+
+        $response = $this->razorpayCreateOrder([
+            'amount'   => $finalAmountPaise,
+            'currency' => 'INR',
+            'receipt'  => 'bi_ren_' . $listingId . '_' . time(),
+            'notes'    => ['purpose' => 'Beautician Index Listing Renewal', 'listing_id' => (string)$listingId],
+        ]);
+        if (!$response || empty($response['id'])) {
+            if (class_exists('Logger')) {
+                Logger::payment('ERROR', 'Razorpay renewal order creation failed', ['listing_id' => $listingId, 'amount_paise' => $finalAmountPaise]);
+            }
+            flash('Unable to create renewal payment order. Please try again.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=renew_listing&id=' . $listingId);
+            return;
+        }
+
+        $razorpayOrderId = $response['id'];
+        $pm->create([
+            'user_id'           => $userId,
+            'razorpay_order_id' => $razorpayOrderId,
+            'amount'            => $finalAmountPaise,
+            'currency'          => 'INR',
+            'temp_listing_data' => $renewalData,
+        ]);
+        $_SESSION['checkout_order_id'] = $razorpayOrderId;
+        if (class_exists('Logger')) {
+            Logger::payment('INFO', 'Razorpay renewal order created', ['order_id' => $razorpayOrderId, 'listing_id' => $listingId, 'amount_paise' => $finalAmountPaise]);
+        }
+
+        $key            = RAZORPAY_KEY_ID;
+        $amount         = $finalAmountPaise;
+        $businessName   = ($listing['name'] ?? 'Your Listing') . ' (Renewal)';
+        $originalAmount = $priceData['original_amount'];
+        $discountAmount = $priceData['discount'];
+        include BASE_PATH . 'views/payment.php';
+    }
+
     // ── Step 5 (internal): Create Razorpay Order ─────────────
     public function createOrder(): void {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -426,6 +587,11 @@ class PaymentController {
 
         if ($res['already_linked']) {
             flash('Your payment was already processed and your listing is live!', FLASH_SUCCESS);
+        } elseif (!empty($res['renewed'])) {
+            $successMsg = str_starts_with($orderId, 'DEV_SIM_')
+                ? '🧪 [Development Mode] Listing renewal simulated successfully! Your listing is active.'
+                : '🎉 Subscription renewed! Your listing is live.';
+            flash($successMsg, FLASH_SUCCESS);
         } else {
             $successMsg = str_starts_with($orderId, 'DEV_SIM_')
                 ? '🧪 [Development Mode] Local payment simulated successfully! Your listing is now live.'

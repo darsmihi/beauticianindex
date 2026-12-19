@@ -222,6 +222,64 @@ class PaymentModel {
                 return ['ok' => false, 'listing_id' => null, 'already_linked' => false, 'error' => 'Missing listing data snapshot.'];
             }
 
+            // ── Self-Serve Subscription Renewal Branch ────────────────
+            if (($tempData['mode'] ?? '') === 'renewal' && !empty($tempData['listing_id'])) {
+                $targetId     = (int)$tempData['listing_id'];
+                $durationDays = max(1, (int)($tempData['duration_days'] ?? 365));
+
+                $lstStmt = $this->db->prepare('SELECT listing_id, user_id, start_date, end_date, status FROM listings_tbl WHERE listing_id = ? LIMIT 1 FOR UPDATE');
+                $lstStmt->execute([$targetId]);
+                $existing = $lstStmt->fetch();
+                if (!$existing || (int)$existing['user_id'] !== $userId) {
+                    if ($ownTx) $this->db->rollBack();
+                    return ['ok' => false, 'listing_id' => null, 'already_linked' => false, 'error' => 'Renewal target listing not found or unauthorized.'];
+                }
+
+                $today = date('Y-m-d');
+                if (!empty($existing['end_date']) && $existing['end_date'] >= $today) {
+                    // Extend from existing end_date so owner never loses remaining paid days
+                    $newStart = $existing['start_date'] ?: $today;
+                    $newEnd   = date('Y-m-d', strtotime($existing['end_date'] . ' +' . $durationDays . ' days'));
+                } else {
+                    $newStart = $today;
+                    $newEnd   = date('Y-m-d', strtotime($today . ' +' . $durationDays . ' days'));
+                }
+
+                $updLst = $this->db->prepare('UPDATE listings_tbl SET status = ?, start_date = ?, end_date = ? WHERE listing_id = ?');
+                $updLst->execute([STATUS_ACTIVE, $newStart, $newEnd, $targetId]);
+
+                $linkStmt = $this->db->prepare(
+                    'UPDATE payments_tbl SET listing_id = ?, user_id = ? WHERE razorpay_order_id = ? AND listing_id IS NULL'
+                );
+                $linkStmt->execute([$targetId, $userId, $orderId]);
+                if ($linkStmt->rowCount() === 0) {
+                    throw new RuntimeException('Renewal order already linked concurrently.');
+                }
+
+                if (!empty($tempData['applied_coupon']) && empty($tempData['coupon_usage_recorded'])) {
+                    (new PricingModel())->recordCouponUsage((string)$tempData['applied_coupon']);
+                    $tempData['coupon_usage_recorded'] = true;
+                    $updTemp = $this->db->prepare('UPDATE payments_tbl SET temp_listing_data = ? WHERE razorpay_order_id = ?');
+                    $updTemp->execute([json_encode($tempData), $orderId]);
+                }
+
+                if ($ownTx) {
+                    $this->db->commit();
+                }
+                if (function_exists('cacheInvalidateAll')) {
+                    cacheInvalidateAll();
+                }
+                if (class_exists('Logger')) {
+                    Logger::payment('INFO', 'Listing subscription renewed', [
+                        'order_id'   => $orderId,
+                        'listing_id' => $targetId,
+                        'uid'        => $userId,
+                        'new_end'    => $newEnd,
+                    ]);
+                }
+                return ['ok' => true, 'listing_id' => $targetId, 'already_linked' => false, 'renewed' => true, 'error' => null];
+            }
+
             $listingData = [
                 'user_id'        => $userId,
                 'category_id'    => $tempData['category_id']    ?? null,

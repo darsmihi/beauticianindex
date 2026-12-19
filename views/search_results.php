@@ -88,13 +88,28 @@ $selectedCatId = $categoryId;
         <?php if ($query): ?> for <em><?= h($query) ?></em><?php endif; ?>
         <?php if ($city):  ?> in <em><?= h($city) ?></em><?php endif; ?>
       </h2>
-      <div class="btn-group btn-group-sm" role="group">
-        <button class="btn btn-outline-secondary active" id="gridViewBtn" title="Grid view">
-          <i class="bi bi-grid-3x3-gap"></i>
-        </button>
-        <button class="btn btn-outline-secondary" id="listViewBtn" title="List view">
-          <i class="bi bi-list-ul"></i>
-        </button>
+      <div class="d-flex align-items-center gap-2">
+        <?php $curSort = $sort ?? 'featured'; ?>
+        <form action="<?= APP_URL ?>index.php" method="GET" class="d-inline-flex align-items-center m-0">
+          <input type="hidden" name="page" value="search">
+          <?php if ($query !== ''): ?><input type="hidden" name="q" value="<?= h($query) ?>"><?php endif; ?>
+          <?php if ($city !== ''): ?><input type="hidden" name="city" value="<?= h($city) ?>"><?php endif; ?>
+          <?php if ($selectedCatId > 0): ?><input type="hidden" name="cat" value="<?= (int)$selectedCatId ?>"><?php endif; ?>
+          <?php if (!empty($featuredOnly)): ?><input type="hidden" name="featured" value="1"><?php endif; ?>
+          <select name="sort" class="form-select form-select-sm" aria-label="Sort listings" onchange="this.form.submit()" style="min-width:140px;">
+            <option value="featured" <?= $curSort === 'featured' ? 'selected' : '' ?>>Sort: Featured</option>
+            <option value="rating" <?= $curSort === 'rating' ? 'selected' : '' ?>>Sort: Top Rated</option>
+            <option value="newest" <?= $curSort === 'newest' ? 'selected' : '' ?>>Sort: Newest</option>
+          </select>
+        </form>
+        <div class="btn-group btn-group-sm" role="group">
+          <button class="btn btn-outline-secondary active" id="gridViewBtn" title="Grid view">
+            <i class="bi bi-grid-3x3-gap"></i>
+          </button>
+          <button class="btn btn-outline-secondary" id="listViewBtn" title="List view">
+            <i class="bi bi-list-ul"></i>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -195,7 +210,7 @@ $selectedCatId = $categoryId;
             <?php for ($p = 1; $p <= $totalPages; $p++): ?>
               <li class="page-item <?= $p === $page ? 'active' : '' ?>">
                 <a class="page-link"
-                   href="<?= APP_URL ?>index.php?page=search&q=<?= urlencode($query) ?>&city=<?= urlencode($city) ?>&cat=<?= $selectedCatId ?><?= !empty($featuredOnly) ? '&featured=1' : '' ?>&p=<?= $p ?>">
+                   href="<?= APP_URL ?>index.php?page=search&q=<?= urlencode($query) ?>&city=<?= urlencode($city) ?>&cat=<?= $selectedCatId ?><?= !empty($featuredOnly) ? '&featured=1' : '' ?>&sort=<?= urlencode($curSort ?? 'featured') ?>&p=<?= $p ?>">
                   <?= $p ?>
                 </a>
               </li>
