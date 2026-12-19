@@ -114,23 +114,62 @@
 <!-- Custom JS -->
 <script src="<?= APP_URL ?>assets/js/main.js?v=<?= @filemtime(BASE_PATH.'assets/js/main.js') ?: APP_VERSION ?>" defer></script>
 
-<!-- Floating WhatsApp Button -->
-<a href="https://wa.me/919656508622" 
-   class="bi-floating-whatsapp shadow-lg" 
-   target="_blank" 
-   rel="noopener noreferrer"
-   aria-label="Chat with us on WhatsApp">
-  <i class="bi bi-whatsapp"></i>
-</a>
+<!-- Unified Floating Action Dock (Back to Top + Add Listing + WhatsApp) -->
+<?php
+$fabCurrentPage = $GLOBALS['currentPage'] ?? ($_GET['page'] ?? 'home');
+$fabShowListing = ($fabCurrentPage !== 'add_listing');
+$fabHref  = APP_URL . 'index.php?page=add_listing';
+$fabLabel = 'Add Listing';
+$fabIcon  = 'bi-shop-window';
+$fabTitle = 'Add your business listing';
 
-<!-- Minimal Floating Back to Top Button -->
-<button type="button"
-        id="biBackToTop"
-        class="bi-back-to-top shadow"
-        aria-label="Scroll back to top"
-        title="Scroll back to top">
-  <i class="bi bi-chevron-up"></i>
-</button>
+if ($fabShowListing && isLoggedIn()) {
+    try {
+        require_once BASE_PATH . 'models/ListingModel.php';
+        $__fabUser = currentUser();
+        if (($__fabUser['role'] ?? '') !== ROLE_ADMIN && (new ListingModel())->hasListingForUser((int)$__fabUser['user_id'])) {
+            $fabLabel = 'My Listing';
+            $fabIcon  = 'bi-grid-fill';
+            $fabTitle = 'Manage your business listing';
+        }
+    } catch (\Throwable $e) {
+        // Keep safe default Add Listing CTA if DB is temporarily unavailable
+    }
+}
+?>
+<div class="bi-fab-dock" id="biFabDock" aria-label="Quick actions">
+  <!-- Minimal Floating Back to Top Button (reveals on scroll > 250px) -->
+  <button type="button"
+          id="biBackToTop"
+          class="bi-back-to-top shadow"
+          aria-label="Scroll back to top"
+          title="Scroll back to top">
+    <i class="bi bi-chevron-up"></i>
+  </button>
+
+  <!-- Floating Add Listing Circle (checks login/listing state automatically via add_listing) -->
+  <?php if ($fabShowListing): ?>
+  <a href="<?= $fabHref ?>"
+     id="biFloatingListing"
+     class="bi-floating-listing shadow-lg"
+     aria-label="<?= h($fabLabel) ?>"
+     title="<?= h($fabTitle) ?>">
+    <span class="bi-fab-shine" aria-hidden="true"></span>
+    <span class="bi-fab-label"><?= h($fabLabel) ?></span>
+    <span class="bi-fab-icon-wrap" aria-hidden="true"><i class="bi <?= $fabIcon ?>"></i></span>
+  </a>
+  <?php endif; ?>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="https://wa.me/919656508622"
+     class="bi-floating-whatsapp shadow-lg"
+     target="_blank"
+     rel="noopener noreferrer"
+     aria-label="Chat with us on WhatsApp"
+     title="Chat with us on WhatsApp">
+    <i class="bi bi-whatsapp"></i>
+  </a>
+</div>
 
 <?= $extraFooter ?? '' ?>
 

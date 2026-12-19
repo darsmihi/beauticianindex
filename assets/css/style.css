@@ -1802,6 +1802,148 @@ h6 {
     box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
+/* Fix Bootstrap .input-group border-radius & overlap when paired with .bi-form-input */
+.input-group:not(.bi-loc-group):has(> .bi-form-input) {
+  flex-wrap: nowrap;
+}
+
+.input-group:not(.bi-loc-group) > .bi-form-input,
+.bi-loc-group > .form-control,
+.bi-loc-group > .form-select {
+  min-width: 0;
+}
+
+.input-group:not(.bi-loc-group) > .bi-form-input:not(:first-child) {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+.input-group:not(.bi-loc-group) > .bi-form-input:not(:last-child) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .input-group-text,
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .input-group-text:first-child {
+  border-radius: var(--bi-r-md) 0 0 var(--bi-r-md) !important;
+  border: 1.5px solid var(--bi-border) !important;
+  border-right: 0 !important;
+  margin-right: 0 !important;
+}
+
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child {
+  border-radius: 0 var(--bi-r-md) var(--bi-r-md) 0 !important;
+  margin-left: 0 !important;
+}
+
+/* Dedicated clean join for location/map input-groups (handles hidden d-none siblings from city_state.js) */
+.bi-loc-group {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  width: 100%;
+  border-radius: var(--bi-r-md);
+  border: 1.5px solid var(--bi-border);
+  background: var(--bi-white);
+  overflow: hidden;
+  transition: border-color var(--bi-t-fast) var(--bi-ease), box-shadow var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-loc-group:focus-within {
+  border-color: var(--bi-sunglo);
+  box-shadow: 0 0 0 3.5px rgba(219, 108, 124, .18);
+}
+
+.bi-loc-group > .bi-form-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 49px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent;
+}
+
+.bi-loc-group > .bi-input-group-btn {
+  min-height: 49px;
+  height: auto;
+  border: 0 !important;
+  border-left: 1px solid var(--bi-beauty-bush) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 14px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.bi-loc-group > .bi-input-group-mid-btn {
+  min-height: 49px;
+  height: auto;
+  border: 0 !important;
+  border-left: 1px solid var(--bi-border) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.bi-loc-group > .bi-input-group-mid-btn:hover {
+  background: #eef2f7;
+  color: var(--bi-hibiscus);
+}
+
+@media (max-width: 575px) {
+  .bi-loc-group > .bi-input-group-btn {
+    padding: 0 11px;
+    font-size: 0.82rem;
+  }
+}
+
+/* Homepage hero location detect button – clean circle with generous right padding */
+.bi-home-detect-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--bi-beauty-bush, #ecb1bc);
+  background: var(--bi-vanilla, #fdf0f3);
+  color: var(--bi-hibiscus, #a62a60);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.bi-home-detect-btn:hover,
+.bi-home-detect-btn:focus-visible {
+  background: var(--bi-hibiscus, #a62a60);
+  border-color: var(--bi-hibiscus, #a62a60);
+  color: #fff;
+}
+
 .bi-form-input:focus {
   border-color: var(--bi-sunglo) !important;
   box-shadow: 0 0 0 4px rgba(219, 108, 124, .15) !important;
@@ -3537,104 +3679,270 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   FLOATING WHATSAPP BUTTON (GLOBAL)
+   UNIFIED FLOATING ACTION DOCK (Back-to-Top + Add Listing + WhatsApp)
    ═══════════════════════════════════════════════════════════════ */
-.bi-floating-whatsapp {
+.bi-fab-dock {
   position: fixed;
   bottom: 24px;
   right: 24px;
+  z-index: 990;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.bi-fab-dock > * {
+  pointer-events: auto;
+}
+
+/* ── 1. WhatsApp Circle ── */
+.bi-floating-whatsapp {
+  position: relative;
   width: 54px;
   height: 54px;
+  flex-shrink: 0;
   background-color: #25D366;
-  color: white;
-  border-radius: var(--bi-r-pill);
-  font-size: 28px;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 27px;
   text-decoration: none;
-  z-index: 990;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.4);
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.38);
   transition: transform var(--bi-t-fast) var(--bi-ease),
     box-shadow var(--bi-t-fast) var(--bi-ease),
     background-color var(--bi-t-fast) var(--bi-ease);
 }
 
 .bi-floating-whatsapp:hover,
-.bi-floating-whatsapp:focus {
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.5);
+.bi-floating-whatsapp:focus-visible {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.48);
   background-color: #20BA56;
-  color: white;
+  color: #fff;
 }
 
 .bi-floating-whatsapp:active {
   transform: translateY(0) scale(0.95);
 }
 
-/* Mobile adjustments – ergonomic 46px size, respects device safe areas */
-@media (max-width: 767px) {
-  .bi-floating-whatsapp {
-    bottom: max(16px, calc(16px + env(safe-area-inset-bottom, 0px))) !important;
-    right: max(14px, calc(14px + env(safe-area-inset-right, 0px))) !important;
-    width: 46px !important;
-    height: 46px !important;
-    font-size: 23px !important;
-    z-index: 990 !important;
-    box-shadow: 0 3px 10px rgba(37, 211, 102, 0.35) !important;
-  }
+/* ── 2. Add Listing Circle (Minimal Shine + First-Visit Label Expand) ── */
+.bi-floating-listing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 54px;
+  min-width: 54px;
+  max-width: 54px;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(135deg, #a62a60 0%, #c83e72 58%, #db6c7c 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 5px 16px rgba(166, 42, 96, 0.36);
+  transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--bi-t-fast) var(--bi-ease),
+    box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   FLOATING BACK-TO-TOP BUTTON (SMOOTH SCROLL)
-   ═══════════════════════════════════════════════════════════════ */
+.bi-fab-icon-wrap {
+  width: 51px;
+  height: 51px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  position: relative;
+  z-index: 2;
+}
+
+.bi-fab-label {
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
+  font-family: var(--bi-font-head);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  opacity: 0;
+  max-width: 0;
+  overflow: hidden;
+  transform: translateX(6px);
+  transition: opacity 0.25s ease,
+    max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s ease;
+}
+
+/* Expanded state: triggered automatically once on first visit + on hover/focus */
+.bi-floating-listing.is-expanded,
+.bi-floating-listing:hover,
+.bi-floating-listing:focus-visible {
+  max-width: 190px;
+  padding-left: 16px;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(166, 42, 96, 0.44);
+}
+
+.bi-floating-listing.is-expanded .bi-fab-label,
+.bi-floating-listing:hover .bi-fab-label,
+.bi-floating-listing:focus-visible .bi-fab-label {
+  opacity: 1;
+  max-width: 120px;
+  transform: translateX(0);
+}
+
+.bi-floating-listing:hover,
+.bi-floating-listing:focus-visible {
+  transform: translateY(-2px);
+}
+
+.bi-floating-listing:active {
+  transform: scale(0.96);
+}
+
+/* Minimal diagonal shine sweep */
+.bi-fab-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.26) 48%,
+    rgba(255, 255, 255, 0.08) 56%,
+    transparent 70%
+  );
+  transform: translateX(-140%);
+  animation: biFabShine 6.5s ease-in-out infinite;
+}
+
+@keyframes biFabShine {
+  0%, 72% { transform: translateX(-140%); }
+  92%, 100% { transform: translateX(140%); }
+}
+
+/* ── 3. Back-to-Top Circle (collapses smoothly when hidden so Listing sits tightly above WhatsApp) ── */
 .bi-back-to-top {
-  position: fixed;
-  right: 24px;
-  bottom: 88px; /* Perfectly stacked directly above WhatsApp */
-  width: 44px;
-  height: 44px;
-  border-radius: var(--bi-r-pill);
-  background: rgba(255, 255, 255, 0.95);
+  position: relative;
+  width: 42px;
+  height: 42px;
+  margin-right: 6px; /* Centered vertically over 54px buttons */
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(166, 42, 96, 0.18);
+  border: 1px solid rgba(166, 42, 96, 0.2);
   color: var(--bi-hibiscus);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
-  z-index: 989;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(12px) scale(0.92);
-  transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1),
-              transform 0.3s cubic-bezier(0.25, 1, 0.5, 1),
-              background-color 0.25s ease,
-              color 0.25s ease,
-              border-color 0.25s ease,
-              box-shadow 0.25s ease;
+  max-height: 0;
+  padding: 0;
+  border-width: 0;
+  margin-bottom: -12px;
+  overflow: hidden;
+  transform: translateY(10px) scale(0.85);
+  transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1),
+    transform 0.28s cubic-bezier(0.25, 1, 0.5, 1),
+    max-height 0.28s ease,
+    margin-bottom 0.28s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .bi-back-to-top.visible {
   opacity: 1;
   pointer-events: auto;
+  max-height: 42px;
+  border-width: 1px;
+  margin-bottom: 0;
   transform: translateY(0) scale(1);
 }
 
 .bi-back-to-top:hover,
-.bi-back-to-top:focus {
+.bi-back-to-top:focus-visible {
   background: var(--bi-hibiscus);
   color: #fff;
   border-color: var(--bi-hibiscus);
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 8px 24px rgba(166, 42, 96, 0.25);
+  transform: translateY(-2px) scale(1.05);
 }
 
 .bi-back-to-top:active {
-  transform: translateY(0) scale(0.96);
+  transform: translateY(0) scale(0.95);
+}
+
+/* Keep footer copyright text clear of the floating dock */
+.bi-footer-bottom .container-xl {
+  padding-right: 88px;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .bi-fab-shine {
+    animation: none;
+    display: none;
+  }
+  .bi-floating-listing,
+  .bi-fab-label,
+  .bi-back-to-top {
+    transition: none;
+  }
+}
+
+/* Mobile adjustments – ergonomic 46px circles, respects device safe areas */
+@media (max-width: 767px) {
+  .bi-fab-dock {
+    bottom: max(16px, calc(16px + env(safe-area-inset-bottom, 0px)));
+    right: max(14px, calc(14px + env(safe-area-inset-right, 0px)));
+    gap: 10px;
+  }
+  .bi-floating-whatsapp {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+    box-shadow: 0 3px 10px rgba(37, 211, 102, 0.34);
+  }
+  .bi-floating-listing {
+    height: 48px;
+    min-width: 48px;
+    max-width: 48px;
+  }
+  .bi-fab-icon-wrap {
+    width: 45px;
+    height: 45px;
+    font-size: 19px;
+  }
+  .bi-back-to-top {
+    width: 38px;
+    height: 38px;
+    margin-right: 5px;
+    margin-bottom: -10px;
+    font-size: 0.95rem;
+  }
+  .bi-back-to-top.visible {
+    max-height: 38px;
+  }
+  .bi-footer-bottom .container-xl {
+    padding-right: 16px;
+    padding-bottom: 120px;
+  }
 }
 
 /* ── Subtle Viewport Entry Animation (Minimal, Professional) ── */

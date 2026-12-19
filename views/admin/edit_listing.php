@@ -86,12 +86,12 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-600">City / District</label>
-                  <div class="input-group">
+                  <div class="input-group bi-loc-group">
                     <input type="text" name="city" id="cityInput" class="form-control bi-form-input"
                            value="<?= h($listing['city'] ?? '') ?>" placeholder="Type or select district…">
                     <button type="button" id="detectCityBtn"
-                            class="btn fw-600 px-3"
-                            style="background:var(--bi-vanilla);border:1px solid var(--bi-beauty-bush);color:var(--bi-hibiscus);border-left:none"
+                            class="btn fw-600 bi-input-group-btn"
+                            style="background:var(--bi-vanilla);color:var(--bi-hibiscus)"
                             title="Detect district">
                       <i class="bi bi-crosshair2" id="detectCityIcon"></i>
                     </button>
@@ -106,14 +106,14 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
                 </div>
                 <div class="col-md-12">
                   <label class="form-label fw-600">Map URL</label>
-                  <div class="input-group">
+                  <div class="input-group bi-loc-group">
                     <input type="url" name="map_url" id="mapUrlInput" class="form-control bi-form-input"
                            value="<?= h($listing['map_url'] ?? '') ?>" placeholder="Google Maps link">
                     <button type="button" id="getLocationBtn"
-                            class="btn fw-600 px-3"
-                            style="background:var(--bi-hibiscus);border:none;color:#fff;white-space:nowrap"
+                            class="btn fw-600 bi-input-group-btn"
+                            style="background:var(--bi-hibiscus);color:#fff"
                             title="Use current GPS location">
-                      <i class="bi bi-crosshair2 me-1" id="getLocationIcon"></i>My Location
+                      <i class="bi bi-crosshair2" id="getLocationIcon"></i><span>My Location</span>
                     </button>
                   </div>
                   <div id="mapPreview" class="mt-1" style="<?= empty($listing['map_url']) ? 'display:none' : '' ?>">

@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var backToListBtn = document.createElement('button');
     backToListBtn.type = 'button';
-    backToListBtn.className = 'btn btn-outline-secondary d-none';
+    backToListBtn.className = 'btn btn-outline-secondary bi-input-group-mid-btn d-none';
     backToListBtn.title = 'Back to district list';
     backToListBtn.innerHTML = '<i class="bi bi-list"></i>';
 

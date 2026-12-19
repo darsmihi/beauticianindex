@@ -510,7 +510,18 @@ class AuthController {
             Logger::auth('INFO', 'Google OAuth login success', ['uid' => $user['user_id'] ?? null, 'email' => $email, 'linked_listing' => $linkedListing]);
         }
         flash('Signed in with Google!' . ($linkedListing ? ' Your listing is now live.' : ''), FLASH_SUCCESS);
-        redirect(APP_URL . 'index.php?page=' . ($user['role'] === ROLE_ADMIN ? 'admin' : 'dashboard'));
+        $redirectUrl = $_SESSION['intended_url'] ?? '';
+        unset($_SESSION['intended_url']);
+        if (!empty($redirectUrl)) {
+            if (preg_match('#^https?://#i', $redirectUrl)) {
+                if (!str_starts_with($redirectUrl, APP_URL)) {
+                    $redirectUrl = '';
+                }
+            } elseif (!str_starts_with($redirectUrl, '/')) {
+                $redirectUrl = '';
+            }
+        }
+        redirect($redirectUrl ?: APP_URL . 'index.php?page=' . ($user['role'] === ROLE_ADMIN ? 'admin' : 'dashboard'));
     }
 
     // ── Private helpers ──────────────────────────────────────

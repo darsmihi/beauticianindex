@@ -140,9 +140,10 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                    placeholder="Search service, salon, artist…">
           </div>
           <div class="col-12 col-md-3 position-relative">
-            <input type="text" name="city" id="homeCityInput" class="form-control bi-mega-input ps-4 pe-5"
-                   placeholder="📍 City or area">
-            <button type="button" id="homeDetectCityBtn" title="Detect my location" class="btn btn-sm position-absolute" style="right: 18px; top: 50%; transform: translateY(-50%); color: var(--bi-hibiscus, #a62a60); z-index: 10;">
+            <input type="text" name="city" id="homeCityInput" class="form-control bi-mega-input ps-4"
+                   style="padding-right: 52px !important;"
+                   placeholder="City or area">
+            <button type="button" id="homeDetectCityBtn" title="Detect my location" aria-label="Detect my location" class="bi-home-detect-btn">
               <i class="bi bi-crosshair" id="homeDetectCityIcon"></i>
             </button>
           </div>

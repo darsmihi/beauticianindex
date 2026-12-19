@@ -65,11 +65,11 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
             </div>
             <div class="col-md-4">
               <label class="form-label fw-600">City / District</label>
-              <div class="input-group">
+              <div class="input-group bi-loc-group">
                 <input type="text" name="city" id="cityInput" class="form-control bi-form-input" placeholder="Type or select district…">
                 <button type="button" id="detectCityBtn"
-                        class="btn fw-600 px-3"
-                        style="background:var(--bi-vanilla);border:1px solid var(--bi-beauty-bush);color:var(--bi-hibiscus);border-left:none"
+                        class="btn fw-600 bi-input-group-btn"
+                        style="background:var(--bi-vanilla);color:var(--bi-hibiscus)"
                         title="Detect district">
                   <i class="bi bi-crosshair2" id="detectCityIcon"></i>
                 </button>
@@ -85,12 +85,12 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
               <label class="form-label fw-600">Map URL (Google Maps)</label>
               <input type="hidden" name="lat" id="latInput">
               <input type="hidden" name="lng" id="lngInput">
-              <div class="input-group">
+              <div class="input-group bi-loc-group">
                 <input type="url" name="map_url" id="mapUrlInput" class="form-control bi-form-input" placeholder="Paste Google Maps link or use GPS">
                 <button type="button" id="getLocationBtn"
-                        class="btn fw-600 px-3"
-                        style="background:var(--bi-hibiscus);border:none;color:#fff;white-space:nowrap">
-                  <i class="bi bi-crosshair2 me-1" id="getLocationIcon"></i>My Location
+                        class="btn fw-600 bi-input-group-btn"
+                        style="background:var(--bi-hibiscus);color:#fff">
+                  <i class="bi bi-crosshair2" id="getLocationIcon"></i><span>My Location</span>
                 </button>
               </div>
               <div id="mapPreview" class="mt-1" style="display:none">

@@ -192,6 +192,29 @@
             });
         }
 
+        /* ── 4b. Floating Add Listing Button – First-Visit Expand Animation ── */
+        var fabListing = document.getElementById('biFloatingListing');
+        if (fabListing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var fabKey = 'bi_fab_listing_seen_v1';
+            var alreadySeen = false;
+            try {
+                alreadySeen = (localStorage.getItem(fabKey) === '1');
+            } catch (e) {
+                try { alreadySeen = (sessionStorage.getItem(fabKey) === '1'); } catch (e2) { }
+            }
+            if (!alreadySeen) {
+                setTimeout(function () {
+                    fabListing.classList.add('is-expanded');
+                    try { localStorage.setItem(fabKey, '1'); } catch (e) {
+                        try { sessionStorage.setItem(fabKey, '1'); } catch (e2) { }
+                    }
+                    setTimeout(function () {
+                        fabListing.classList.remove('is-expanded');
+                    }, 2800);
+                }, 850);
+            }
+        }
+
         /* ── 5. Subtle Viewport Entry Animation (Minimal, Professional) ── */
         if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             var revealElements = document.querySelectorAll('.bi-section, .bi-adv-section');

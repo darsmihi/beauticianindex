@@ -222,15 +222,15 @@ $indianStates = INDIAN_STATES;
 
     <div class="col-md-5">
       <label class="form-label fw-600">District <span class="text-danger">*</span></label>
-      <div class="input-group">
+      <div class="input-group bi-loc-group">
         <input type="text" name="city" id="cityInput" class="form-control bi-form-input"
                value="<?= h($pending['city'] ?? '') ?>" placeholder="e.g. Mumbai" required>
         <button type="button" id="detectCityBtn"
-                class="btn fw-600 px-3"
-                style="background:var(--bi-vanilla);border:1px solid var(--bi-beauty-bush);color:var(--bi-hibiscus);border-left:none"
+                class="btn fw-600 bi-input-group-btn"
+                style="background:var(--bi-vanilla);color:var(--bi-hibiscus)"
                 title="Detect my district">
           <i class="bi bi-crosshair2" id="detectCityIcon"></i>
-          <span class="d-none d-sm-inline" style="font-size:.8rem"> Detect</span>
+          <span class="d-none d-sm-inline" style="font-size:.82rem">Detect</span>
         </button>
       </div>
       <div class="form-text" id="detectCityStatus"><i class="bi bi-info-circle me-1"></i>Auto-fill from GPS</div>
@@ -258,14 +258,14 @@ $indianStates = INDIAN_STATES;
       </label>
       <input type="hidden" name="lat" id="latInput" value="<?= h($pending['lat'] ?? '') ?>">
       <input type="hidden" name="lng" id="lngInput" value="<?= h($pending['lng'] ?? '') ?>">
-      <div class="input-group">
+      <div class="input-group bi-loc-group">
         <input type="url" name="map_url" id="mapUrlInput" class="form-control bi-form-input"
-               value="<?= h($pending['map_url'] ?? '') ?>" placeholder="Paste Maps link or use GPS ➜">
+               value="<?= h($pending['map_url'] ?? '') ?>" placeholder="Paste Google Maps link">
         <button type="button" id="getLocationBtn"
-                class="btn fw-600 px-2"
-                style="background:var(--bi-hibiscus);border:none;color:#fff;font-size:.8rem;white-space:nowrap"
+                class="btn fw-600 bi-input-group-btn"
+                style="background:var(--bi-hibiscus);color:#fff;font-size:.82rem"
                 title="Get GPS coordinates">
-          <i class="bi bi-crosshair2 me-1" id="getLocationIcon"></i>My Location
+          <i class="bi bi-crosshair2" id="getLocationIcon"></i><span>My Location</span>
         </button>
       </div>
       <div id="mapPreview" class="mt-1" style="<?= empty($pending['map_url']) ? 'display:none' : '' ?>">
