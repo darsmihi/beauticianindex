@@ -31,36 +31,62 @@
     }
   }
 
-  /* ── 1. Category picker – auto-submit on card click ───────── */
-  // Fix for bfcache (Issue: Back button leaves radio checked but visual state mismatched)
-  window.addEventListener('pageshow', function (e) {
-    if (e.persisted) {
-      document.querySelectorAll('.bi-cat-radio').forEach(function (r) { r.checked = false; });
-      document.querySelectorAll('.bi-cat-pick-card').forEach(function (c) { c.classList.remove('selected'); });
+  /* ── 1. Category picker – reliable on re-click & bfcache Back ── */
+  var catSubmitting = false;
+  var catResetTimer = null;
+
+  function resetCategoryCards() {
+    catSubmitting = false;
+    if (catResetTimer) {
+      clearTimeout(catResetTimer);
+      catResetTimer = null;
+    }
+    document.querySelectorAll('.bi-cat-pick-card').forEach(function (card) {
+      card.style.transform = '';
+      card.style.opacity = '';
+      card.removeAttribute('aria-busy');
+      var isInitial = card.getAttribute('data-initial-selected') === 'true';
+      card.classList.toggle('selected', isInitial);
+      var icon = card.querySelector('.bi-cat-pick-icon i');
+      if (icon) {
+        var origIcon = icon.getAttribute('data-orig-icon');
+        if (origIcon) icon.className = origIcon;
+      }
+    });
+  }
+
+  // Always reset on pageshow (handles bfcache & history back/forward navigation)
+  window.addEventListener('pageshow', resetCategoryCards);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && catSubmitting) {
+      resetCategoryCards();
     }
   });
 
-  var catSubmitting = false;
-  document.querySelectorAll('.bi-cat-radio').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      if (catSubmitting) return;
-      catSubmitting = true;
-      // Visual selection + subtle loading cue
-      document.querySelectorAll('.bi-cat-pick-card').forEach(function (c) { c.classList.remove('selected'); });
-      var card = radio.closest('label').querySelector('.bi-cat-pick-card');
-      if (card) {
-        card.classList.add('selected');
-        card.style.transform = 'scale(0.97)';
-        card.style.opacity = '0.85';
-        var icon = card.querySelector('.bi-cat-pick-icon i');
-        if (icon) icon.className = 'bi bi-arrow-repeat spin-anim';
-        setTimeout(function () {
-          card.style.transform = '';
-          radio.closest('form').submit();
-        }, 160);
-      } else {
-        radio.closest('form').submit();
+  // Native submit buttons: clicking the SAME already-selected category ALWAYS submits,
+  // and double-clicks are blocked without disabling the button (which would drop name/value from POST).
+  document.querySelectorAll('#catPickForm .bi-cat-pick-card').forEach(function (card) {
+    var icon = card.querySelector('.bi-cat-pick-icon i');
+    if (icon && !icon.getAttribute('data-orig-icon')) {
+      icon.setAttribute('data-orig-icon', icon.className);
+    }
+    card.addEventListener('click', function (e) {
+      if (catSubmitting) {
+        e.preventDefault();
+        return;
       }
+      catSubmitting = true;
+      document.querySelectorAll('#catPickForm .bi-cat-pick-card').forEach(function (c) {
+        c.classList.remove('selected');
+        c.style.opacity = '0.7';
+      });
+      card.classList.add('selected');
+      card.style.opacity = '1';
+      card.style.transform = 'scale(0.98)';
+      card.setAttribute('aria-busy', 'true');
+
+      // Safety fallback in case navigation is cancelled or slow
+      catResetTimer = setTimeout(resetCategoryCards, 4000);
     });
   });
 

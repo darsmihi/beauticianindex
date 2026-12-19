@@ -74,48 +74,42 @@ $indianStates = INDIAN_STATES;
      ══════════════════════════════════════════════════════════════ -->
 <?php if ($step === 1): ?>
 <h4 class="fw-700 mb-4"><i class="bi bi-grid me-2" style="color:var(--bi-sunglo)"></i>What would you like to list?</h4>
-<form action="<?= APP_URL ?>index.php?page=add_listing&step=1" method="POST">
+<form action="<?= APP_URL ?>index.php?page=add_listing&step=1" method="POST" id="catPickForm" data-no-global-loader>
   <?= csrfField() ?>
 
   <div class="row g-4 mb-4">
 
     <!-- Beauty Parlour -->
     <div class="col-12 col-md-4">
-      <label class="h-100" style="cursor:pointer">
-        <input type="radio" name="cat_slug" value="beauty-parlour" class="d-none bi-cat-radio"
-               <?= $catSlug === 'beauty-parlour' ? 'checked' : '' ?>>
-        <div class="bi-cat-pick-card h-100 <?= $catSlug === 'beauty-parlour' ? 'selected' : '' ?>">
-          <div class="bi-cat-pick-icon mb-3"><i class="bi bi-scissors"></i></div>
-          <h5 class="fw-700">Beauty Parlour</h5>
-          <p class="text-muted small mb-0">Salons &amp; parlours offering hair, skin and grooming services</p>
-        </div>
-      </label>
+      <button type="submit" name="cat_slug" value="beauty-parlour"
+              data-initial-selected="<?= $catSlug === 'beauty-parlour' ? 'true' : 'false' ?>"
+              class="bi-cat-pick-card w-100 h-100 <?= $catSlug === 'beauty-parlour' ? 'selected' : '' ?>">
+        <div class="bi-cat-pick-icon mb-3"><i class="bi bi-scissors" data-orig-icon="bi bi-scissors"></i></div>
+        <h5 class="fw-700">Beauty Parlour</h5>
+        <p class="text-muted small mb-0">Salons &amp; parlours offering hair, skin and grooming services</p>
+      </button>
     </div>
 
     <!-- Makeup Artist -->
     <div class="col-12 col-md-4">
-      <label class="h-100" style="cursor:pointer">
-        <input type="radio" name="cat_slug" value="makeup-artist" class="d-none bi-cat-radio"
-               <?= $catSlug === 'makeup-artist' ? 'checked' : '' ?>>
-        <div class="bi-cat-pick-card h-100 <?= $catSlug === 'makeup-artist' ? 'selected' : '' ?>">
-          <div class="bi-cat-pick-icon mb-3"><i class="bi bi-brush"></i></div>
-          <h5 class="fw-700">Makeup Artist</h5>
-          <p class="text-muted small mb-0">Professional makeup artists for weddings, events &amp; shoots</p>
-        </div>
-      </label>
+      <button type="submit" name="cat_slug" value="makeup-artist"
+              data-initial-selected="<?= $catSlug === 'makeup-artist' ? 'true' : 'false' ?>"
+              class="bi-cat-pick-card w-100 h-100 <?= $catSlug === 'makeup-artist' ? 'selected' : '' ?>">
+        <div class="bi-cat-pick-icon mb-3"><i class="bi bi-brush" data-orig-icon="bi bi-brush"></i></div>
+        <h5 class="fw-700">Makeup Artist</h5>
+        <p class="text-muted small mb-0">Professional makeup artists for weddings, events &amp; shoots</p>
+      </button>
     </div>
 
     <!-- Beauty Academy -->
     <div class="col-12 col-md-4">
-      <label class="h-100" style="cursor:pointer">
-        <input type="radio" name="cat_slug" value="beauty-academy" class="d-none bi-cat-radio"
-               <?= $catSlug === 'beauty-academy' ? 'checked' : '' ?>>
-        <div class="bi-cat-pick-card h-100 <?= $catSlug === 'beauty-academy' ? 'selected' : '' ?>">
-          <div class="bi-cat-pick-icon mb-3"><i class="bi bi-mortarboard"></i></div>
-          <h5 class="fw-700">Beauty Academy</h5>
-          <p class="text-muted small mb-0">Training institutes &amp; courses for beauty &amp; cosmetology</p>
-        </div>
-      </label>
+      <button type="submit" name="cat_slug" value="beauty-academy"
+              data-initial-selected="<?= $catSlug === 'beauty-academy' ? 'true' : 'false' ?>"
+              class="bi-cat-pick-card w-100 h-100 <?= $catSlug === 'beauty-academy' ? 'selected' : '' ?>">
+        <div class="bi-cat-pick-icon mb-3"><i class="bi bi-mortarboard" data-orig-icon="bi bi-mortarboard"></i></div>
+        <h5 class="fw-700">Beauty Academy</h5>
+        <p class="text-muted small mb-0">Training institutes &amp; courses for beauty &amp; cosmetology</p>
+      </button>
     </div>
 
   </div>
@@ -852,12 +846,14 @@ $couponCode = $priceData['coupon_code'];
 <!-- Category picker card styles + JS for file previews -->
 <style>
 .bi-cat-pick-card{
+  display:block;
   border:2px solid var(--bi-beauty-bush);
   border-radius:14px;padding:1.75rem 1.25rem;
-  text-align:center;transition:border-color .2s,box-shadow .2s,transform .15s;
-  background:#fff;
+  text-align:center;transition:border-color .2s,box-shadow .2s,transform .15s,opacity .15s;
+  background:#fff;color:inherit;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;
 }
 .bi-cat-pick-card:hover{border-color:var(--bi-sunglo);box-shadow:0 6px 24px rgba(219,108,124,.18);transform:translateY(-3px);}
+.bi-cat-pick-card:focus-visible{outline:3px solid rgba(166,42,96,.35);outline-offset:2px;}
 .bi-cat-pick-card.selected{border-color:var(--bi-hibiscus);background:#fdf5f7;box-shadow:0 6px 24px rgba(166,42,96,.18);}
 .bi-cat-pick-icon{width:64px;height:64px;border-radius:50%;background:var(--bi-vanilla);display:flex;align-items:center;justify-content:center;font-size:1.75rem;color:var(--bi-sunglo);margin:0 auto;}
 .bi-cat-pick-card.selected .bi-cat-pick-icon{background:var(--bi-hibiscus);color:#fff;}

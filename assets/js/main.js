@@ -217,9 +217,23 @@
     }
 
     /* ── 6. Form Submission Loading States (Double-Submit Prevention) ── */
+    window.addEventListener('pageshow', function () {
+        document.querySelectorAll('.is-loading').forEach(function (btn) {
+            btn.classList.remove('is-loading');
+            btn.removeAttribute('aria-busy');
+            if (btn.getAttribute('data-bi-loader-disabled') === '1') {
+                btn.disabled = false;
+                btn.removeAttribute('data-bi-loader-disabled');
+            }
+        });
+    });
+
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (!form || form.tagName !== 'FORM') return;
+
+        // Skip forms that manage their own submit UI
+        if (form.hasAttribute('data-no-global-loader')) return;
 
         // Skip search filter forms or GET forms where instant response is expected
         if (form.method && form.method.toUpperCase() === 'GET') return;
@@ -229,7 +243,10 @@
             return;
         }
 
-        var btn = form.querySelector('button[type="submit"], input[type="submit"]');
+        // Use the actually clicked button (e.submitter) when available
+        var btn = (e.submitter && form.contains(e.submitter))
+            ? e.submitter
+            : form.querySelector('button[type="submit"], input[type="submit"]');
         if (!btn || btn.classList.contains('is-loading')) return;
 
         // Wrap button contents in .btn-text-content if not already wrapped
@@ -247,14 +264,20 @@
 
         // Disable on next tick to allow native submit event to complete
         setTimeout(function () {
-            btn.disabled = true;
+            if (!btn.disabled) {
+                btn.disabled = true;
+                btn.setAttribute('data-bi-loader-disabled', '1');
+            }
         }, 0);
 
         // Safety fallback: re-enable after 12s if user didn't navigate away
         setTimeout(function () {
             btn.classList.remove('is-loading');
             btn.removeAttribute('aria-busy');
-            btn.disabled = false;
+            if (btn.getAttribute('data-bi-loader-disabled') === '1') {
+                btn.disabled = false;
+                btn.removeAttribute('data-bi-loader-disabled');
+            }
         }, 12000);
     });
 
