@@ -251,14 +251,27 @@ h6 {
 }
 
 /* Nav links */
+.bi-nav-drawer-body {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
 /* Large tablets & small laptops (992px–1199px): prevent navbar link & search crowding */
 @media (min-width: 992px) and (max-width: 1199px) {
   .bi-navbar .bi-brand-logo {
     height: 36px;
   }
+  .bi-navbar-search {
+    min-width: 195px;
+    margin-left: .6rem !important;
+    margin-right: .6rem !important;
+  }
   .bi-nav-link {
-    padding: .38rem .62rem !important;
-    font-size: .83rem;
+    padding: .38rem .6rem !important;
+    font-size: .82rem;
     white-space: nowrap;
   }
   .bi-cta-nav-btn {
@@ -267,7 +280,11 @@ h6 {
     white-space: nowrap;
   }
   .bi-city-input {
-    max-width: 108px;
+    max-width: 88px;
+  }
+  .bi-navbar-search .form-control {
+    padding-left: .8rem;
+    font-size: .82rem;
   }
 }
 
@@ -3519,46 +3536,6 @@ a {
     font-size: .9375rem;
   }
 
-  /* ── Navbar ── */
-  .bi-navbar {
-    height: auto;
-    min-height: 56px;
-  }
-
-  .navbar-brand {
-    padding: .5rem 0;
-  }
-
-  .bi-brand-logo {
-    height: 34px !important;
-  }
-
-  /* Collapsed nav menu – stack items */
-  #mainNav.show {
-    padding: .5rem 0 .75rem;
-    border-top: 1px solid var(--bi-beauty-bush);
-  }
-
-  #mainNav .navbar-nav {
-    gap: .15rem !important;
-  }
-
-  #mainNav .nav-link {
-    padding: .6rem .5rem;
-    font-size: .92rem;
-  }
-
-  #mainNav .btn {
-    width: 100%;
-    margin-top: .4rem;
-    text-align: center;
-  }
-
-  /* ── Mobile search ── */
-  .bi-mobile-city {
-    max-width: 90px;
-  }
-
   /* ── Hero ── */
   .bi-search-hero {
     padding: 2rem 0 3.5rem;
@@ -3731,20 +3708,6 @@ a {
     --bi-sp-xl: 44px;
   }
 
-  .bi-navbar {
-    height: auto;
-    min-height: 60px;
-  }
-
-  #mainNav.show {
-    padding: .4rem 0 .6rem;
-    border-top: 1px solid var(--bi-beauty-bush);
-  }
-
-  #mainNav .btn {
-    width: auto;
-  }
-
   .bi-search-hero {
     padding: 2.5rem 0 4rem;
   }
@@ -3860,120 +3823,111 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   HAMBURGER DROPDOWN  (mobile / tablet < lg)
-   All rules scoped to < lg so desktop nav is never affected
+   HAMBURGER & MOBILE HEADER SYSTEM (Canonical < lg rules live here + mobile.css)
+   Desktop (>= 992px) stays untouched in horizontal pill layout.
    ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 991px) {
+.bi-nav-scrim {
+  display: none;
+}
 
-  /* Solid white background when menu expands */
-  .bi-nav-collapse.show,
-  .bi-nav-collapse.collapsing {
-    background: #fff;
-    border-radius: 0 0 var(--bi-r-lg) var(--bi-r-lg);
-    box-shadow: 0 8px 24px rgba(166, 42, 96, .13);
-    padding: 0 .75rem .75rem;
-  }
-
-  /* Nav links stack vertically, full-width */
-  .bi-nav-collapse .navbar-nav {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: .1rem !important;
-    width: 100%;
-  }
-
-  .bi-nav-collapse .nav-item {
-    width: 100%;
-  }
-
-  .bi-nav-collapse .bi-nav-link {
+@media (max-width: 991.98px) {
+  .bi-nav-drawer-body {
     display: block;
-    padding: .65rem 1rem !important;
-    border-radius: 10px;
-    font-size: .95rem;
-  }
-
-  /* "List Your Business" pill in mobile nav – full-width, centred */
-  .bi-cta-nav-btn {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
     width: 100%;
-    margin-top: .5rem;
-    padding: .7rem 1rem !important;
-    background: var(--bi-hibiscus) !important;
-    border-radius: 10px !important;
-    border: none !important;
-    font-size: .9rem;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 12px max(var(--bi-page-px, 16px), env(safe-area-inset-left, 0px))
+             18px max(var(--bi-page-px, 16px), env(safe-area-inset-right, 0px));
   }
 
-  /* Divider above CTA button */
-  .bi-nav-collapse .navbar-nav li:last-child {
-    border-top: 1px solid var(--bi-beauty-bush);
-    padding-top: .5rem;
-    margin-top: .25rem;
+  .bi-nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1025;
+    display: block;
+    background: rgba(24, 8, 16, 0.30);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .22s ease, visibility .22s ease;
+  }
+
+  .bi-nav-scrim.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 
 /* ── Hamburger search pill ─────────────────────────────────── */
 .bi-hamburger-search {
   width: 100%;
+  padding: 2px 0 10px;
 }
 
 .bi-ham-search-pill {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
-  border: 1.5px solid var(--bi-beauty-bush);
+  height: 46px;
+  border: 1px solid var(--bi-hairline-strong);
   border-radius: 999px;
   overflow: hidden;
-  background: #fff;
-  transition: border-color .2s, box-shadow .2s;
-  margin-bottom: .5rem;
+  background: #f9f9fb;
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
 }
 
 .bi-ham-search-pill:focus-within {
+  background: #fff;
   border-color: var(--bi-sunglo);
-  box-shadow: 0 0 0 3px rgba(219, 108, 124, .15);
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, .12);
 }
 
 /* Inputs inside hamburger search pill */
 .bi-ham-input {
-  flex: 1 1 0 !important;
-  min-width: 0 !important;
-  width: auto !important;
-  height: 44px;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  font-size: .875rem;
-  padding: 0 .75rem;
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Open Sans', system-ui, sans-serif;
+  font-size: .9rem;
+  padding: 0 .9rem;
   outline: none;
   color: var(--bi-text);
 }
 
-.bi-ham-city {
-  flex: 0 0 95px !important;
-  width: 95px !important;
-  max-width: 95px !important;
-  min-width: 0 !important;
-  font-size: .8rem;
-  padding: 0 .5rem;
-  border-left: 1.5px solid var(--bi-beauty-bush) !important;
+.bi-ham-input::placeholder {
   color: var(--bi-muted);
+  font-size: .875rem;
+}
+
+.bi-ham-city {
+  flex: 0 0 112px;
+  width: 112px;
+  max-width: 112px;
+  min-width: 0;
+  font-size: .82rem;
+  padding: 0 .65rem;
+  border-left: 1px solid var(--bi-hairline-strong);
+  color: var(--bi-text);
 }
 
 .bi-ham-search-btn {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 100%;
   border: none;
   border-radius: 0 999px 999px 0;
   background: var(--bi-hibiscus);
   color: #fff;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1rem;
@@ -3983,7 +3937,7 @@ a {
 
 .bi-ham-search-btn:hover,
 .bi-ham-search-btn:active {
-  background: var(--bi-sunglo);
+  background: var(--bi-hibiscus-dk);
 }
 
 /* Mobile hero rules live cleanly in mobile.css to avoid cascade conflicts */

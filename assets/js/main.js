@@ -362,4 +362,124 @@
         }
     });
 
+    /* ── 8. Mobile Hamburger Drawer & Search Trigger Controller ── */
+    document.addEventListener('DOMContentLoaded', function () {
+        var mainNav = document.getElementById('mainNav');
+        var toggler = document.querySelector('.bi-mobile-toggler');
+        var searchTrigger = document.getElementById('biMobileSearchBtn');
+        var navbar = document.querySelector('.bi-navbar');
+        if (!mainNav) return;
+
+        // Scrim backdrop behind full-width mobile drawer
+        var scrim = document.getElementById('biNavScrim');
+        if (!scrim) {
+            scrim = document.createElement('div');
+            scrim.id = 'biNavScrim';
+            scrim.className = 'bi-nav-scrim';
+            scrim.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(scrim);
+        }
+
+        function setOpenUi(open) {
+            document.body.classList.toggle('bi-nav-open', !!open);
+            scrim.classList.toggle('is-open', !!open);
+            if (searchTrigger) searchTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (toggler) toggler.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function showNav(thenFocusSearch) {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+                var inst = bootstrap.Collapse.getOrCreateInstance(mainNav, { toggle: false });
+                if (!mainNav.classList.contains('show')) {
+                    if (thenFocusSearch) {
+                        mainNav.addEventListener('shown.bs.collapse', function onShown() {
+                            mainNav.removeEventListener('shown.bs.collapse', onShown);
+                            focusDrawerSearch();
+                        });
+                    }
+                    inst.show();
+                } else if (thenFocusSearch) {
+                    focusDrawerSearch();
+                }
+            } else {
+                mainNav.classList.add('show');
+                setOpenUi(true);
+                if (thenFocusSearch) focusDrawerSearch();
+            }
+        }
+
+        function hideNav() {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+                if (mainNav.classList.contains('show') || mainNav.classList.contains('collapsing')) {
+                    bootstrap.Collapse.getOrCreateInstance(mainNav, { toggle: false }).hide();
+                } else {
+                    setOpenUi(false);
+                }
+            } else {
+                mainNav.classList.remove('show');
+                setOpenUi(false);
+            }
+        }
+
+        function focusDrawerSearch() {
+            mainNav.scrollTop = 0;
+            var inp = mainNav.querySelector('.bi-ham-input');
+            if (inp) {
+                setTimeout(function () { try { inp.focus(); } catch (e) { } }, 40);
+            }
+        }
+
+        mainNav.addEventListener('show.bs.collapse', function () { setOpenUi(true); });
+        mainNav.addEventListener('shown.bs.collapse', function () { setOpenUi(true); });
+        mainNav.addEventListener('hide.bs.collapse', function () { setOpenUi(false); });
+        mainNav.addEventListener('hidden.bs.collapse', function () { setOpenUi(false); });
+
+        // Graceful fallback only if Bootstrap bundle didn't initialize
+        if (toggler && (typeof bootstrap === 'undefined' || !bootstrap.Collapse)) {
+            toggler.addEventListener('click', function () {
+                if (mainNav.classList.contains('show')) hideNav();
+                else showNav(false);
+            });
+        }
+
+        if (searchTrigger) {
+            searchTrigger.addEventListener('click', function (e) {
+                e.preventDefault();
+                showNav(true);
+            });
+        }
+
+        scrim.addEventListener('click', hideNav);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && mainNav.classList.contains('show')) {
+                hideNav();
+                if (toggler) toggler.focus();
+            }
+        });
+
+        // Close drawer smoothly if user clicks outside navbar on mobile/tablet
+        document.addEventListener('click', function (e) {
+            if (window.innerWidth >= 992) return;
+            if (!mainNav.classList.contains('show')) return;
+            if (navbar && navbar.contains(e.target)) return;
+            hideNav();
+        });
+
+        // Close drawer when navigating via any link inside #mainNav
+        mainNav.addEventListener('click', function (e) {
+            if (window.innerWidth >= 992) return;
+            var link = e.target.closest('a[href]');
+            if (!link || link.getAttribute('href') === '#' || link.hasAttribute('data-bs-toggle')) return;
+            hideNav();
+        });
+
+        // Clear mobile drawer/scrim state automatically if viewport widens to desktop >= 992px
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992 && (mainNav.classList.contains('show') || document.body.classList.contains('bi-nav-open'))) {
+                hideNav();
+            }
+        });
+    });
+
 })();

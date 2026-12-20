@@ -52,76 +52,215 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   3. MOBILE HEADER  (logo + toggle only, no search bar)
+   3. MOBILE HEADER  (consistent across all 320px–991px viewports)
    ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 991px) {
+@media (max-width: 991.98px) {
     .bi-navbar {
         height: auto !important;
-        min-height: 56px;
-        padding-top: max(.5rem, var(--sat));
-        padding-bottom: .5rem;
+        min-height: 58px;
+        padding-top: max(.45rem, var(--sat));
+        padding-bottom: .45rem;
         padding-left: max(var(--bi-page-px, 16px), var(--sal));
         padding-right: max(var(--bi-page-px, 16px), var(--sar));
     }
 
-    /* Container fills safe-inset-adjusted width */
-    .bi-navbar>.container-xl {
+    body.bi-nav-open .bi-navbar {
+        background: #ffffff !important;
+        border-bottom-color: var(--bi-hairline-strong);
+        box-shadow: none;
+    }
+
+    .bi-navbar > .container-xl {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
         padding-left: 0;
         padding-right: 0;
     }
 
-    /* Logo icon on mobile */
-    .bi-brand-logo {
-        height: 36px !important;
+    .bi-navbar .navbar-brand {
+        min-width: 0;
+        flex: 0 1 auto;
+        max-width: calc(100% - 102px);
+        margin-right: 0;
+        padding: 0;
     }
 
-    /* Toggler icon – Hibiscus colour already set via SVG data-uri */
-    .navbar-toggler {
-        padding: .4rem;
-        border: 1.5px solid var(--bi-beauty-bush) !important;
-        border-radius: 8px !important;
+    .bi-brand-logo {
+        height: 36px !important;
+        max-width: 100%;
+        width: auto;
+        object-fit: contain;
+    }
+
+    .bi-mobile-nav-controls {
+        flex: 0 0 auto;
+        gap: 8px !important;
+    }
+
+    /* Unified 42x42 rounded-square Apple control pair (Search + Hamburger) */
+    .bi-mobile-icon-btn,
+    .bi-mobile-toggler.navbar-toggler {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        min-height: 42px;
+        padding: 0 !important;
+        border: 1px solid rgba(166, 42, 96, 0.18) !important;
+        border-radius: 12px !important;
+        background: rgba(255, 255, 255, 0.94);
+        color: var(--bi-hibiscus);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 1px 4px rgba(24, 8, 16, 0.05);
+        transition: background-color .16s ease, border-color .16s ease, transform .14s ease, box-shadow .16s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .bi-mobile-icon-btn:hover,
+    .bi-mobile-icon-btn:focus-visible,
+    .bi-mobile-toggler:hover,
+    .bi-mobile-toggler:focus {
+        background: #fdf2f4;
+        border-color: rgba(166, 42, 96, 0.34) !important;
+        box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.10) !important;
+        outline: none;
+    }
+
+    .bi-mobile-icon-btn:active,
+    .bi-mobile-toggler:active {
+        transform: scale(0.95);
+    }
+
+    .bi-nav-search-trigger i {
+        font-size: 1.05rem;
+        line-height: 1;
+    }
+
+    /* Crisp CSS 3-bar -> X animated hamburger glyph */
+    .bi-ham-bars {
+        position: relative;
+        width: 18px;
+        height: 14px;
+        display: block;
+    }
+
+    .bi-ham-bars span {
+        position: absolute;
+        left: 0;
+        width: 18px;
+        height: 2px;
+        border-radius: 999px;
+        background: var(--bi-hibiscus);
+        transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1),
+                    top .22s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity .16s ease;
+    }
+
+    .bi-ham-bars span:nth-child(1) { top: 0; }
+    .bi-ham-bars span:nth-child(2) { top: 6px; }
+    .bi-ham-bars span:nth-child(3) { top: 12px; }
+
+    .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(1) {
+        top: 6px;
+        transform: rotate(45deg);
+    }
+    .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(2) {
+        opacity: 0;
+        transform: scaleX(0);
+    }
+    .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(3) {
+        top: 6px;
+        transform: rotate(-45deg);
+    }
+    .bi-mobile-toggler[aria-expanded="true"] {
+        background: #fdf2f4;
+        border-color: var(--bi-sunglo) !important;
     }
 }
 
 @media (max-width: 374px) {
-    .bi-navbar > .container-xl {
-        flex-wrap: nowrap !important;
-        gap: 6px;
+    .bi-navbar {
+        padding-left: max(12px, var(--sal));
+        padding-right: max(12px, var(--sar));
     }
+
+    .bi-nav-drawer-body {
+        padding-left: max(12px, var(--sal));
+        padding-right: max(12px, var(--sar));
+    }
+
     .bi-navbar .navbar-brand {
-        min-width: 0;
-        flex-shrink: 1;
-        margin-right: 4px;
+        max-width: calc(100% - 96px);
     }
+
     .bi-brand-logo {
-        height: 30px !important;
-        max-width: 170px;
-        width: auto;
+        height: 31px !important;
+    }
+
+    .bi-mobile-nav-controls {
+        gap: 6px !important;
+    }
+
+    .bi-mobile-icon-btn,
+    .bi-mobile-toggler.navbar-toggler {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        border-radius: 11px !important;
     }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4. HAMBURGER DROPDOWN  – theme-consistent
+   4. HAMBURGER DROPDOWN SHEET – full-width unified overlay
    ═══════════════════════════════════════════════════════════════ */
-@media (max-width: 991px) {
+@media (max-width: 991.98px) {
 
-    /* Solid white panel with Hibiscus shadow */
-    #mainNav.show,
-    #mainNav.collapsing {
-        background: #fff;
-        border-radius: 0 0 16px 16px;
-        box-shadow: 0 10px 28px rgba(166, 42, 96, .14);
-        padding: 0 var(--bi-page-px, 16px) 12px;
-        margin: 0 -1px;
-        /* flush to navbar edge */
-        border-top: 1.5px solid var(--bi-beauty-bush);
+    /* Full-width overlay sheet below navbar – never squeezes beside logo */
+    #mainNav.collapsing,
+    #mainNav.show {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 1031;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff;
+        border-top: 1px solid var(--bi-hairline);
+        border-bottom: 1px solid var(--bi-hairline-strong);
+        border-radius: 0 0 20px 20px;
+        box-shadow: 0 20px 44px rgba(24, 8, 16, 0.14);
     }
 
-    /* Stack all nav items in a column */
+    #mainNav.show {
+        max-height: calc(100dvh - 60px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    /* Keep autocomplete dropdown inside scrollable drawer without edge clipping */
+    #mainNav .bi-hamburger-search .bi-autocomplete-dropdown {
+        position: static;
+        width: 100%;
+        max-width: 100%;
+        max-height: 240px;
+        margin-top: 8px;
+        box-shadow: 0 8px 22px rgba(45, 12, 20, 0.10);
+    }
+
+    /* Stack all nav items in a full-width column */
     #mainNav .navbar-nav {
         flex-direction: column !important;
         align-items: stretch !important;
-        gap: 4px !important;
+        gap: 3px !important;
         width: 100%;
     }
 
@@ -129,15 +268,29 @@
         width: 100%;
     }
 
-    /* Nav links – full-width rows with pill hover */
+    /* Aligned pill rows with crisp leading icons */
     #mainNav .bi-nav-link {
-        display: block;
-        padding: .7rem 1rem !important;
-        border-radius: var(--bi-r-md) !important;
+        display: flex !important;
+        align-items: center;
+        gap: 11px;
+        min-height: 44px;
+        padding: 9px 14px !important;
+        border-radius: 12px !important;
         font-size: .95rem;
         font-weight: 600;
         color: var(--bi-text) !important;
-        transition: background .15s, color .15s;
+        background: transparent;
+        border: none;
+        transition: background-color .16s ease, color .16s ease;
+    }
+
+    #mainNav .bi-nav-mob-icon {
+        width: 20px;
+        text-align: center;
+        font-size: 1.04rem;
+        color: var(--bi-muted);
+        flex-shrink: 0;
+        transition: color .16s ease;
     }
 
     #mainNav .bi-nav-link:hover,
@@ -146,118 +299,114 @@
         color: var(--bi-hibiscus) !important;
     }
 
-    /* CTA "List Your Business" – full-width Hibiscus pill */
-    .bi-cta-nav-btn {
+    #mainNav .bi-nav-link:hover .bi-nav-mob-icon,
+    #mainNav .bi-nav-link.active .bi-nav-mob-icon {
+        color: var(--bi-hibiscus) !important;
+    }
+
+    /* Logged-in Mobile Account Section */
+    #mainNav .bi-mobile-account-block {
+        border-top: 1px solid var(--bi-hairline-strong);
+        margin-top: 8px;
+        padding-top: 10px;
+    }
+
+    .bi-mobile-user-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        border-radius: 12px;
+        background: #fdf5f7;
+        border: 1px solid rgba(166, 42, 96, 0.12);
+    }
+
+    .bi-mobile-user-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        font-size: .85rem;
+    }
+
+    .bi-mobile-user-meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .bi-mobile-user-name {
+        font-weight: 700;
+        font-size: .9rem;
+        color: var(--bi-dark);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+    }
+
+    .bi-mobile-user-role {
+        font-size: .74rem;
+        font-weight: 600;
+        color: var(--bi-hibiscus);
+        line-height: 1.25;
+    }
+
+    .bi-mobile-account-links {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    #mainNav .bi-nav-logout-btn {
+        color: #c92a49 !important;
+        cursor: pointer;
+    }
+
+    #mainNav .bi-nav-logout-btn .bi-nav-mob-icon {
+        color: #c92a49 !important;
+    }
+
+    #mainNav .bi-nav-logout-btn:hover {
+        background: #fff1f3 !important;
+    }
+
+    /* Guest Divider + CTA "List Your Business" */
+    #mainNav .bi-nav-cta-item {
+        border-top: 1px solid var(--bi-hairline-strong);
+        padding-top: 10px;
+        margin-top: 6px;
+    }
+
+    #mainNav .bi-cta-nav-btn {
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         width: 100% !important;
-        height: 48px !important;
-        margin-top: 8px !important;
+        min-height: 46px !important;
+        height: 46px !important;
+        margin-top: 0 !important;
         padding: 0 1.25rem !important;
         background: var(--bi-hibiscus) !important;
         color: #fff !important;
-        border-radius: var(--bi-r-md) !important;
+        border-radius: 12px !important;
         border: none !important;
         font-weight: 700;
-        font-size: .9rem;
-        letter-spacing: .02em;
+        font-size: .92rem;
+        letter-spacing: .01em;
     }
 
-    .bi-cta-nav-btn:hover {
+    #mainNav .bi-cta-nav-btn:hover {
         background: var(--bi-hibiscus-dk) !important;
     }
 
-    /* Divider before CTA */
-    #mainNav .navbar-nav>li:last-child {
-        border-top: 1px solid var(--bi-beauty-bush);
-        padding-top: 8px;
-        margin-top: 4px;
-    }
-
-    /* ── Hamburger Search Pill ──────────────────────────────── */
-    .bi-hamburger-search {
-        padding: 10px 0 4px;
-    }
-
-    .bi-ham-search-pill {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center;
-        height: 46px;
-        border: 1px solid var(--bi-hairline-strong);
-        border-radius: 999px;
-        overflow: hidden;
-        background: #f9f9fb;
-        box-shadow: none;
-        transition: border-color .2s, background-color .2s, box-shadow .2s;
-    }
-
-    .bi-ham-search-pill:focus-within {
-        background: #fff;
-        border-color: var(--bi-sunglo);
-        box-shadow: 0 0 0 3px rgba(166, 42, 96, .12);
-    }
-
-    /* Raw inputs (not .form-control) */
-    .bi-ham-input {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-        width: auto !important;
-        height: 100%;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
-        background: transparent !important;
-        font-family: 'Open Sans', system-ui, sans-serif;
-        font-size: .9rem;
-        color: var(--bi-text);
-        padding: 0 .9rem;
-        line-height: 48px;
-    }
-
-    .bi-ham-input::placeholder {
-        color: var(--bi-muted);
-        font-size: .875rem;
-    }
-
-    .bi-ham-city {
-        flex: 0 0 96px !important;
-        width: 96px !important;
-        max-width: 96px !important;
-        padding: 0 .6rem;
-        border-left: 1.5px solid var(--bi-beauty-bush) !important;
-        font-size: .82rem;
-        color: var(--bi-muted);
-    }
-
-    /* Pill right-end Hibiscus search button */
-    .bi-ham-search-btn {
-        flex-shrink: 0;
-        width: 52px;
-        height: 100%;
-        border: none;
-        border-radius: 0 999px 999px 0;
-        background: var(--bi-hibiscus);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.1rem;
-        cursor: pointer;
-        transition: background .2s;
-    }
-
-    .bi-ham-search-btn:hover,
-    .bi-ham-search-btn:active {
-        background: var(--bi-sunglo);
-    }
-
-    /* Stack search inputs cleanly on phones (320px–575px) to eliminate text truncation */
-    @media (max-width: 575px) {
+    /* Phones (320px–575px): clean stacked search box inside drawer */
+    @media (max-width: 575.98px) {
         .bi-hamburger-search {
-            padding: 12px 0 6px !important;
+            padding: 2px 0 10px !important;
         }
 
         .bi-ham-search-pill {
@@ -267,31 +416,32 @@
             padding: 10px !important;
             gap: 8px !important;
             background: #fdf6f7 !important;
-            border: 1.5px solid var(--bi-beauty-bush) !important;
+            border: 1px solid rgba(166, 42, 96, 0.22) !important;
             box-shadow: none !important;
         }
 
         .bi-ham-search-pill:focus-within {
             border-color: var(--bi-sunglo) !important;
-            box-shadow: 0 0 0 3px rgba(219, 108, 124, .15) !important;
+            box-shadow: 0 0 0 3px rgba(166, 42, 96, .12) !important;
         }
 
         .bi-ham-input {
             width: 100% !important;
+            flex: 0 0 auto !important;
             height: 44px !important;
             line-height: 44px !important;
             background: #fff !important;
-            border: 1px solid rgba(166, 42, 96, 0.2) !important;
+            border: 1px solid rgba(166, 42, 96, 0.18) !important;
             border-radius: 10px !important;
             padding: 0 14px !important;
             font-size: .9rem !important;
         }
 
         .bi-ham-city {
-            flex: 1 1 auto !important;
             width: 100% !important;
             max-width: 100% !important;
-            border-left: 1px solid rgba(166, 42, 96, 0.2) !important;
+            flex: 0 0 auto !important;
+            border-left: 1px solid rgba(166, 42, 96, 0.18) !important;
             padding: 0 14px !important;
             display: block !important;
         }
@@ -301,7 +451,7 @@
             height: 44px !important;
             border-radius: 10px !important;
             background: var(--bi-hibiscus) !important;
-            font-size: 1rem !important;
+            font-size: .95rem !important;
             font-weight: 600;
         }
     }
@@ -1143,8 +1293,7 @@
     .card-footer .btn,
     .bi-list-card .btn,
     .btn-group .btn,
-    .pagination .page-link,
-    .navbar-toggler {
+    .pagination .page-link {
         min-height: 44px;
         display: inline-flex;
         align-items: center;

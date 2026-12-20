@@ -94,22 +94,29 @@
     </a>
 
     <!-- Mobile controls: Search icon + Hamburger -->
-    <div class="d-flex align-items-center gap-2 d-lg-none">
+    <div class="d-flex align-items-center gap-2 d-lg-none bi-mobile-nav-controls">
       <button type="button"
-              class="btn btn-sm btn-light border rounded-circle d-inline-flex align-items-center justify-content-center"
-              style="width:36px;height:36px;"
+              id="biMobileSearchBtn"
+              class="bi-mobile-icon-btn bi-nav-search-trigger"
               aria-label="Open search"
-              title="Search"
-              onclick="var nav=document.getElementById('mainNav');if(nav&&typeof bootstrap!=='undefined'){bootstrap.Collapse.getOrCreateInstance(nav).show();setTimeout(function(){var inp=nav.querySelector('.bi-ham-input');if(inp)inp.focus();},260);}">
-        <i class="bi bi-search" style="color:var(--bi-hibiscus);"></i>
+              aria-controls="mainNav"
+              aria-expanded="false"
+              title="Search">
+        <i class="bi bi-search" aria-hidden="true"></i>
       </button>
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+      <button class="navbar-toggler bi-mobile-icon-btn bi-mobile-toggler" type="button"
+              data-bs-toggle="collapse" data-bs-target="#mainNav"
               aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
+        <span class="bi-ham-bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
       </button>
     </div>
 
     <div class="collapse navbar-collapse bi-nav-collapse" id="mainNav">
+      <div class="bi-nav-drawer-body">
 
       <!-- Desktop search bar (hidden on homepage where hero search is primary) -->
       <?php
@@ -134,7 +141,7 @@
       <?php endif; ?>
 
       <!-- Mobile search (inside hamburger, hidden on lg+) -->
-      <div class="bi-hamburger-search d-lg-none px-2 pt-3 pb-2">
+      <div class="bi-hamburger-search d-lg-none">
         <form action="<?= APP_URL ?>index.php" method="GET" class="position-relative">
           <input type="hidden" name="page" value="search">
           <div class="bi-ham-search-pill">
@@ -144,38 +151,47 @@
             <input type="text" name="city" class="bi-ham-input bi-ham-city"
                    placeholder="City or area"
                    value="<?= h($_GET['city'] ?? '') ?>">
-            <button class="bi-ham-search-btn" type="submit">
-              <i class="bi bi-search"></i>
+            <button class="bi-ham-search-btn" type="submit" aria-label="Submit search">
+              <i class="bi bi-search" aria-hidden="true"></i>
             </button>
           </div>
         </form>
       </div>
 
       <!-- Nav links -->
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-1 bi-nav-list">
         <li class="nav-item">
-          <a class="nav-link bi-nav-link <?= activeTab('home') ?>" href="<?= APP_URL ?>">Home</a>
+          <a class="nav-link bi-nav-link <?= activeTab('home') ?>" href="<?= APP_URL ?>">
+            <i class="bi bi-house d-lg-none bi-nav-mob-icon" aria-hidden="true"></i><span>Home</span>
+          </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link bi-nav-link <?= activeTab('search') ?>" href="<?= APP_URL ?>index.php?page=search">Browse</a>
+          <a class="nav-link bi-nav-link <?= activeTab('search') ?>" href="<?= APP_URL ?>index.php?page=search">
+            <i class="bi bi-compass d-lg-none bi-nav-mob-icon" aria-hidden="true"></i><span>Browse</span>
+          </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link bi-nav-link <?= activeTab('events') ?>" href="<?= APP_URL ?>index.php?page=events">Events</a>
+          <a class="nav-link bi-nav-link <?= activeTab('events') ?>" href="<?= APP_URL ?>index.php?page=events">
+            <i class="bi bi-calendar-event d-lg-none bi-nav-mob-icon" aria-hidden="true"></i><span>Events</span>
+          </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link bi-nav-link <?= activeTab('shop') ?>" href="<?= APP_URL ?>index.php?page=shop">Shop</a>
+          <a class="nav-link bi-nav-link <?= activeTab('shop') ?>" href="<?= APP_URL ?>index.php?page=shop">
+            <i class="bi bi-bag d-lg-none bi-nav-mob-icon" aria-hidden="true"></i><span>Shop</span>
+          </a>
         </li>
 
         <?php if (isLoggedIn()): $u = currentUser(); ?>
           <?php if (isAdmin()): ?>
             <li class="nav-item">
               <a class="nav-link bi-nav-link <?= activeTab('admin') ?>" href="<?= APP_URL ?>index.php?page=admin">
-                <i class="bi bi-shield-lock me-1" style="color:var(--bi-hibiscus)"></i>Admin
+                <i class="bi bi-shield-lock bi-nav-mob-icon me-lg-1" style="color:var(--bi-hibiscus)" aria-hidden="true"></i><span>Admin</span>
               </a>
             </li>
           <?php endif; ?>
 
-          <li class="nav-item dropdown">
+          <!-- Desktop user dropdown (lg+) -->
+          <li class="nav-item dropdown d-none d-lg-block">
             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
               <?php if (!empty($u['avatar'])): ?>
                 <img src="<?= safeUrl($u['avatar']) ?>" class="rounded-circle" width="30" height="30" alt="">
@@ -203,18 +219,50 @@
             </ul>
           </li>
 
+          <!-- Mobile/Tablet inline account panel (< lg) -->
+          <li class="nav-item d-lg-none bi-mobile-account-block">
+            <div class="bi-mobile-user-card">
+              <?php if (!empty($u['avatar'])): ?>
+                <img src="<?= safeUrl($u['avatar']) ?>" class="bi-mobile-user-avatar" width="34" height="34" alt="">
+              <?php else: ?>
+                <div class="bi-avatar-placeholder bi-mobile-user-avatar"><i class="bi bi-person-fill" aria-hidden="true"></i></div>
+              <?php endif; ?>
+              <div class="bi-mobile-user-meta">
+                <span class="bi-mobile-user-name"><?= h($u['name'] ?? 'Account') ?></span>
+                <span class="bi-mobile-user-role"><?= isAdmin() ? 'Administrator' : 'Business Account' ?></span>
+              </div>
+            </div>
+            <div class="bi-mobile-account-links">
+              <a class="nav-link bi-nav-link <?= $navCurPage === 'dashboard' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=dashboard">
+                <i class="bi bi-grid bi-nav-mob-icon" aria-hidden="true"></i><span>My Dashboard</span>
+              </a>
+              <a class="nav-link bi-nav-link <?= $navCurPage === 'add_listing' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=add_listing">
+                <i class="bi bi-plus-circle bi-nav-mob-icon" aria-hidden="true"></i><span>Add Listing</span>
+              </a>
+              <form action="<?= APP_URL ?>index.php?page=logout" method="POST" class="m-0 bi-nav-logout-form">
+                <?= csrfField() ?>
+                <button type="submit" class="nav-link bi-nav-link bi-nav-logout-btn text-danger w-100 text-start">
+                  <i class="bi bi-box-arrow-right bi-nav-mob-icon" aria-hidden="true"></i><span>Logout</span>
+                </button>
+              </form>
+            </div>
+          </li>
+
         <?php else: ?>
           <li class="nav-item">
-            <a class="nav-link bi-nav-link" href="<?= APP_URL ?>index.php?page=login">Login</a>
+            <a class="nav-link bi-nav-link <?= $navCurPage === 'login' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=login">
+              <i class="bi bi-box-arrow-in-right d-lg-none bi-nav-mob-icon" aria-hidden="true"></i><span>Login</span>
+            </a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item bi-nav-cta-item">
             <a class="btn btn-sm px-4 bi-btn-cta bi-cta-nav-btn"
                href="<?= APP_URL ?>index.php?page=register">
-              <i class="bi bi-plus-circle me-1"></i>List Your Business
+              <i class="bi bi-plus-circle me-1" aria-hidden="true"></i><span>List Your Business</span>
             </a>
           </li>
         <?php endif; ?>
       </ul>
+      </div>
     </div>
   </div>
 </nav>
