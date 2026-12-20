@@ -233,7 +233,7 @@
                     target.classList.add('bi-revealed');
                     setTimeout(function () {
                         target.style.willChange = 'auto';
-                    }, 600);
+                    }, 360);
                 };
 
                 var observer = new IntersectionObserver(function (entries, obs) {
@@ -380,6 +380,13 @@
         }
 
         function setOpenUi(open) {
+            if (open && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                var openPromo = document.getElementById('globalPromoPopup');
+                if (openPromo && openPromo.classList.contains('show')) {
+                    var promoInst = bootstrap.Modal.getInstance(openPromo);
+                    if (promoInst) promoInst.hide();
+                }
+            }
             document.body.classList.toggle('bi-nav-open', !!open);
             scrim.classList.toggle('is-open', !!open);
             if (searchTrigger) searchTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -497,5 +504,93 @@
     }
     document.addEventListener('DOMContentLoaded', centerAdminNavPill);
     window.addEventListener('load', centerAdminNavPill);
+
+    /* ── 10. Instant Page-to-Page Prefetcher & Sleek Hairline Progress ── */
+    (function initPageTransitionFlow() {
+        var prefetchedUrls = {};
+        var prefetchCount = 0;
+        var navBar = null;
+        var navTimer = null;
+
+        function isSaveDataOrSlow() {
+            var c = navigator.connection;
+            if (!c) return false;
+            return !!(c.saveData || c.effectiveType === 'slow-2g' || c.effectiveType === '2g');
+        }
+
+        function isSafeInternalLink(link) {
+            if (!link || !link.href) return false;
+            if (link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-no-prefetch')) return false;
+            if (link.hasAttribute('data-bs-toggle')) return false;
+            var rawHref = link.getAttribute('href') || '';
+            if (!rawHref || rawHref.charAt(0) === '#' || /^(tel:|mailto:|javascript:)/i.test(rawHref)) return false;
+            try {
+                var u = new URL(link.href, window.location.href);
+                if (u.origin !== window.location.origin) return false;
+                if (u.pathname === window.location.pathname && u.search === window.location.search) return false;
+                if (/(page=(logout|admin|dashboard|add_listing|edit_listing|renew_listing|checkout|razorpay|client_pay|dev_logs)|action=|delete=|remove=|callback|token=)/i.test(u.href)) {
+                    return false;
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function warmLink(e) {
+            if (prefetchCount >= 20 || isSaveDataOrSlow()) return;
+            if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+            var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!isSafeInternalLink(link)) return;
+            var href = link.href;
+            if (prefetchedUrls[href]) return;
+            prefetchedUrls[href] = true;
+            prefetchCount++;
+            var tag = document.createElement('link');
+            tag.rel = 'prefetch';
+            tag.as = 'document';
+            tag.href = href;
+            document.head.appendChild(tag);
+        }
+
+        function startNavBar() {
+            if (navTimer) clearTimeout(navTimer);
+            navTimer = setTimeout(function () {
+                if (!navBar) {
+                    navBar = document.createElement('div');
+                    navBar.className = 'bi-nav-progress';
+                    navBar.setAttribute('aria-hidden', 'true');
+                    document.body.appendChild(navBar);
+                }
+                navBar.classList.remove('is-finishing');
+                void navBar.offsetWidth;
+                navBar.classList.add('is-active');
+                setTimeout(resetNavBar, 5000);
+            }, 110);
+        }
+
+        function resetNavBar() {
+            if (navTimer) {
+                clearTimeout(navTimer);
+                navTimer = null;
+            }
+            if (navBar) {
+                navBar.classList.remove('is-active', 'is-finishing');
+            }
+        }
+
+        document.addEventListener('pointerdown', warmLink, { passive: true });
+        document.addEventListener('mouseover', warmLink, { passive: true });
+
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!isSafeInternalLink(link)) return;
+            startNavBar();
+        }, { passive: true });
+
+        window.addEventListener('pagehide', resetNavBar);
+        window.addEventListener('pageshow', resetNavBar);
+    })();
 
 })();

@@ -849,9 +849,9 @@
         bottom: 0;
         left: 0;
         right: 0;
-        background: rgba(255, 255, 255, 0.90);
-        backdrop-filter: saturate(180%) blur(20px);
-        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: saturate(160%) blur(12px);
+        -webkit-backdrop-filter: saturate(160%) blur(12px);
         border-top: 1px solid var(--bi-hairline);
         box-shadow: 0 -6px 24px rgba(24, 8, 16, .08);
         padding: 10px max(14px, var(--sar)) max(12px, var(--sab)) max(14px, var(--sal));
@@ -1287,10 +1287,8 @@
         width: 36px !important;
         height: 36px !important;
         font-size: .95rem !important;
-        opacity: 0.90 !important;
-        background: rgba(255, 255, 255, 0.90) !important;
-        backdrop-filter: saturate(180%) blur(10px);
-        -webkit-backdrop-filter: saturate(180%) blur(10px);
+        opacity: 0.94 !important;
+        background: rgba(255, 255, 255, 0.95) !important;
         border: 1px solid rgba(166, 42, 96, 0.12) !important;
         box-shadow: 0 2px 12px rgba(24, 8, 16, 0.14) !important;
     }

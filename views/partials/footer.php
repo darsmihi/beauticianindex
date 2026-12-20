@@ -120,8 +120,8 @@
 
 </footer>
 
-<!-- Bootstrap JS bundle -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
+<!-- Bootstrap JS bundle 5.3.6 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js" defer></script>
 <!-- Search Autocomplete -->
 <script src="<?= APP_URL ?>assets/js/autocomplete.js" defer></script>
 <!-- Custom JS -->
@@ -278,34 +278,82 @@ if ($activePopup):
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const popupId = 'seen_popup_<?= $activePopup['id'] ?>';
-  const popupEl = document.getElementById('globalPromoPopup');
-  if (!popupEl) return;
-  let alreadySeen = false;
-  try { alreadySeen = !!sessionStorage.getItem(popupId); } catch (e) {}
-  if (alreadySeen) return;
+(function() {
+  function initPromoPopup() {
+    const popupId = 'seen_popup_<?= $activePopup['id'] ?>';
+    const popupEl = document.getElementById('globalPromoPopup');
+    if (!popupEl) return;
+    let alreadySeen = false;
+    try { alreadySeen = !!sessionStorage.getItem(popupId); } catch (e) {}
+    if (alreadySeen) return;
 
-  function showPromoPopup() {
-    if (document.body.classList.contains('bi-nav-open')) {
-      const navCollapse = document.getElementById('mainNav');
-      if (navCollapse) {
-        navCollapse.addEventListener('hidden.bs.collapse', function() {
-          setTimeout(showPromoPopup, 250);
-        }, { once: true });
-      }
-      return;
+    function isUserBusyInNavOrField() {
+      const navEl = document.getElementById('mainNav');
+      if (document.body.classList.contains('bi-nav-open')) return true;
+      if (navEl && (navEl.classList.contains('show') || navEl.classList.contains('collapsing'))) return true;
+      const ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+      return false;
     }
-    if (document.querySelector('.modal.show') || !window.bootstrap) return;
-    const myModal = new bootstrap.Modal(popupEl);
-    myModal.show();
-    try { sessionStorage.setItem(popupId, 'true'); } catch (e) {}
+
+    function showPromoPopup() {
+      if (isUserBusyInNavOrField()) {
+        const navCollapse = document.getElementById('mainNav');
+        if (navCollapse && (document.body.classList.contains('bi-nav-open') || navCollapse.classList.contains('show'))) {
+          navCollapse.addEventListener('hidden.bs.collapse', function() {
+            setTimeout(showPromoPopup, 400);
+          }, { once: true });
+        }
+        return;
+      }
+      if (document.querySelector('.modal.show') || !window.bootstrap) return;
+      const myModal = new bootstrap.Modal(popupEl);
+      myModal.show();
+      try { sessionStorage.setItem(popupId, 'true'); } catch (e) {}
+    }
+
+    setTimeout(showPromoPopup, 1200);
   }
 
-  setTimeout(showPromoPopup, 800);
-});
+  if (document.readyState === 'complete') {
+    initPromoPopup();
+  } else {
+    window.addEventListener('load', initPromoPopup, { once: true });
+  }
+})();
 </script>
 <?php endif; ?>
+
+<!-- Speculative document prefetch for instant public page transitions (supported browsers) -->
+<script type="speculationrules">
+{
+  "prefetch": [
+    {
+      "source": "document",
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "*logout*" } },
+          { "not": { "href_matches": "*admin*" } },
+          { "not": { "href_matches": "*dashboard*" } },
+          { "not": { "href_matches": "*add_listing*" } },
+          { "not": { "href_matches": "*edit_listing*" } },
+          { "not": { "href_matches": "*renew_listing*" } },
+          { "not": { "href_matches": "*checkout*" } },
+          { "not": { "href_matches": "*pay*" } },
+          { "not": { "href_matches": "*razorpay*" } },
+          { "not": { "href_matches": "*delete*" } },
+          { "not": { "href_matches": "*remove*" } },
+          { "not": { "href_matches": "*callback*" } },
+          { "not": { "href_matches": "*dev_logs*" } },
+          { "not": { "selector_matches": "[target='_blank'], [download], [data-no-prefetch]" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
 
 </body>
 </html>
