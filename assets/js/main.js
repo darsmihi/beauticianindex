@@ -482,4 +482,16 @@
         });
     });
 
+    /* ── 9. Admin Pill Bar Active Tab Auto-Center (Mobile/Tablet) ── */
+    function centerAdminNavPill() {
+        var adminNav = document.querySelector('.bi-admin-nav');
+        var activePill = adminNav ? adminNav.querySelector('.bi-admin-nav-item.active') : null;
+        if (!adminNav || !activePill) return;
+        if (adminNav.scrollWidth <= adminNav.clientWidth + 2) return;
+        var targetLeft = Math.max(0, activePill.offsetLeft - (adminNav.clientWidth - activePill.offsetWidth) / 2);
+        adminNav.scrollLeft = Math.round(targetLeft);
+    }
+    document.addEventListener('DOMContentLoaded', centerAdminNavPill);
+    window.addEventListener('load', centerAdminNavPill);
+
 })();

@@ -102,11 +102,11 @@ $selectedCatId = $categoryId;
             <option value="newest" <?= $curSort === 'newest' ? 'selected' : '' ?>>Sort: Newest</option>
           </select>
         </form>
-        <div class="btn-group btn-group-sm" role="group">
-          <button class="btn btn-outline-secondary active" id="gridViewBtn" title="Grid view">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Results layout switcher">
+          <button type="button" class="btn btn-outline-secondary active" id="gridViewBtn" title="Grid view" aria-pressed="true">
             <i class="bi bi-grid-3x3-gap"></i>
           </button>
-          <button class="btn btn-outline-secondary" id="listViewBtn" title="List view">
+          <button type="button" class="btn btn-outline-secondary" id="listViewBtn" title="List view" aria-pressed="false">
             <i class="bi bi-list-ul"></i>
           </button>
         </div>
@@ -165,7 +165,7 @@ $selectedCatId = $categoryId;
           $avgS = round((float)($l['avg_rating'] ?? 0));
           for ($i=1;$i<=5;$i++) $starsS .= '<i class="bi bi-star'.($i<=$avgS?'-fill text-warning':' text-muted').'"></i>';
           ?>
-          <div class="bi-list-card d-flex gap-3 mb-3 p-3 bg-white rounded shadow-sm">
+          <div class="bi-list-card d-flex gap-3 mb-3 p-3 bg-white shadow-sm">
             <img src="<?= $imgS ?>" alt="<?= h($l['name']) ?>"
                  class="bi-list-thumb rounded" width="120" height="90" loading="lazy">
             <div class="flex-grow-1">
@@ -226,17 +226,38 @@ $selectedCatId = $categoryId;
 
 <?php
 $extraFooter = '<script>
-document.getElementById("gridViewBtn").addEventListener("click",function(){
-  document.getElementById("gridView").style.display="";
-  document.getElementById("listView").style.display="none";
-  this.classList.add("active");
-  document.getElementById("listViewBtn").classList.remove("active");
-});
-document.getElementById("listViewBtn").addEventListener("click",function(){
-  document.getElementById("gridView").style.display="none";
-  document.getElementById("listView").style.display="";
-  this.classList.add("active");
-  document.getElementById("gridViewBtn").classList.remove("active");
-});
+(function(){
+  var gBtn = document.getElementById("gridViewBtn");
+  var lBtn = document.getElementById("listViewBtn");
+  var gEl  = document.getElementById("gridView");
+  var lEl  = document.getElementById("listView");
+  if (!gBtn || !lBtn || !gEl || !lEl) return;
+
+  function applyMode(mode, animate) {
+    var isList = (mode === "list");
+    gEl.style.display = isList ? "none" : "";
+    lEl.style.display = isList ? "" : "none";
+    gBtn.classList.toggle("active", !isList);
+    lBtn.classList.toggle("active", isList);
+    gBtn.setAttribute("aria-pressed", !isList ? "true" : "false");
+    lBtn.setAttribute("aria-pressed", isList ? "true" : "false");
+    var activePanel = isList ? lEl : gEl;
+    if (animate) {
+      activePanel.classList.remove("bi-panel-enter");
+      void activePanel.offsetWidth;
+      activePanel.classList.add("bi-panel-enter");
+    }
+    try { sessionStorage.setItem("bi_search_layout", mode); } catch (e) {}
+  }
+
+  try {
+    if (sessionStorage.getItem("bi_search_layout") === "list") {
+      applyMode("list", false);
+    }
+  } catch (e) {}
+
+  gBtn.addEventListener("click", function(){ applyMode("grid", true); });
+  lBtn.addEventListener("click", function(){ applyMode("list", true); });
+})();
 </script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>

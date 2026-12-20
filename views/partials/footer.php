@@ -251,9 +251,8 @@ if ($activePopup):
     <div class="modal-content border-0 bg-transparent">
       <div class="modal-body p-0 position-relative text-center">
         <!-- Close Button -->
-        <button type="button" class="btn-close btn-close-white position-absolute" 
-                data-bs-dismiss="modal" aria-label="Close" 
-                style="top: -30px; right: 0; filter: invert(1) grayscale(100%) brightness(200%); opacity: 1; z-index: 1055;"></button>
+        <button type="button" class="btn-close position-absolute bi-promo-close-btn"
+                data-bs-dismiss="modal" aria-label="Close"></button>
                 
         <!-- Popup Image/Link -->
         <?php if (!empty($activePopup['link'])): ?>
@@ -281,13 +280,29 @@ if ($activePopup):
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const popupId = 'seen_popup_<?= $activePopup['id'] ?>';
-  if (!sessionStorage.getItem(popupId)) {
-    setTimeout(() => {
-      const myModal = new bootstrap.Modal(document.getElementById('globalPromoPopup'));
-      myModal.show();
-      sessionStorage.setItem(popupId, 'true');
-    }, 800);
+  const popupEl = document.getElementById('globalPromoPopup');
+  if (!popupEl) return;
+  let alreadySeen = false;
+  try { alreadySeen = !!sessionStorage.getItem(popupId); } catch (e) {}
+  if (alreadySeen) return;
+
+  function showPromoPopup() {
+    if (document.body.classList.contains('bi-nav-open')) {
+      const navCollapse = document.getElementById('mainNav');
+      if (navCollapse) {
+        navCollapse.addEventListener('hidden.bs.collapse', function() {
+          setTimeout(showPromoPopup, 250);
+        }, { once: true });
+      }
+      return;
+    }
+    if (document.querySelector('.modal.show') || !window.bootstrap) return;
+    const myModal = new bootstrap.Modal(popupEl);
+    myModal.show();
+    try { sessionStorage.setItem(popupId, 'true'); } catch (e) {}
   }
+
+  setTimeout(showPromoPopup, 800);
 });
 </script>
 <?php endif; ?>

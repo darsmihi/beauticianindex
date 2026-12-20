@@ -249,17 +249,17 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
           $catName = strtolower(trim($cat['name']));
           $catHref = ($catName === 'events') 
                      ? APP_URL . 'index.php?page=events' 
-                     : APP_URL . 'index.php?page=search&cat=' . (int)$cat['category_id'];
+                     : APP_URL . 'index.php?page=search&cat=' . (int)($cat['category_id'] ?? $cat['id'] ?? 0);
         ?>
         <div class="col">
           <a href="<?= $catHref ?>"
              class="bi-cat-card text-decoration-none">
             <div class="bi-cat-card-inner text-center" style="--cat-color:<?= $catColors[$i % count($catColors)] ?>">
               <div class="bi-cat-icon">
-                <i class="<?= h($cat['icon']) ?>"></i>
+                <i class="<?= h($cat['icon'] ?? 'bi-stars') ?>"></i>
               </div>
-              <h6 class="bi-cat-name text-center text-dark"><?= h($cat['name']) ?></h6>
-              <?php if ($cat['description']): ?>
+              <h6 class="bi-cat-name text-center text-dark"><?= h($cat['name'] ?? '') ?></h6>
+              <?php if (!empty($cat['description'])): ?>
                 <p class="bi-cat-desc small text-center"><?= h($cat['description']) ?></p>
               <?php endif; ?>
             </div>
@@ -604,7 +604,7 @@ if ($homeEventsEnabled && !empty($events)):
               $isCenter = ($s === 1 && $index === 0) ? 'bi-adv-center' : '';
           ?>
             <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
-              <div class="card h-100 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white" style="border:1px solid var(--bi-hairline);">
+              <div class="card bi-product-card h-100 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white">
                 <div class="ratio ratio-1x1 bg-white">
                   <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy">
                 </div>

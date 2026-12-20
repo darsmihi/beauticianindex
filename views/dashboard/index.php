@@ -9,14 +9,14 @@ $u = currentUser();
   <div class="container-xl">
 
     <!-- Dashboard header -->
-    <div class="row align-items-center mb-4">
-      <div class="col">
+    <div class="row align-items-center g-2 mb-4">
+      <div class="col-12 col-sm">
         <h1 class="fw-800 mb-1">
           <i class="bi bi-grid me-2" style="color:var(--bi-hibiscus)"></i>My Dashboard
         </h1>
         <p class="text-muted mb-0">Welcome back, <strong><?= h($u['name']) ?></strong>!</p>
       </div>
-      <div class="col-auto">
+      <div class="col-12 col-sm-auto">
         <?php if (empty($listings)): ?>
           <a href="<?= APP_URL ?>index.php?page=add_listing" class="btn fw-700 px-4" style="background:var(--bi-hibiscus);color:#fff;border:none;">
             <i class="bi bi-plus-circle me-2"></i>Add New Listing
@@ -126,7 +126,7 @@ $u = currentUser();
             <div class="card-body p-3">
               <div class="d-flex align-items-start gap-3 mb-3">
                 <img src="<?= $img ?>" class="rounded-3" alt="" style="width:64px;height:64px;object-fit:cover;flex-shrink:0;">
-                <div class="flex-grow-1 min-w-0">
+                <div class="flex-grow-1 min-w-0 overflow-hidden">
                   <h6 class="fw-700 mb-1 text-truncate"><?= h($l['name']) ?></h6>
                   <div class="text-muted small mb-2">
                     <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($l['city'] ?? '—') ?>
@@ -162,23 +162,23 @@ $u = currentUser();
                   <i class="bi bi-arrow-repeat"></i><span>Renew Subscription</span>
                 </a>
               <?php endif; ?>
-              <div class="d-flex gap-2">
+              <div class="bi-dash-card-actions">
                 <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
-                   class="btn btn-light border flex-fill d-flex align-items-center justify-content-center gap-1"
-                   style="min-height: 44px;" title="View">
+                   class="btn btn-sm btn-light border d-flex align-items-center justify-content-center gap-1"
+                   title="View">
                   <i class="bi bi-eye"></i><span>View</span>
                 </a>
                 <a href="<?= APP_URL ?>index.php?page=edit_listing&id=<?= (int)$l['listing_id'] ?>"
-                   class="btn btn-light border flex-fill d-flex align-items-center justify-content-center gap-1"
-                   style="min-height: 44px;color:var(--bi-hibiscus);" title="Edit">
+                   class="btn btn-sm btn-light border d-flex align-items-center justify-content-center gap-1"
+                   style="color:var(--bi-hibiscus);" title="Edit">
                   <i class="bi bi-pencil"></i><span>Edit</span>
                 </a>
                 <form action="<?= APP_URL ?>index.php?page=delete_listing" method="POST" class="d-inline"
                       onsubmit="return confirm('Delete this listing permanently?')">
                   <?= csrfField() ?>
                   <input type="hidden" name="listing_id" value="<?= (int)$l['listing_id'] ?>">
-                  <button class="btn btn-outline-danger px-3 d-flex align-items-center justify-content-center"
-                          style="min-height: 44px; min-width: 44px;" title="Delete" type="submit">
+                  <button class="btn btn-sm btn-outline-danger d-flex align-items-center justify-content-center"
+                          title="Delete" aria-label="Delete listing" type="submit">
                     <i class="bi bi-trash"></i>
                   </button>
                 </form>

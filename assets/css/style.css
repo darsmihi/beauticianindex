@@ -62,12 +62,18 @@
   --bi-sp-lg: 32px;
   --bi-sp-xl: 64px;
 
-  /* ── Motion tokens ─────────────────────────── */
-  --bi-ease: cubic-bezier(.4, 0, .2, 1);
+  /* ── Motion tokens (restrained Apple-like fluid timing) ── */
+  --bi-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --bi-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --bi-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bi-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --bi-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --bi-t-btn: 150ms;
   --bi-t-fast: 160ms;
-  --bi-t-base: 260ms;
+  --bi-t-hover: 190ms;
+  --bi-t-menu: 200ms;
+  --bi-t-modal: 230ms;
+  --bi-t-page: 210ms;
+  --bi-t-base: 240ms;
   --bi-t-slow: 420ms;
 
   /* ── Shadows (Apple-restrained depth) ──────── */
@@ -530,21 +536,28 @@ h6 {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   GLOBAL BUTTONS  – rounded rectangle shape, smooth transitions
+   GLOBAL BUTTONS  – unified shape, press feedback & restrained hover
    ═══════════════════════════════════════════════════════════════ */
 .btn {
-  border-radius: var(--bi-r-md) !important;
+  border-radius: var(--bi-r-md);
   font-weight: 600;
   letter-spacing: .01em;
   padding: .6rem 1.4rem;
-  transition: background var(--bi-t-fast) var(--bi-ease),
-    border-color var(--bi-t-fast) var(--bi-ease),
-    box-shadow var(--bi-t-fast) var(--bi-ease),
-    transform var(--bi-t-fast) var(--bi-ease) !important;
+  transition: background-color var(--bi-t-btn) var(--bi-ease),
+    border-color var(--bi-t-btn) var(--bi-ease),
+    color var(--bi-t-btn) var(--bi-ease),
+    box-shadow var(--bi-t-btn) var(--bi-ease),
+    opacity var(--bi-t-btn) var(--bi-ease),
+    transform 120ms var(--bi-ease);
 }
 
-.btn:active {
-  transform: scale(.97) !important;
+.btn.rounded-pill {
+  border-radius: var(--bi-r-pill) !important;
+}
+
+.btn:active:not(:disabled):not(.disabled),
+.bi-car-cta:active {
+  transform: scale(0.98);
 }
 
 .btn-warning {
@@ -553,21 +566,31 @@ h6 {
   color: #fff !important;
 }
 
-.btn-warning:hover {
-  background-color: var(--bi-sunglo-dk) !important;
-  border-color: var(--bi-sunglo-dk) !important;
-  box-shadow: var(--bi-shadow-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .btn-warning:hover {
+    background-color: var(--bi-sunglo-dk) !important;
+    border-color: var(--bi-sunglo-dk) !important;
+    box-shadow: var(--bi-shadow-hover) !important;
+  }
+
+  .btn-outline-warning:hover {
+    background-color: var(--bi-sunglo) !important;
+    color: #fff !important;
+    box-shadow: var(--bi-shadow) !important;
+  }
+
+  .bi-cta-nav-btn:hover {
+    background: var(--bi-hibiscus-dk) !important;
+    border-color: var(--bi-hibiscus-dk) !important;
+    color: #fff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28) !important;
+  }
 }
 
 .btn-outline-warning {
   color: var(--bi-sunglo) !important;
   border-color: var(--bi-sunglo) !important;
-}
-
-.btn-outline-warning:hover {
-  background-color: var(--bi-sunglo) !important;
-  color: #fff !important;
-  box-shadow: var(--bi-shadow) !important;
 }
 
 .btn-success {
@@ -577,7 +600,7 @@ h6 {
 }
 
 .btn-outline-secondary {
-  border-radius: var(--bi-r-md) !important;
+  border-radius: var(--bi-r-md);
 }
 
 /* Navbar CTA – "List Your Business" pill (all screens) */
@@ -589,14 +612,6 @@ h6 {
   font-weight: 600;
   padding: .48rem 1.15rem !important;
   box-shadow: 0 2px 8px rgba(166, 42, 96, 0.22) !important;
-}
-
-.bi-cta-nav-btn:hover {
-  background: var(--bi-hibiscus-dk) !important;
-  border-color: var(--bi-hibiscus-dk) !important;
-  color: #fff !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28) !important;
 }
 
 
@@ -1631,11 +1646,13 @@ h6 {
   will-change: transform;
 }
 
-.bi-cat-card-inner:hover,
-.bi-cat-card:hover>div {
-  transform: translateY(-4px);
-  border-color: rgba(166, 42, 96, 0.18);
-  box-shadow: var(--bi-shadow-hover);
+@media (hover: hover) and (pointer: fine) {
+  .bi-cat-card-inner:hover,
+  .bi-cat-card:hover>div {
+    transform: translateY(-3px);
+    border-color: rgba(166, 42, 96, 0.18);
+    box-shadow: var(--bi-shadow-hover);
+  }
 }
 
 .bi-cat-icon {
@@ -1710,10 +1727,12 @@ h6 {
   min-width: 0;
 }
 
-.bi-listing-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--bi-shadow-hover) !important;
-  border-color: rgba(166, 42, 96, 0.18) !important;
+@media (hover: hover) and (pointer: fine) {
+  .bi-listing-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--bi-shadow-hover) !important;
+    border-color: rgba(166, 42, 96, 0.18) !important;
+  }
 }
 
 .bi-card-img-wrap {
@@ -1798,6 +1817,18 @@ h6 {
 .bi-list-card {
   border-radius: var(--bi-r-lg);
   background: var(--bi-white);
+  border: 1px solid var(--bi-hairline);
+  transition: transform var(--bi-t-hover) var(--bi-ease-out),
+              box-shadow var(--bi-t-hover) var(--bi-ease-out),
+              border-color var(--bi-t-hover) var(--bi-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-list-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--bi-shadow-hover) !important;
+    border-color: rgba(166, 42, 96, 0.16);
+  }
 }
 
 .bi-list-thumb {
@@ -1805,6 +1836,7 @@ h6 {
   height: 90px;
   object-fit: cover;
   border-radius: var(--bi-r-sm);
+  flex-shrink: 0;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2522,9 +2554,11 @@ textarea.bi-form-input {
   word-break: break-word;
 }
 
-.bi-review-card:hover {
-  box-shadow: var(--bi-shadow);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .bi-review-card:hover {
+    box-shadow: var(--bi-shadow);
+    transform: translateY(-2px);
+  }
 }
 
 .bi-write-review {
@@ -2596,10 +2630,12 @@ textarea.bi-form-input {
   overflow: hidden;
 }
 
-.bi-stat-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--bi-hairline-strong);
-  box-shadow: var(--bi-shadow-hover);
+@media (hover: hover) and (pointer: fine) {
+  .bi-stat-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--bi-hairline-strong);
+    box-shadow: var(--bi-shadow-hover);
+  }
 }
 
 .bi-dashboard-card {
@@ -2792,11 +2828,13 @@ textarea.bi-form-input {
   overflow: hidden;
 }
 
-.bi-admin-quick-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--bi-shadow-hover);
-  border-color: rgba(166, 42, 96, .2);
-  color: var(--bi-hibiscus);
+@media (hover: hover) and (pointer: fine) {
+  .bi-admin-quick-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--bi-shadow-hover);
+    border-color: rgba(166, 42, 96, .2);
+    color: var(--bi-hibiscus);
+  }
 }
 
 /* Icon in a soft circle */
@@ -2941,29 +2979,29 @@ textarea.bi-form-input {
   font-size: .85rem;
 }
 
-/* Social icons */
-.bi-social a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--bi-vanilla);
-  color: var(--bi-sunglo);
-  border: 1px solid var(--bi-beauty-bush);
-  transition: background .15s, color .15s, border-color .15s;
-}
-
-.bi-social a:hover {
-  background: var(--bi-sunglo);
-  color: #fff;
-  border-color: var(--bi-sunglo);
-}
+/* Social links consolidated into unified WCAG target styles below */
 
 /* ═══════════════════════════════════════════════════════════════
-   FLASH MESSAGES
+   FLASH MESSAGES & ALERTS
    ═══════════════════════════════════════════════════════════════ */
+@keyframes biAlertIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.alert {
+  border-radius: 14px;
+  border-width: 1px;
+  animation: biAlertIn 210ms var(--bi-ease-out);
+  transition: opacity 180ms var(--bi-ease-in), transform 180ms var(--bi-ease-in);
+}
+
 .bi-flash {
   position: fixed;
   top: 80px;
@@ -2971,19 +3009,7 @@ textarea.bi-form-input {
   z-index: 9999;
   min-width: 280px;
   max-width: 400px;
-  animation: slideIn .25s ease;
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+  animation: biAlertIn 210ms var(--bi-ease-out);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -3007,17 +3033,25 @@ textarea.bi-form-input {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   GLOBAL INPUT FOCUS
+   GLOBAL INPUTS & UNIFIED DROPDOWN / ACCORDION / MODAL DESIGN SYSTEM
    ═══════════════════════════════════════════════════════════════ */
-.form-control:focus,
-.form-select:focus {
-  border-color: var(--bi-sunglo) !important;
-  box-shadow: 0 0 0 3px rgba(219, 108, 124, .15) !important;
+.form-control,
+.form-select {
+  border-color: var(--bi-hairline-strong);
+  transition: border-color var(--bi-t-fast) var(--bi-ease),
+              box-shadow var(--bi-t-fast) var(--bi-ease),
+              background-color var(--bi-t-fast) var(--bi-ease);
+}
+
+.form-check-input {
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              border-color var(--bi-t-fast) var(--bi-ease),
+              box-shadow var(--bi-t-fast) var(--bi-ease);
 }
 
 .form-check-input:focus {
   border-color: var(--bi-sunglo) !important;
-  box-shadow: 0 0 0 3px rgba(219, 108, 124, .15) !important;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, .16) !important;
 }
 
 .form-check-input:checked {
@@ -3025,21 +3059,21 @@ textarea.bi-form-input {
   border-color: var(--bi-hibiscus) !important;
 }
 
-.btn:focus-visible {
-  outline: none !important;
-  box-shadow: 0 0 0 3px rgba(166, 42, 96, .25) !important;
-}
-
-.form-control,
-.form-select {
-  border-color: var(--bi-beauty-bush);
-}
-
 /* ═══════════════════════════════════════════════════════════════
    UTILITY
    ═══════════════════════════════════════════════════════════════ */
 a {
   color: inherit;
+}
+
+.min-w-0 {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+.d-flex.flex-column > .card {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rounded {
@@ -3065,13 +3099,50 @@ a {
   border: 1px solid var(--bi-beauty-bush);
 }
 
-.dropdown-menu {
-  border-color: var(--bi-beauty-bush);
+@keyframes biMenuPop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.dropdown-item:hover {
+.dropdown-menu {
+  border: 1px solid var(--bi-hairline-strong);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: var(--bi-shadow-md);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  transform-origin: top right;
+}
+
+.dropdown-menu.show {
+  animation: biMenuPop var(--bi-t-menu) var(--bi-ease-out);
+}
+
+.dropdown-item {
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              color var(--bi-t-fast) var(--bi-ease);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
   background: var(--bi-vanilla);
   color: var(--bi-hibiscus);
+}
+
+.dropdown-divider {
+  border-color: var(--bi-hairline);
+  margin: 4px 6px;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -3145,17 +3216,34 @@ a {
 
   .bi-steps-indicator {
     gap: 0;
+    overflow-x: visible;
+    padding: .35rem 0;
+    align-items: flex-start;
+  }
+
+  .bi-step {
+    min-width: 0;
+    flex: 1 1 0;
   }
 
   .bi-step-circle {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     font-size: .8rem;
   }
 
   .bi-step-label {
-    font-size: .65rem;
-    min-width: 60px;
+    font-size: .64rem;
+    line-height: 1.2;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 2px;
+  }
+
+  .bi-step-line {
+    flex: 0 0 12px;
+    min-width: 8px;
+    margin-top: 15px;
   }
 
   .bi-footer,
@@ -3293,10 +3381,12 @@ a {
     border-color var(--bi-t-base) var(--bi-ease);
 }
 
-.bi-event-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(166, 42, 96, 0.18);
-  box-shadow: var(--bi-shadow-hover);
+@media (hover: hover) and (pointer: fine) {
+  .bi-event-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(166, 42, 96, 0.18);
+    box-shadow: var(--bi-shadow-hover);
+  }
 }
 
 .bi-event-img-wrap {
@@ -4559,21 +4649,131 @@ a {
   transform: translateY(0);
 }
 
-/* ── Micro-Interactions & Tactile Polish ── */
-.btn:active,
-.bi-car-cta:active {
-  transform: scale(0.98);
+/* ── In-Page Panel Motion ── */
+
+@keyframes biPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bi-panel-enter {
+  animation: biPanelIn var(--bi-t-menu) var(--bi-ease-out);
+}
+
+/* ── Unified Modal & Promo Popup Motion ── */
+.modal-backdrop.show {
+  background-color: rgba(24, 8, 16, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal.fade .modal-dialog {
+  transform: translateY(10px) scale(0.975);
+  transition: transform var(--bi-t-modal) var(--bi-ease-out),
+              opacity var(--bi-t-page) var(--bi-ease-out);
+}
+
+.modal.show .modal-dialog {
+  transform: none;
+}
+
+.modal-content {
+  border-radius: 20px;
+  border: 1px solid var(--bi-hairline);
+  box-shadow: var(--bi-shadow-lg);
+}
+
+.modal-header {
+  border-bottom-color: var(--bi-hairline);
+}
+
+.modal-footer {
+  border-top-color: var(--bi-hairline);
+}
+
+.bi-promo-close-btn {
+  top: 10px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: rgba(24, 8, 16, 0.72) !important;
+  filter: invert(1) grayscale(100%) brightness(200%);
+  opacity: 0.92;
+  z-index: 1055;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: opacity var(--bi-t-fast) ease, transform var(--bi-t-btn) ease;
+}
+
+.bi-promo-close-btn:hover {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+/* ── Unified Accordion & Breadcrumb Polish ── */
+.accordion-button {
+  transition: background-color var(--bi-t-fast) var(--bi-ease),
+              color var(--bi-t-fast) var(--bi-ease);
+}
+
+.accordion-button:hover {
+  background-color: #fdf6f8 !important;
+}
+
+.accordion-button::after {
+  transition: transform var(--bi-t-menu) var(--bi-ease-out);
+}
+
+.breadcrumb {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.breadcrumb a {
+  color: var(--bi-hibiscus);
+  text-decoration: none;
+  transition: opacity var(--bi-t-fast) ease;
+}
+
+.breadcrumb a:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
+/* ── Micro-Interactions & Consistent Card Surfaces ── */
+.bi-product-card {
+  border: 1px solid var(--bi-hairline) !important;
+  border-radius: var(--bi-r-lg) !important;
+  transition: transform var(--bi-t-hover) var(--bi-ease-out),
+              box-shadow var(--bi-t-hover) var(--bi-ease-out),
+              border-color var(--bi-t-hover) var(--bi-ease);
 }
 
 .bi-cat-card {
-  transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1),
-              box-shadow 0.3s cubic-bezier(0.25, 1, 0.5, 1),
-              border-color 0.3s ease;
+  display: block;
+  transition: transform var(--bi-t-hover) var(--bi-ease-out),
+              box-shadow var(--bi-t-hover) var(--bi-ease-out),
+              border-color var(--bi-t-hover) var(--bi-ease);
 }
 
-.bi-cat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 24px rgba(166, 42, 96, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .bi-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--bi-shadow-hover) !important;
+    border-color: rgba(166, 42, 96, 0.16) !important;
+  }
+}
+
+.bi-cat-card:active,
+.bi-product-card:active {
+  transform: scale(0.99);
 }
 
 /* ── Adaptive Video Player ─────────────────────────────────────── */
@@ -4708,21 +4908,20 @@ a {
   outline: none;
 }
 
-/* Polished focus rings for inputs & selects */
+/* Polished unified focus rings for inputs & buttons */
 .form-control:focus,
 .form-select:focus,
 .bi-form-input:focus {
   border-color: var(--bi-sunglo) !important;
-  box-shadow: 0 0 0 0.2rem rgba(219, 108, 124, 0.25) !important;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.16) !important;
 }
 
-/* Polished focus rings for buttons */
 .btn:focus-visible,
 .bi-btn-primary:focus-visible,
 .bi-btn-cta:focus-visible {
   outline: 2px solid var(--bi-dark) !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 0.25rem rgba(166, 42, 96, 0.25) !important;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.24) !important;
 }
 
 /* ── Standardized Brand CTA Button ── */
@@ -4730,23 +4929,30 @@ a {
   background-color: var(--bi-hibiscus) !important;
   border-color: var(--bi-hibiscus) !important;
   color: #ffffff !important;
-  border-radius: var(--bi-r-sm) !important;
+  border-radius: var(--bi-r-sm);
   font-weight: 700;
-  transition: all var(--bi-t-fast) var(--bi-ease);
+  transition: background-color var(--bi-t-btn) var(--bi-ease),
+              border-color var(--bi-t-btn) var(--bi-ease),
+              box-shadow var(--bi-t-btn) var(--bi-ease),
+              transform 120ms var(--bi-ease);
   box-shadow: 0 4px 12px rgba(166, 42, 96, 0.2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.bi-btn-cta:hover {
-  background-color: var(--bi-hibiscus-dk) !important;
-  border-color: var(--bi-hibiscus-dk) !important;
-  color: #ffffff !important;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(166, 42, 96, 0.3);
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-btn-cta:hover {
+    background-color: var(--bi-hibiscus-dk) !important;
+    border-color: var(--bi-hibiscus-dk) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(166, 42, 96, 0.3);
+  }
 }
+
 .bi-btn-cta:active {
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 
 /* ── Social Icon Touch Target Polish (44×44px WCAG) ── */
@@ -4758,16 +4964,29 @@ a {
   height: 44px;
   border-radius: 50%;
   background: rgba(166, 42, 96, 0.08);
+  border: 1px solid rgba(166, 42, 96, 0.14);
   color: var(--bi-hibiscus);
   font-size: 1.15rem;
-  transition: all var(--bi-t-fast) var(--bi-ease);
+  transition: background-color var(--bi-t-btn) var(--bi-ease),
+              color var(--bi-t-btn) var(--bi-ease),
+              border-color var(--bi-t-btn) var(--bi-ease),
+              box-shadow var(--bi-t-btn) var(--bi-ease),
+              transform 120ms var(--bi-ease);
   text-decoration: none;
 }
-.bi-social a:hover {
-  background: var(--bi-hibiscus);
-  color: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(166, 42, 96, 0.25);
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-social a:hover {
+    background: var(--bi-hibiscus);
+    border-color: var(--bi-hibiscus);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(166, 42, 96, 0.25);
+  }
+}
+
+.bi-social a:active {
+  transform: scale(0.95);
 }
 
 /* ── Button Loading / Submitting State ── */

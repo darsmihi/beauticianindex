@@ -35,7 +35,7 @@ include BASE_PATH . 'views/partials/header.php';
       <div class="row bi-shop-grid row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
         <?php foreach ($products as $p): ?>
           <div class="col">
-            <div class="card h-100 shadow-sm rounded-4 overflow-hidden position-relative bg-white" style="border:1px solid var(--bi-hairline);">
+            <div class="card bi-product-card h-100 shadow-sm rounded-4 overflow-hidden position-relative bg-white">
               
               <!-- Product Image -->
               <div class="ratio ratio-1x1 bg-white">
