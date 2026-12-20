@@ -48,16 +48,53 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare SSH key
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          PROD_PATH: ${{ secrets.HOSTINGER_PROD_PATH }}
         run: |
+          set -e
+          PORT="${SSH_PORT:-65002}"
+          missing=""
+          [ -z "$SSH_HOST" ] && missing="$missing HOSTINGER_SSH_HOST"
+          [ -z "$SSH_USER" ] && missing="$missing HOSTINGER_SSH_USER"
+          [ -z "$SSH_KEY" ] && missing="$missing HOSTINGER_SSH_KEY"
+          [ -z "$PROD_PATH" ] && missing="$missing HOSTINGER_PROD_PATH"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub Actions secret(s):$missing. Add them in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
           mkdir -p ~/.ssh
-          echo "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "${{ secrets.HOSTINGER_SSH_PORT || 65002 }}" "${{ secrets.HOSTINGER_SSH_HOST }}" >> ~/.ssh/known_hosts
+
+          if ! ssh-keygen -y -f ~/.ssh/id_deploy >/dev/null 2>&1; then
+            echo "::error::HOSTINGER_SSH_KEY is not a valid unencrypted OpenSSH private key. Copy the full private key (bi_deploy, NOT bi_deploy.pub)."
+            exit 1
+          fi
+
+          if ! (ssh-keyscan -4 -T 10 -p "$PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]); then
+            if ! (ssh-keyscan -T 10 -p "$PORT" "$SSH_HOST" >> ~/.ssh/known_hosts && [ -s ~/.ssh/known_hosts ]); then
+              echo "::error::Cannot reach Hostinger SSH on port $PORT. Enable SSH in Hostinger hPanel -> Advanced -> SSH Access and verify HOSTINGER_SSH_HOST / HOSTINGER_SSH_PORT."
+              exit 1
+            fi
+          fi
 
       - name: Deploy files via rsync (preserves .env, uploads, storage, cache)
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          PROD_PATH: ${{ secrets.HOSTINGER_PROD_PATH }}
         run: |
+          PORT="${SSH_PORT:-65002}"
+          DEST_DIR="${PROD_PATH%/}"
           rsync -avz --delete \
-            -e "ssh -p ${{ secrets.HOSTINGER_SSH_PORT || 65002 }} -i ~/.ssh/id_deploy" \
+            -e "ssh -p $PORT -i ~/.ssh/id_deploy" \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.env' \
@@ -75,13 +112,20 @@ jobs:
             --exclude='docs/' \
             --exclude='tests/' \
             --exclude='README.md' \
-            ./ "${{ secrets.HOSTINGER_SSH_USER }}@${{ secrets.HOSTINGER_SSH_HOST }}:${{ secrets.HOSTINGER_PROD_PATH }}"
+            ./ "${SSH_USER}@${SSH_HOST}:${DEST_DIR}/"
 
       - name: Clear page, object & sitemap cache after deploy
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          PROD_PATH: ${{ secrets.HOSTINGER_PROD_PATH }}
         run: |
-          ssh -p "${{ secrets.HOSTINGER_SSH_PORT || 65002 }}" -i ~/.ssh/id_deploy \
-            "${{ secrets.HOSTINGER_SSH_USER }}@${{ secrets.HOSTINGER_SSH_HOST }}" \
-            "rm -f ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.html ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.dat ${{ secrets.HOSTINGER_PROD_PATH }}/cache/*.xml"
+          PORT="${SSH_PORT:-65002}"
+          DEST_DIR="${PROD_PATH%/}"
+          ssh -p "$PORT" -i ~/.ssh/id_deploy \
+            "${SSH_USER}@${SSH_HOST}" \
+            "rm -f '${DEST_DIR}'/cache/*.html '${DEST_DIR}'/cache/*.dat '${DEST_DIR}'/cache/*.xml"
 
   # Optional: duplicate deploy-production as deploy-staging targeting refs/heads/staging
   # and secrets.HOSTINGER_STAGING_PATH once a staging subdomain & DB are created.
