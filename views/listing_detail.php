@@ -348,17 +348,19 @@ include BASE_PATH . 'views/partials/header.php';
                 <input type="text" name="review_website_url" id="reviewWebsiteTrap" tabindex="-1" autocomplete="off" value="">
               </div>
               <div class="mb-3">
-                <label class="form-label fw-600 d-block mb-1">Your Rating <span class="text-danger">*</span></label>
-                <div class="d-flex align-items-center gap-2">
+                <div class="bi-rating-header">
+                  <label class="form-label fw-600 mb-0">Your Rating <span class="text-danger">*</span></label>
+                  <span id="starRatingText" class="bi-star-status" aria-live="polite">Tap a star to rate</span>
+                </div>
+                <div class="bi-rating-tray">
                   <div class="bi-star-rating" id="starRating" role="radiogroup" aria-label="Rating from 1 to 5 stars">
                     <?php for ($i=5;$i>=1;$i--): ?>
                       <input type="radio" id="star<?=$i?>" name="rating" value="<?=$i?>" class="bi-star-input" required>
                       <label for="star<?=$i?>" class="bi-star-label" title="<?=$i?> star<?= $i > 1 ? 's' : '' ?>">
-                        <i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill" aria-hidden="true"></i>
                       </label>
                     <?php endfor; ?>
                   </div>
-                  <span id="starRatingText" class="small fw-600 text-muted">Tap a star to rate</span>
                 </div>
               </div>
               <div class="row g-3">
@@ -518,12 +520,11 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js?v=' . (@fi
                   var starRating = document.getElementById("starRating");
                   var ratingText = document.getElementById("starRatingText");
                   if (starRating && ratingText) {
-                    var labels = { "5": "⭐⭐⭐⭐⭐ 5/5 — Excellent", "4": "⭐⭐⭐⭐ 4/5 — Very Good", "3": "⭐⭐⭐ 3/5 — Good", "2": "⭐⭐ 2/5 — Below Average", "1": "⭐ 1/5 — Poor" };
+                    var labels = { "5": "5/5 \u00b7 Excellent", "4": "4/5 \u00b7 Very Good", "3": "3/5 \u00b7 Good", "2": "2/5 \u00b7 Fair", "1": "1/5 \u00b7 Poor" };
                     starRating.querySelectorAll(".bi-star-input").forEach(function(r) {
                       r.addEventListener("change", function() {
-                        ratingText.textContent = labels[this.value] || (this.value + " stars");
-                        ratingText.classList.remove("text-muted");
-                        ratingText.classList.add("text-warning", "fw-700");
+                        ratingText.textContent = labels[this.value] || (this.value + "/5");
+                        ratingText.classList.add("is-rated");
                       });
                     });
                   }
