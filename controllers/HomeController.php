@@ -38,7 +38,11 @@ class HomeController {
         require_once BASE_PATH . 'models/EventModel.php';
         require_once BASE_PATH . 'models/ProductModel.php';
 
-        $featured    = (new ListingModel())->getFeatured(20, $userCity);
+        $listingModel = new ListingModel();
+        $featured     = $listingModel->getFeatured(20, $userCity);
+        if ($userCity !== '' && empty($featured)) {
+            $featured = $listingModel->getFeatured(20, '');
+        }
         shuffle($featured);
         $categories  = (new CategoryModel())->getAll();
         $ads         = (new AdModel())->getActive();

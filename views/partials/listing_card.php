@@ -26,10 +26,12 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
       <?php if ($listing['is_featured']): ?>
         <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
       <?php endif; ?>
+      <?php if (!empty($listing['category_name'])): ?>
       <span class="bi-cat-badge">
         <i class="<?= h($listing['category_icon'] ?? 'bi-stars') ?> me-1"></i>
-        <?= h($listing['category_name'] ?? '') ?>
+        <?= h($listing['category_name']) ?>
       </span>
+      <?php endif; ?>
     </a>
 
     <!-- Body -->

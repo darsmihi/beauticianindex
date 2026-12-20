@@ -219,8 +219,9 @@ class ListingController {
             return;
         }
 
-        $query = trim($_GET['q'] ?? '');
-        $city  = trim($_GET['city'] ?? '');
+        $query      = trim($_GET['q'] ?? '');
+        $city       = trim($_GET['city'] ?? '');
+        $focusField = (($_GET['focus'] ?? '') === 'city') ? 'city' : 'q';
 
         if (mb_strlen($query) < 2 && mb_strlen($city) < 2) {
             echo json_encode([
@@ -233,11 +234,12 @@ class ListingController {
         }
 
         $lm = new ListingModel();
-        $data = $lm->autocomplete($query, $city, 6);
+        $data = $lm->autocomplete($query, $city, 6, $focusField);
 
         echo json_encode([
             'query'      => $query,
             'city'       => $city,
+            'focus'      => $focusField,
             'categories' => $data['categories'] ?? [],
             'listings'   => $data['listings'] ?? [],
         ]);

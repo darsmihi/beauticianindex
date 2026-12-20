@@ -6,8 +6,241 @@
 class ListingModel {
     private PDO $db;
 
+    /** Bidirectional Indian city / district / alternate-name groups for location matching */
+    private const LOCATION_ALIAS_GROUPS = [
+        ['kochi', 'cochin', 'ernakulam'],
+        ['calicut', 'kozhikode'],
+        ['trivandrum', 'thiruvananthapuram'],
+        ['alleppey', 'alappuzha'],
+        ['trichur', 'thrissur'],
+        ['palghat', 'palakkad'],
+        ['quilon', 'kollam'],
+        ['cannanore', 'kannur'],
+        ['kasaragod', 'kasargod'],
+        ['bangalore', 'bengaluru', 'bengaluru urban'],
+        ['bombay', 'mumbai', 'mumbai city', 'mumbai suburban'],
+        ['madras', 'chennai', 'greater chennai'],
+        ['calcutta', 'kolkata'],
+        ['pondicherry', 'puducherry'],
+        ['gurgaon', 'gurugram'],
+        ['mysore', 'mysuru'],
+        ['mangalore', 'mangaluru', 'dakshina kannada'],
+        ['hubli', 'hubballi', 'hubli-dharwad', 'dharwad'],
+        ['belgaum', 'belagavi'],
+        ['gulbarga', 'kalaburagi'],
+        ['shimoga', 'shivamogga'],
+        ['tumkur', 'tumakuru'],
+        ['chikmagalur', 'chikkamagaluru'],
+        ['trichy', 'tiruchirappalli', 'tiruchirapalli'],
+        ['tuticorin', 'thoothukudi'],
+        ['baroda', 'vadodara'],
+        ['benares', 'banaras', 'varanasi'],
+        ['prayagraj', 'allahabad'],
+        ['ayodhya', 'faizabad'],
+        ['gauhati', 'guwahati', 'kamrup metropolitan'],
+        ['noida', 'greater noida', 'gautam buddha nagar'],
+        ['mohali', 'sahibzada ajit singh nagar'],
+        ['secunderabad', 'hyderabad'],
+        ['vizag', 'visakhapatnam'],
+        ['poona', 'pune'],
+    ];
+
+    /** Additional district/state names recognized as pure location searches */
+    private const KNOWN_LOCATION_TERMS = [
+        'kerala', 'kottayam', 'idukki', 'malappuram', 'wayanad', 'pathanamthitta',
+        'karnataka', 'tamil nadu', 'maharashtra', 'delhi', 'new delhi', 'telangana',
+        'andhra pradesh', 'goa', 'gujarat', 'rajasthan', 'west bengal', 'uttar pradesh',
+        'punjab', 'haryana', 'odisha', 'assam', 'coimbatore', 'madurai', 'salem', 'erode',
+        'tiruppur', 'vellore', 'jaipur', 'ahmedabad', 'surat', 'nagpur', 'indore', 'bhopal',
+        'lucknow', 'kanpur', 'patna', 'chandigarh', 'dehradun', 'shimla', 'srinagar',
+    ];
+
     public function __construct() {
         $this->db = getDB();
+    }
+
+    private function escapeLike(string $term): string {
+        return strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']);
+    }
+
+    private function normalizeLocationToken(string $val): string {
+        $clean = trim(mb_strtolower($val, 'UTF-8'));
+        $clean = preg_replace('/\s+(district|dist\.?|taluk|taluka|tehsil|mandal|city|urban|suburban)$/iu', '', $clean);
+        $clean = preg_replace('/\s+/u', ' ', (string)$clean);
+        return trim((string)$clean);
+    }
+
+    /**
+     * Expand one location segment into unique query terms including known city/district aliases.
+     */
+    private function expandLocationTerms(string $rawSegment): array {
+        $trimmed = trim($rawSegment);
+        if ($trimmed === '') return [];
+
+        $terms = [$trimmed];
+        $norm  = $this->normalizeLocationToken($trimmed);
+        if ($norm !== '' && mb_strtolower($trimmed, 'UTF-8') !== $norm) {
+            $terms[] = $norm;
+        }
+
+        foreach (self::LOCATION_ALIAS_GROUPS as $group) {
+            foreach ($group as $alias) {
+                if ($norm === $alias || mb_strtolower($trimmed, 'UTF-8') === $alias) {
+                    foreach ($group as $gTerm) {
+                        $terms[] = $gTerm;
+                    }
+                    break;
+                }
+            }
+        }
+
+        $uniq = [];
+        foreach ($terms as $t) {
+            $k = mb_strtolower($t, 'UTF-8');
+            if ($k !== '' && !isset($uniq[$k])) {
+                $uniq[$k] = $t;
+            }
+        }
+        return array_values($uniq);
+    }
+
+    /**
+     * Build location predicate across city, state, and address with alias expansion.
+     * Splits comma-separated input (e.g. "Kochi, Kerala") into conjunctive segments.
+     */
+    private function buildLocationWhere(string $tableAlias, string $rawLocation, array &$params, string $prefix): string {
+        $segments = array_values(array_filter(array_map('trim', explode(',', $rawLocation)), static fn($s) => $s !== ''));
+        if (empty($segments)) {
+            $segments = [trim($rawLocation)];
+        }
+        $segments = array_slice($segments, 0, 3);
+
+        $segClauses = [];
+        foreach ($segments as $sIdx => $seg) {
+            $terms = $this->expandLocationTerms($seg);
+            if (empty($terms)) continue;
+
+            $orParts = [];
+            foreach ($terms as $tIdx => $term) {
+                $likeVal = '%' . $this->escapeLike($term) . '%';
+                $pCity   = ":{$prefix}_{$sIdx}_{$tIdx}_c";
+                $pState  = ":{$prefix}_{$sIdx}_{$tIdx}_s";
+                $pAddr   = ":{$prefix}_{$sIdx}_{$tIdx}_a";
+                $params[$pCity]  = $likeVal;
+                $params[$pState] = $likeVal;
+                $params[$pAddr]  = $likeVal;
+                $orParts[] = "({$tableAlias}.city LIKE {$pCity} ESCAPE '!' OR {$tableAlias}.state LIKE {$pState} ESCAPE '!' OR {$tableAlias}.address LIKE {$pAddr} ESCAPE '!')";
+            }
+            if (!empty($orParts)) {
+                $segClauses[] = '(' . implode(' OR ', $orParts) . ')';
+            }
+        }
+
+        return !empty($segClauses) ? '(' . implode(' AND ', $segClauses) . ')' : '';
+    }
+
+    private function isLocationQuery(string $rawQuery): bool {
+        $clean = trim($rawQuery);
+        if ($clean === '') return false;
+
+        $segments = preg_split('/[,\s]+/u', $clean, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $candidates = array_unique(array_merge([$clean], $segments));
+
+        foreach ($candidates as $cand) {
+            $norm = $this->normalizeLocationToken($cand);
+            if ($norm === '' || mb_strlen($norm, 'UTF-8') < 3) continue;
+            if (in_array($norm, self::KNOWN_LOCATION_TERMS, true)) {
+                return true;
+            }
+            foreach (self::LOCATION_ALIAS_GROUPS as $group) {
+                if (in_array($norm, $group, true)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Build shared WHERE clause & bindings for search() and countSearch().
+     */
+    private function buildSearchCriteria(string $query, string $city, int $categoryId, bool $featuredOnly): array {
+        $where  = ["l.status = 'active'", "(l.end_date IS NULL OR l.end_date >= CURDATE())"];
+        $params = [];
+
+        if ($featuredOnly) {
+            $where[] = 'l.is_featured = 1';
+        }
+
+        $query = trim($query);
+        if ($query !== '') {
+            $tokens = preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $tokens = array_slice($tokens, 0, 5);
+            foreach ($tokens as $idx => $tok) {
+                $esc = '%' . $this->escapeLike($tok) . '%';
+                $pN  = ":sq_{$idx}_n";
+                $pDn = ":sq_{$idx}_dn";
+                $pSp = ":sq_{$idx}_sp";
+                $pDs = ":sq_{$idx}_ds";
+                $pC  = ":sq_{$idx}_c";
+                $pS  = ":sq_{$idx}_s";
+                $pA  = ":sq_{$idx}_a";
+                $pCn = ":sq_{$idx}_cn";
+                $params[$pN]  = $esc;
+                $params[$pDn] = $esc;
+                $params[$pSp] = $esc;
+                $params[$pDs] = $esc;
+                $params[$pC]  = $esc;
+                $params[$pS]  = $esc;
+                $params[$pA]  = $esc;
+                $params[$pCn] = $esc;
+
+                $tokenParts = [
+                    "l.name LIKE {$pN} ESCAPE '!'",
+                    "l.display_name LIKE {$pDn} ESCAPE '!'",
+                    "l.specialization LIKE {$pSp} ESCAPE '!'",
+                    "l.description LIKE {$pDs} ESCAPE '!'",
+                    "l.city LIKE {$pC} ESCAPE '!'",
+                    "l.state LIKE {$pS} ESCAPE '!'",
+                    "l.address LIKE {$pA} ESCAPE '!'",
+                    "c.name LIKE {$pCn} ESCAPE '!'",
+                ];
+
+                // Also expand location aliases when token matches a known city/district (e.g. Kochi -> Ernakulam)
+                $locTerms = $this->expandLocationTerms($tok);
+                $tokLow = mb_strtolower($tok, 'UTF-8');
+                foreach ($locTerms as $aIdx => $aliasTerm) {
+                    if (mb_strtolower($aliasTerm, 'UTF-8') === $tokLow) continue;
+                    $aEsc = '%' . $this->escapeLike($aliasTerm) . '%';
+                    $pAc = ":sq_{$idx}_ac{$aIdx}";
+                    $pAs = ":sq_{$idx}_as{$aIdx}";
+                    $pAa = ":sq_{$idx}_aa{$aIdx}";
+                    $params[$pAc] = $aEsc;
+                    $params[$pAs] = $aEsc;
+                    $params[$pAa] = $aEsc;
+                    $tokenParts[] = "l.city LIKE {$pAc} ESCAPE '!'";
+                    $tokenParts[] = "l.state LIKE {$pAs} ESCAPE '!'";
+                    $tokenParts[] = "l.address LIKE {$pAa} ESCAPE '!'";
+                }
+
+                $where[] = '(' . implode(' OR ', $tokenParts) . ')';
+            }
+        }
+
+        $city = trim($city);
+        if ($city !== '') {
+            $locClause = $this->buildLocationWhere('l', $city, $params, 'sloc');
+            if ($locClause !== '') {
+                $where[] = $locClause;
+            }
+        }
+
+        if ($categoryId > 0) {
+            $where[]        = 'l.category_id = :cat';
+            $params[':cat'] = $categoryId;
+        }
+
+        return ['where' => $where, 'params' => $params];
     }
 
     // ── Read ─────────────────────────────────────────────────
@@ -53,8 +286,10 @@ class ListingModel {
         $params = [':status' => STATUS_ACTIVE];
 
         if ($city !== '') {
-            $where .= ' AND l.city LIKE :city';
-            $params[':city'] = "%$city%";
+            $locClause = $this->buildLocationWhere('l', $city, $params, 'feat_loc');
+            if ($locClause !== '') {
+                $where .= ' AND ' . $locClause;
+            }
         }
 
         $stmt = $this->db->prepare('
@@ -134,27 +369,9 @@ class ListingModel {
     }
 
     public function search(string $query = '', string $city = '', int $categoryId = 0, int $page = 1, bool $featuredOnly = false, string $sort = 'featured'): array {
-        $where  = ["l.status = 'active'", "(l.end_date IS NULL OR l.end_date >= CURDATE())"];
-        $params = [];
-        if ($featuredOnly) {
-            $where[] = 'l.is_featured = 1';
-        }
-
-        if ($query !== '') {
-            $where[]           = '(l.name LIKE :q OR l.display_name LIKE :q_dn OR l.specialization LIKE :q_sp OR l.description LIKE :q_desc)';
-            $params[':q']      = "%$query%";
-            $params[':q_dn']   = "%$query%";
-            $params[':q_sp']   = "%$query%";
-            $params[':q_desc'] = "%$query%";
-        }
-        if ($city !== '') {
-            $where[]           = 'l.city LIKE :city';
-            $params[':city']   = "%$city%";
-        }
-        if ($categoryId > 0) {
-            $where[]           = 'l.category_id = :cat';
-            $params[':cat']    = $categoryId;
-        }
+        $criteria = $this->buildSearchCriteria($query, $city, $categoryId, $featuredOnly);
+        $where    = $criteria['where'];
+        $params   = $criteria['params'];
 
         $orderBy = match ($sort) {
             'rating' => 'avg_rating DESC, review_count DESC, l.is_featured DESC',
@@ -181,38 +398,23 @@ class ListingModel {
     }
 
     public function countSearch(string $query = '', string $city = '', int $categoryId = 0, bool $featuredOnly = false): int {
-        $where  = ["l.status = 'active'", "(l.end_date IS NULL OR l.end_date >= CURDATE())"];
-        $params = [];
-        if ($featuredOnly) {
-            $where[] = 'l.is_featured = 1';
-        }
-        if ($query !== '') {
-            $where[]           = '(l.name LIKE :q OR l.display_name LIKE :q_dn OR l.specialization LIKE :q_sp OR l.description LIKE :q_desc)';
-            $params[':q']      = "%$query%";
-            $params[':q_dn']   = "%$query%";
-            $params[':q_sp']   = "%$query%";
-            $params[':q_desc'] = "%$query%";
-        }
-        if ($city !== '') {
-            $where[]         = 'l.city LIKE :city';
-            $params[':city'] = "%$city%";
-        }
-        if ($categoryId > 0) {
-            $where[]      = 'l.category_id = :cat';
-            $params[':cat'] = $categoryId;
-        }
+        $criteria = $this->buildSearchCriteria($query, $city, $categoryId, $featuredOnly);
         $stmt = $this->db->prepare(
-            'SELECT COUNT(DISTINCT l.listing_id) FROM listings_tbl l WHERE ' . implode(' AND ', $where)
+            'SELECT COUNT(DISTINCT l.listing_id)
+             FROM listings_tbl l
+             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
+             WHERE ' . implode(' AND ', $criteria['where'])
         );
-        $stmt->execute($params);
+        $stmt->execute($criteria['params']);
         return (int)$stmt->fetchColumn();
     }
 
     /**
-     * Autocomplete suggestions for type-ahead search
-     * Returns matching categories and top active listings
+     * Autocomplete suggestions for type-ahead search.
+     * For location-based queries (city filter set, city input active, or q is a location),
+     * returns matching active listings directly (mentioning each item's category) without category shortcuts.
      */
-    public function autocomplete(string $query, string $city = '', int $limit = 6): array {
+    public function autocomplete(string $query, string $city = '', int $limit = 6, string $focusField = 'q'): array {
         $results = [
             'categories' => [],
             'listings'   => [],
@@ -220,21 +422,24 @@ class ListingModel {
 
         $query = trim($query);
         $city  = trim($city);
+        $limit = max(1, min(12, $limit));
 
         if (mb_strlen($query) < 2 && mb_strlen($city) < 2) {
             return $results;
         }
 
-        // 1. Categories (matched against query)
-        if (mb_strlen($query) >= 2) {
+        $isLocationBased = ($city !== '' || $focusField === 'city' || $this->isLocationQuery($query));
+
+        // 1. Categories (only for non-location keyword searches)
+        if (!$isLocationBased && mb_strlen($query) >= 2) {
             $catStmt = $this->db->prepare('
                 SELECT category_id, name, slug, icon
                 FROM categories_tbl
-                WHERE name LIKE :q
+                WHERE name LIKE :q ESCAPE \'!\'
                 ORDER BY sort_order ASC, name ASC
                 LIMIT 3
             ');
-            $catStmt->execute([':q' => "%$query%"]);
+            $catStmt->execute([':q' => '%' . $this->escapeLike($query) . '%']);
             $cats = $catStmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($cats as $c) {
                 $results['categories'][] = [
@@ -242,43 +447,29 @@ class ListingModel {
                     'name' => $c['name'],
                     'slug' => $c['slug'],
                     'icon' => $c['icon'] ?: 'bi-tag',
-                    'url'  => APP_URL . 'index.php?page=search&cat=' . (int)$c['category_id'] . ($city !== '' ? '&city=' . urlencode($city) : ''),
+                    'url'  => APP_URL . 'index.php?page=search&cat=' . (int)$c['category_id'],
                 ];
             }
         }
 
-        // 2. Active Listings
-        $where = ["l.status = 'active'", "(l.end_date IS NULL OR l.end_date >= CURDATE())"];
-        $params = [];
-
-        if ($query !== '') {
-            $where[] = '(l.name LIKE :q OR l.display_name LIKE :q_dn OR l.specialization LIKE :q_sp OR l.city LIKE :q_city)';
-            $params[':q']     = "%$query%";
-            $params[':q_dn']  = "%$query%";
-            $params[':q_sp']  = "%$query%";
-            $params[':q_city']= "%$query%";
-        }
-
-        if ($city !== '') {
-            $where[] = 'l.city LIKE :city_filter';
-            $params[':city_filter'] = "%$city%";
-        }
+        // 2. Active Listings (always include category metadata so UI mentions category per item)
+        $criteria = $this->buildSearchCriteria($query, $city, 0, false);
 
         $sql = '
-            SELECT l.listing_id, l.name, l.display_name, l.slug, l.city, l.state, l.image, l.logo,
+            SELECT l.listing_id, l.name, l.display_name, l.slug, l.city, l.state, l.address, l.image, l.logo,
                    c.name AS category_name,
                    ROUND(COALESCE(AVG(r.rating), 0), 1) AS avg_rating,
                    COUNT(r.review_id) AS review_count
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
             LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
-            WHERE ' . implode(' AND ', $where) . '
+            WHERE ' . implode(' AND ', $criteria['where']) . '
             GROUP BY l.listing_id
             ORDER BY l.is_featured DESC, avg_rating DESC, l.name ASC
             LIMIT ' . (int)$limit;
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($criteria['params']);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as $r) {

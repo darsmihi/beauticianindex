@@ -137,10 +137,14 @@ $selectedCatId = $categoryId;
           Try searching for popular beauty services:
         </p>
         <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
-          <a href="<?= APP_URL ?>index.php?page=search&q=Bridal" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Bridal Makeup</a>
-          <a href="<?= APP_URL ?>index.php?page=search&q=Hair" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Hair Styling</a>
-          <a href="<?= APP_URL ?>index.php?page=search&q=Parlour" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Beauty Parlour</a>
-          <a href="<?= APP_URL ?>index.php?page=search&q=Skin" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Skin Care</a>
+          <?php $cityQ = $city !== '' ? '&city=' . urlencode($city) : ''; ?>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Bridal<?= $cityQ ?>" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Bridal Makeup</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Hair<?= $cityQ ?>" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Hair Styling</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Parlour<?= $cityQ ?>" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Beauty Parlour</a>
+          <a href="<?= APP_URL ?>index.php?page=search&q=Skin<?= $cityQ ?>" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">Skin Care</a>
+          <?php if ($city !== '' && $query !== ''): ?>
+            <a href="<?= APP_URL ?>index.php?page=search&city=<?= urlencode($city) ?>" class="badge rounded-pill bg-light text-dark border px-3 py-2 text-decoration-none">All in <?= h($city) ?></a>
+          <?php endif; ?>
         </div>
         <div>
           <a href="<?= APP_URL ?>index.php?page=search" class="btn bi-btn-cta px-4 py-2">
@@ -178,12 +182,21 @@ $selectedCatId = $categoryId;
                 <span class="text-muted small">(<?= (int)($l['review_count'] ?? 0) ?>)</span>
                 <span class="badge bg-light text-dark border small"><?= h($l['category_name']) ?></span>
               </div>
+              <?php
+              $listLocParts = array_filter([
+                  trim((string)($l['city'] ?? '')),
+                  trim((string)($l['state'] ?? '')),
+              ]);
+              $listLocText = implode(', ', array_unique($listLocParts));
+              ?>
+              <?php if ($listLocText !== ''): ?>
               <p class="text-muted small mb-2">
-                <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($l['city'] ?? '') ?>
+                <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($listLocText) ?>
               </p>
+              <?php endif; ?>
               <div class="d-flex gap-2 flex-wrap">
                 <?php $listLid = (int)($l['listing_id'] ?? 0); ?>
-                <?php if ($l['phone']): ?>
+                <?php if (!empty($l['phone'])): ?>
                   <a href="tel:<?= h($l['phone']) ?>" data-lead-id="<?= $listLid ?>" data-lead-type="call" class="btn btn-sm fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                     <i class="bi bi-telephone-fill me-1"></i>Call
                   </a>

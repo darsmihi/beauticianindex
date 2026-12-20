@@ -449,7 +449,7 @@ h6 {
 }
 
 .bi-mega-search-form .bi-autocomplete-dropdown {
-  max-width: 520px;
+  max-width: min(100%, 640px);
 }
 
 .bi-ac-header {
