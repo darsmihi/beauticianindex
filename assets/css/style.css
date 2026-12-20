@@ -4206,12 +4206,12 @@ a {
 /* ═══════════════════════════════════════════════════════════════
    BOTTOM-CENTER APPLE FLOATING NAVIGATION BAR
    Centered translucent glass capsule: Home | Browse | Add Listing | Account | WhatsApp
-   Scroll-to-top micro pill floats cleanly ABOVE the right shoulder away from screen edge.
+   Unified GPU-composited spring physics & symmetric cross-device proportions.
    ═══════════════════════════════════════════════════════════════ */
 @keyframes biDockEnter {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.965);
+    transform: translateY(12px) scale(0.975);
   }
   to {
     opacity: 1;
@@ -4228,7 +4228,7 @@ a {
     opacity: 0.55;
   }
   75% {
-    opacity: 0.4;
+    opacity: 0.38;
   }
   100% {
     opacity: 0;
@@ -4242,8 +4242,8 @@ a {
     transform: scale(1);
   }
   45% {
-    box-shadow: 0 0 0 6px rgba(166, 42, 96, 0.16), 0 8px 22px rgba(166, 42, 96, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    transform: scale(1.03);
+    box-shadow: 0 0 0 5px rgba(166, 42, 96, 0.14), 0 8px 22px rgba(166, 42, 96, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: scale(1.025);
   }
 }
 
@@ -4253,10 +4253,30 @@ a {
   bottom: max(18px, calc(16px + env(safe-area-inset-bottom, 0px)));
   transform: translateX(-50%);
   z-index: 1020;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  max-width: calc(100% - 32px);
+  max-width: calc(100% - 24px);
+  pointer-events: none;
+  transition: opacity 0.22s var(--bi-ease),
+              transform 0.28s var(--bi-spring);
+}
+
+/* Smoothly recede when mobile menu, modal, or soft keyboard is active */
+body.bi-nav-open .bi-floating-nav-wrap,
+body.modal-open .bi-floating-nav-wrap,
+body.bi-keyboard-open .bi-floating-nav-wrap {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(16px) scale(0.97);
+}
+
+body.bi-nav-open .bi-floating-dock,
+body.modal-open .bi-floating-dock,
+body.bi-keyboard-open .bi-floating-dock,
+body.bi-nav-open .bi-dock-top-btn,
+body.modal-open .bi-dock-top-btn,
+body.bi-keyboard-open .bi-dock-top-btn {
   pointer-events: none;
 }
 
@@ -4270,23 +4290,30 @@ a {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 6px 8px;
+  padding: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: saturate(160%) blur(14px);
-  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(166, 42, 96, 0.12);
   box-shadow:
     0 12px 32px rgba(24, 8, 16, 0.10),
     0 2px 8px rgba(166, 42, 96, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   max-width: 100%;
-  animation: biDockEnter 0.36s var(--bi-ease-out) both;
+  animation: biDockEnter 0.28s var(--bi-ease-out) both;
 }
 
-/* Balanced left & right wings keep the center CTA geometrically centered */
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .bi-floating-dock,
+  .bi-dock-top-btn {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: saturate(180%) blur(16px);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+  }
+}
+
+/* Desktop & Tablet wings hug content cleanly so capsule padding is identical left & right */
 .bi-dock-side {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -4301,26 +4328,26 @@ a {
   justify-content: flex-start;
 }
 
-/* Side Navigation Items (Desktop & Laptop: crisp horizontal pills) */
+/* Side Navigation Items (Unified spring transition & touch ergonomics) */
 .bi-dock-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 44px;
-  padding: 0 13px;
+  padding: 0 14px;
   border-radius: 999px;
   text-decoration: none;
   color: var(--bi-text);
-  font-size: 0.83rem;
+  font-size: 0.84rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.20s ease,
-              color 0.20s ease,
-              box-shadow 0.20s ease,
-              transform 0.24s var(--bi-spring);
+  transition: background-color 0.20s var(--bi-ease),
+              color 0.20s var(--bi-ease),
+              box-shadow 0.22s var(--bi-ease),
+              transform 0.28s var(--bi-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -4332,29 +4359,26 @@ a {
   height: 20px;
   font-size: 1rem;
   line-height: 1;
-  transition: transform 0.26s var(--bi-spring);
+  transition: transform 0.28s var(--bi-spring);
 }
 
-.bi-dock-item:hover,
 .bi-dock-item:focus-visible {
-  background: rgba(166, 42, 96, 0.06);
+  background: rgba(166, 42, 96, 0.07);
   color: var(--bi-hibiscus);
-}
-
-.bi-dock-item:hover > i,
-.bi-dock-item:focus-visible > i {
-  transform: translateY(-1px);
+  outline: 2px solid rgba(166, 42, 96, 0.35);
+  outline-offset: -2px;
 }
 
 .bi-dock-item.is-active {
-  background: rgba(166, 42, 96, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(166, 42, 96, 0.12);
+  background: rgba(166, 42, 96, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(166, 42, 96, 0.14);
   color: var(--bi-hibiscus);
   font-weight: 700;
 }
 
 .bi-dock-item:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
+  transition-duration: 0.09s;
 }
 
 /* Center Prominent CTA: Add Listing / My Listing */
@@ -4367,13 +4391,13 @@ a {
   gap: 7px;
   height: 44px;
   padding: 0 18px;
-  margin: 0 4px;
+  margin: 0 2px;
   border-radius: 999px;
   text-decoration: none;
   background: linear-gradient(180deg, #b8336e 0%, var(--bi-hibiscus) 100%);
   color: #fff;
   font-family: var(--bi-font-head);
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.005em;
   white-space: nowrap;
@@ -4381,9 +4405,9 @@ a {
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 4px 14px rgba(166, 42, 96, 0.28),
               inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  transition: background 0.20s ease,
-              transform 0.26s var(--bi-spring),
-              box-shadow 0.24s ease;
+  transition: background 0.20s var(--bi-ease),
+              transform 0.28s var(--bi-spring),
+              box-shadow 0.24s var(--bi-ease);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -4405,32 +4429,34 @@ a {
   justify-content: center;
   font-size: 1rem;
   line-height: 1;
+  transition: transform 0.28s var(--bi-spring);
 }
 
-.bi-dock-cta:hover,
 .bi-dock-cta:focus-visible {
-  background: linear-gradient(180deg, var(--bi-hibiscus) 0%, var(--bi-hibiscus-dk) 100%);
   color: #fff;
-  transform: translateY(-1.5px);
-  box-shadow: 0 7px 22px rgba(166, 42, 96, 0.36),
-              inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  outline: 2px solid var(--bi-hibiscus);
+  outline-offset: 2px;
 }
 
 .bi-dock-cta:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
+  transition-duration: 0.09s;
 }
 
 .bi-dock-cta.is-active {
-  background: var(--bi-dark);
+  background: linear-gradient(180deg, #912153 0%, #751842 100%);
   color: #fff;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.16),
+              0 6px 18px rgba(166, 42, 96, 0.30),
+              inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .bi-dock-cta.is-spotlight {
-  animation: biCtaSpotlight 1.5s var(--bi-ease-out);
+  animation: biCtaSpotlight 1.4s var(--bi-ease-out);
 }
 
 .bi-dock-cta.is-spotlight::after {
-  animation: biCtaSheen 1.25s var(--bi-ease-out) forwards;
+  animation: biCtaSheen 1.15s var(--bi-ease-out) forwards;
 }
 
 /* Integrated WhatsApp Action inside Dock */
@@ -4446,29 +4472,53 @@ a {
   font-size: 0.80rem;
   line-height: 1;
   flex-shrink: 0;
-  transition: background-color 0.20s ease,
-              color 0.20s ease,
-              transform 0.26s var(--bi-spring);
+  transition: background-color 0.20s var(--bi-ease),
+              color 0.20s var(--bi-ease),
+              transform 0.28s var(--bi-spring);
 }
 
-.bi-dock-whatsapp:hover,
 .bi-dock-whatsapp:focus-visible {
-  background: rgba(31, 168, 85, 0.09);
+  background: rgba(31, 168, 85, 0.10);
   color: #127a3a;
+  outline-color: rgba(31, 168, 85, 0.35);
 }
 
-.bi-dock-whatsapp:hover .bi-dock-wa-badge,
-.bi-dock-whatsapp:focus-visible .bi-dock-wa-badge {
-  background: #1fa855;
-  color: #fff;
-  transform: translateY(-1px) scale(1.06);
+/* Hover feedback strictly on pointer-fine hover-capable devices (prevents touch sticky hover) */
+@media (hover: hover) and (pointer: fine) {
+  .bi-dock-item:hover {
+    background: rgba(166, 42, 96, 0.06);
+    color: var(--bi-hibiscus);
+    transform: translateY(-1.5px);
+  }
+  .bi-dock-item:hover > i {
+    transform: translateY(-1px) scale(1.07);
+  }
+  .bi-dock-cta:hover {
+    background: linear-gradient(180deg, var(--bi-hibiscus) 0%, var(--bi-hibiscus-dk) 100%);
+    color: #fff;
+    transform: translateY(-1.5px) scale(1.015);
+    box-shadow: 0 7px 22px rgba(166, 42, 96, 0.36),
+                inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .bi-dock-cta:hover .bi-dock-cta-icon {
+    transform: scale(1.08);
+  }
+  .bi-dock-whatsapp:hover {
+    background: rgba(31, 168, 85, 0.09);
+    color: #127a3a;
+  }
+  .bi-dock-whatsapp:hover .bi-dock-wa-badge {
+    background: #1fa855;
+    color: #fff;
+    transform: translateY(-1px) scale(1.07);
+  }
 }
 
-/* Scroll-to-Top Micro Control (aligned cleanly ABOVE dock's right wing, well inset from screen edges) */
+/* Scroll-to-Top Micro Control (aligned concentrically above dock's right end-cap) */
 .bi-dock-top-btn {
   position: absolute;
   left: auto;
-  right: 16px;
+  right: 6px;
   bottom: calc(100% + 12px);
   width: 42px;
   min-width: 42px;
@@ -4476,7 +4526,7 @@ a {
   padding: 0;
   border: 1px solid rgba(166, 42, 96, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--bi-hibiscus);
   display: inline-flex;
   align-items: center;
@@ -4486,16 +4536,16 @@ a {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(12px) scale(0.78);
+  transform: translateY(10px) scale(0.84);
   box-shadow: 0 8px 22px rgba(24, 8, 16, 0.12),
-              inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  transition: opacity 0.24s ease,
-              visibility 0.24s ease,
-              transform 0.38s var(--bi-spring),
-              background-color 0.18s ease,
-              color 0.18s ease,
-              border-color 0.18s ease,
-              box-shadow 0.22s ease;
+              inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: opacity 0.22s var(--bi-ease),
+              visibility 0.22s var(--bi-ease),
+              transform 0.30s var(--bi-spring),
+              background-color 0.20s var(--bi-ease),
+              color 0.20s var(--bi-ease),
+              border-color 0.20s var(--bi-ease),
+              box-shadow 0.22s var(--bi-ease);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -4503,7 +4553,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.26s var(--bi-spring);
+  transition: transform 0.28s var(--bi-spring);
 }
 
 .bi-dock-top-btn.visible {
@@ -4513,41 +4563,80 @@ a {
   transform: translateY(0) scale(1);
 }
 
-.bi-dock-top-btn:hover,
 .bi-dock-top-btn:focus-visible {
   background: var(--bi-hibiscus);
   border-color: var(--bi-hibiscus);
   color: #fff;
-  box-shadow: 0 10px 26px rgba(166, 42, 96, 0.28);
+  outline: 2px solid rgba(166, 42, 96, 0.35);
+  outline-offset: 2px;
 }
 
-.bi-dock-top-btn:hover i,
-.bi-dock-top-btn:focus-visible i {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .bi-dock-top-btn:hover {
+    background: var(--bi-hibiscus);
+    border-color: var(--bi-hibiscus);
+    color: #fff;
+    transform: translateY(-1.5px);
+    box-shadow: 0 10px 26px rgba(166, 42, 96, 0.28);
+  }
+  .bi-dock-top-btn:hover i {
+    transform: translateY(-2px) scale(1.06);
+  }
 }
 
 .bi-dock-top-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.94);
+  transition-duration: 0.09s;
 }
 
-/* Tablets (768px – 991px): compact horizontal pill */
-@media (max-width: 991px) {
+/* Laptops (992px – 1199px): balanced intermediate sizing */
+@media (max-width: 1199.98px) and (min-width: 992px) {
   .bi-dock-item {
-    padding: 0 11px;
-    font-size: 0.8rem;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+  }
+  .bi-dock-cta {
+    height: 42px;
+    padding: 0 16px;
+    font-size: 0.83rem;
+  }
+}
+
+/* Tablets (768px – 991px): compact symmetric horizontal pill */
+@media (max-width: 991.98px) and (min-width: 768px) {
+  .bi-floating-dock {
+    padding: 5px;
+    gap: 3px;
+  }
+  .bi-dock-side {
+    gap: 3px;
+  }
+  .bi-dock-item {
+    height: 42px;
+    padding: 0 10px;
+    font-size: 0.79rem;
     gap: 5px;
   }
   .bi-dock-cta {
-    padding: 0 15px;
-    font-size: 0.81rem;
+    height: 42px;
+    padding: 0 14px;
+    font-size: 0.80rem;
+    margin: 0 2px;
+  }
+  .bi-dock-top-btn {
+    right: 6px;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
   }
 }
 
-/* Phones (<= 767px): Apple iOS equal-grid stacked micro-label floating capsule */
-@media (max-width: 767px) {
+/* Phones & Small Tablets (<= 767px): Apple iOS symmetric 5-slot floating capsule */
+@media (max-width: 767.98px) {
   .bi-floating-nav-wrap {
     bottom: max(14px, calc(12px + env(safe-area-inset-bottom, 0px)));
-    width: min(calc(100% - 24px), 420px);
+    width: min(calc(100% - 24px), 440px);
     max-width: calc(100% - 24px);
   }
   .bi-floating-dock {
@@ -4557,6 +4646,7 @@ a {
     border-radius: 999px;
   }
   .bi-dock-side {
+    flex: 1 1 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
@@ -4569,15 +4659,15 @@ a {
     min-width: 0;
     gap: 2px;
     padding: 4px 2px;
-    border-radius: 16px;
-    font-size: 0.60rem;
+    border-radius: 18px;
+    font-size: 0.62rem;
     font-weight: 600;
     line-height: 1.2;
   }
   .bi-dock-item > i {
     width: 22px;
     height: 22px;
-    font-size: 1.02rem;
+    font-size: 1.04rem;
   }
   .bi-dock-wa-badge {
     width: 22px;
@@ -4594,21 +4684,21 @@ a {
     text-overflow: ellipsis;
   }
   .bi-dock-item.is-active {
-    border-radius: 16px;
+    border-radius: 18px;
   }
   .bi-dock-cta {
     height: 46px;
-    padding: 0 11px;
+    padding: 0 12px;
     margin: 0 2px;
     border-radius: 999px;
-    font-size: 0.73rem;
+    font-size: 0.74rem;
     gap: 5px;
   }
   .bi-dock-cta-icon {
-    font-size: 0.95rem;
+    font-size: 0.96rem;
   }
   .bi-dock-top-btn {
-    right: 15px;
+    right: 8px;
     bottom: calc(100% + 10px);
     width: 42px;
     min-width: 42px;
@@ -4616,19 +4706,28 @@ a {
   }
 }
 
-/* Phones <= 430px: refined spacing keeping scroll-to-top cleanly above dock & away from viewport edge */
+/* Phones <= 430px (375px–430px): keep all 5 labels unclipped & top control away from viewport edge */
 @media (max-width: 430px) {
+  .bi-dock-item {
+    padding: 4px 1px;
+    font-size: 0.58rem;
+    letter-spacing: -0.015em;
+  }
+  .bi-dock-cta {
+    padding: 0 10px;
+    font-size: 0.71rem;
+  }
   .bi-dock-top-btn {
-    right: 15px;
+    right: 8px;
     bottom: calc(100% + 10px);
   }
 }
 
-/* Small Phones (<= 374px): ensure 320px–374px never wraps or clips labels */
+/* Small Phones (<= 374px, e.g. 320px–360px): crisp readable micro-labels without clipping */
 @media (max-width: 374px) {
   .bi-floating-nav-wrap {
-    width: calc(100% - 16px);
-    max-width: calc(100% - 16px);
+    width: calc(100% - 14px);
+    max-width: calc(100% - 14px);
   }
   .bi-floating-dock {
     width: 100%;
@@ -4641,21 +4740,22 @@ a {
   .bi-dock-item {
     height: 45px;
     padding: 4px 1px;
-    font-size: 0.54rem;
-    border-radius: 14px;
+    font-size: 0.53rem;
+    letter-spacing: -0.025em;
+    border-radius: 15px;
   }
   .bi-dock-item.is-active {
-    border-radius: 14px;
+    border-radius: 15px;
   }
   .bi-dock-cta {
     height: 44px;
     padding: 0 8px;
-    font-size: 0.67rem;
-    gap: 4px;
+    font-size: 0.66rem;
+    gap: 3px;
     margin: 0 1px;
   }
   .bi-dock-top-btn {
-    right: 12px;
+    right: 8px;
     bottom: calc(100% + 9px);
     width: 40px;
     min-width: 40px;
@@ -4663,19 +4763,20 @@ a {
   }
 }
 
-/* Landscape Phones (<= 480px tall): slim single-row capsule so viewport reading area stays generous */
+/* Landscape Phones (<= 480px tall): slim single-row capsule preserving reading area */
 @media (max-height: 480px) and (orientation: landscape) {
   .bi-floating-nav-wrap {
-    bottom: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom, 0px));
     width: auto;
     max-width: calc(100% - 24px);
   }
   .bi-floating-dock {
     width: auto;
-    padding: 3px 6px;
-    gap: 4px;
+    padding: 3px 5px;
+    gap: 3px;
   }
   .bi-dock-side {
+    flex: 0 1 auto;
     display: flex;
     gap: 2px;
   }
@@ -4686,6 +4787,9 @@ a {
     padding: 0 9px;
     gap: 5px;
     font-size: 0.74rem;
+    border-radius: 999px;
+  }
+  .bi-dock-item.is-active {
     border-radius: 999px;
   }
   .bi-dock-item > i {
@@ -4707,17 +4811,19 @@ a {
     width: 36px;
     min-width: 36px;
     height: 36px;
-    right: 10px;
+    right: 6px;
     bottom: calc(100% + 6px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bi-floating-nav-wrap,
   .bi-floating-dock,
   .bi-dock-item,
   .bi-dock-item > i,
   .bi-dock-wa-badge,
   .bi-dock-cta,
+  .bi-dock-cta-icon,
   .bi-dock-cta::after,
   .bi-dock-top-btn,
   .bi-dock-top-btn i,

@@ -185,6 +185,7 @@ $dockBrowseActive = in_array($fabCurrentPage, ['search', 'listing', 'shop', 'eve
       <!-- Left 1: Home -->
       <a href="<?= APP_URL ?>"
          class="bi-dock-item <?= $dockHomeActive ? 'is-active' : '' ?>"
+         <?= $dockHomeActive ? 'aria-current="page"' : '' ?>
          aria-label="Home"
          title="Home">
         <i class="bi <?= $dockHomeActive ? 'bi-house-fill' : 'bi-house' ?>" aria-hidden="true"></i>
@@ -194,6 +195,7 @@ $dockBrowseActive = in_array($fabCurrentPage, ['search', 'listing', 'shop', 'eve
       <!-- Left 2: Browse -->
       <a href="<?= APP_URL ?>index.php?page=search"
          class="bi-dock-item <?= $dockBrowseActive ? 'is-active' : '' ?>"
+         <?= $dockBrowseActive ? 'aria-current="page"' : '' ?>
          aria-label="Browse listings"
          title="Browse listings">
         <i class="bi <?= $dockBrowseActive ? 'bi-compass-fill' : 'bi-compass' ?>" aria-hidden="true"></i>
@@ -205,6 +207,7 @@ $dockBrowseActive = in_array($fabCurrentPage, ['search', 'listing', 'shop', 'eve
     <a href="<?= $fabHref ?>"
        id="biFloatingListing"
        class="bi-dock-cta <?= $fabActive ? 'is-active' : '' ?>"
+       <?= $fabActive ? 'aria-current="page"' : '' ?>
        aria-label="<?= h($fabLabel) ?>"
        title="<?= h($fabTitle) ?>">
       <span class="bi-dock-cta-icon" aria-hidden="true"><i class="bi <?= $fabIcon ?>"></i></span>
@@ -215,6 +218,7 @@ $dockBrowseActive = in_array($fabCurrentPage, ['search', 'listing', 'shop', 'eve
       <!-- Right 1: Account / Dashboard -->
       <a href="<?= $dockAccountHref ?>"
          class="bi-dock-item <?= $dockAccountActive ? 'is-active' : '' ?>"
+         <?= $dockAccountActive ? 'aria-current="page"' : '' ?>
          aria-label="<?= h($dockAccountLabel) ?>"
          title="<?= h($dockAccountLabel) ?>">
         <i class="bi <?= $dockAccountIcon ?>" aria-hidden="true"></i>

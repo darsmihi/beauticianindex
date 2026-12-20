@@ -257,20 +257,22 @@
         // Initial check
         updateOnScroll();
 
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         // Smooth Scroll to Top Click Handler
         if (backToTopBtn) {
             backToTopBtn.addEventListener('click', function (e) {
                 e.preventDefault();
                 window.scrollTo({
                     top: 0,
-                    behavior: 'smooth'
+                    behavior: reducedMotion ? 'auto' : 'smooth'
                 });
             });
         }
 
-        /* ── 4b. Floating Bottom-Center Dock – Subtle First-Visit Spotlight ── */
+        /* ── 4b. Floating Bottom-Center Dock – Subtle First-Visit Spotlight & Soft-Keyboard Guard ── */
         var fabListing = document.getElementById('biFloatingListing');
-        if (fabListing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (fabListing && !reducedMotion) {
             var fabKey = 'bi_dock_intro_v2';
             var alreadySeen = false;
             try {
@@ -286,9 +288,37 @@
                     }
                     setTimeout(function () {
                         fabListing.classList.remove('is-spotlight');
-                    }, 1600);
-                }, 550);
+                    }, 1500);
+                }, 500);
             }
+        }
+
+        // Recede floating dock smoothly while typing on mobile/coarse-pointer screens
+        if (document.getElementById('biFloatingNavWrap')) {
+            var kbTimer = null;
+            var isTextField = function (el) {
+                if (!el || !el.tagName) return false;
+                var tag = el.tagName.toUpperCase();
+                if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+                if (tag !== 'INPUT') return false;
+                var tp = (el.type || 'text').toLowerCase();
+                return ['checkbox', 'radio', 'submit', 'button', 'reset', 'file', 'hidden', 'image'].indexOf(tp) === -1;
+            };
+            document.addEventListener('focusin', function (e) {
+                if (window.innerWidth > 767) return;
+                if (isTextField(e.target)) {
+                    clearTimeout(kbTimer);
+                    document.body.classList.add('bi-keyboard-open');
+                }
+            }, true);
+            document.addEventListener('focusout', function () {
+                clearTimeout(kbTimer);
+                kbTimer = setTimeout(function () {
+                    if (!isTextField(document.activeElement)) {
+                        document.body.classList.remove('bi-keyboard-open');
+                    }
+                }, 120);
+            }, true);
         }
 
         /* ── 5. Subtle Viewport Entry Animation (Safe for Tall & Above-the-Fold Pages) ── */
