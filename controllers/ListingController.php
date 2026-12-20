@@ -55,9 +55,11 @@ class ListingController {
             return;
         }
 
-        if (!RateLimiter::check('review', 3, 300)) { // Max 3 reviews per 5 minutes per IP
-            flash('You are submitting reviews too quickly. Please wait a moment.', FLASH_ERROR);
-            redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'] ?? ''));
+        $backSlugUrl = APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'] ?? '');
+
+        if (!RateLimiter::check('review', 3, 600)) { // Max 3 reviews per 10 minutes per IP
+            flash('You are submitting reviews too quickly. Please wait a few minutes.', FLASH_ERROR);
+            redirect($backSlugUrl);
             return;
         }
 
@@ -67,7 +69,30 @@ class ListingController {
                 Logger::security('WARNING', 'Blocked honeypot review spam attempt', ['listing_id' => $listingId]);
             }
             flash('Review submission could not be accepted.', FLASH_ERROR);
-            redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'] ?? ''));
+            redirect($backSlugUrl);
+            return;
+        }
+
+        // Signed page-load timestamp verification (blocks direct POST bots & instant form stuffing)
+        $revTs  = (int)($_POST['review_ts'] ?? 0);
+        $revSig = trim((string)($_POST['review_sig'] ?? ''));
+        if (!verifyReviewFormTiming($listingId, $revTs, $revSig, 2, 7200)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked review with invalid or instant form timing', ['listing_id' => $listingId]);
+            }
+            flash('Please wait a moment and submit your review again from the listing page.', FLASH_ERROR);
+            redirect($backSlugUrl);
+            return;
+        }
+
+        // Google reCAPTCHA v3 verification (rejects automated bots when configured)
+        $recaptchaToken = trim((string)($_POST['g-recaptcha-response'] ?? ''));
+        if (!verifyRecaptcha($recaptchaToken, 'submit_review')) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked review failing reCAPTCHA check', ['listing_id' => $listingId]);
+            }
+            flash('Security check failed. Please ensure cookies/JavaScript are enabled and try again.', FLASH_ERROR);
+            redirect($backSlugUrl);
             return;
         }
 
@@ -77,16 +102,32 @@ class ListingController {
         $comment  = mb_substr(trim((string)($_POST['comment']        ?? '')), 0, 1500);
 
         $errors   = [];
-        if (strlen($userName) < 2) $errors[] = 'Please enter your name.';
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email address.';
+        if (mb_strlen($userName) < 2) $errors[] = 'Please enter your name.';
+        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || stripos($email, 'Email (optional)') !== false)) {
+            $errors[] = 'Please enter a valid email address.';
+        }
         if ($rating < 1 || $rating > 5) $errors[] = 'Please give a rating between 1 and 5.';
-        if (strlen($comment) < 5)  $errors[] = 'Comment is too short.';
-        if (preg_match('/<\s*a\b|href=|https?:\/\/|t\.me\/|www\./i', $comment . ' ' . $userName)) {
-            $errors[] = 'Reviews cannot include website links or HTML markup.';
+        if (mb_strlen($comment) < 5)  $errors[] = 'Comment is too short.';
+
+        if (ReviewModel::isBotReview([
+            'user_name'   => $userName,
+            'user_email'  => $email,
+            'comment'     => $comment,
+            'is_approved' => 1,
+        ], false)) {
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked bot-pattern review content', ['listing_id' => $listingId, 'name' => $userName]);
+            }
+            $errors[] = 'Reviews cannot include website links, HTML markup, or spam patterns.';
+        }
+
+        $reviewModel = new ReviewModel();
+        if (empty($errors) && $reviewModel->hasRecentDuplicate($listingId, $comment)) {
+            $errors[] = 'This review has already been submitted.';
         }
 
         if (empty($errors)) {
-            (new ReviewModel())->create([
+            $reviewModel->create([
                 'listing_id' => $listingId,
                 'user_name'  => $userName,
                 'user_email' => $email,
@@ -98,7 +139,7 @@ class ListingController {
             flash(implode(' ', $errors), FLASH_ERROR);
         }
 
-        redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'] ?? ''));
+        redirect($backSlugUrl);
     }
 
     // ── Search results ───────────────────────────────────────

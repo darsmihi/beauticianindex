@@ -526,6 +526,11 @@ switch ($page) {
         (new AdminController())->deleteReview((int)($_POST['id'] ?? 0));
         break;
 
+    case 'admin_purge_spam_reviews':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->purgeSpamReviews();
+        break;
+
     case 'admin_approve_review':
         require_once BASE_PATH . 'controllers/AdminController.php';
         (new AdminController())->approveReview((int)($_POST['id'] ?? 0));

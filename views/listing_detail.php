@@ -334,11 +334,15 @@ include BASE_PATH . 'views/partials/header.php';
           <?php endif; ?>
 
           <!-- Write a review form -->
+          <?php $revTiming = reviewFormToken((int)$listing['listing_id']); ?>
           <div class="bi-write-review mt-4">
             <h5 class="fw-700 mb-3">Write a Review</h5>
-            <form action="<?= APP_URL ?>index.php?page=submit_review" method="POST">
+            <form id="reviewForm" action="<?= APP_URL ?>index.php?page=submit_review" method="POST">
               <?= csrfField() ?>
               <input type="hidden" name="listing_id" value="<?= (int)$listing['listing_id'] ?>">
+              <input type="hidden" name="review_ts" value="<?= (int)$revTiming['ts'] ?>">
+              <input type="hidden" name="review_sig" value="<?= h($revTiming['sig']) ?>">
+              <input type="hidden" name="g-recaptcha-response" id="reviewRecaptchaToken">
               <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true">
                 <label for="reviewWebsiteTrap">Website</label>
                 <input type="text" name="review_website_url" id="reviewWebsiteTrap" tabindex="-1" autocomplete="off" value="">
@@ -501,8 +505,14 @@ if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
 <?php endif; ?>
 
 <?php
+$revRcKey = defined('RECAPTCHA_SITE_KEY') ? trim((string)RECAPTCHA_SITE_KEY) : '';
+$rcReviewScript = '';
+if ($revRcKey !== '') {
+    $rcReviewScript = '<script src="https://www.google.com/recaptcha/api.js?render=' . h($revRcKey) . '"></script>' . "\n";
+}
 $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' . "\n" .
                '<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>' . "\n" .
+               $rcReviewScript .
                '<script>document.addEventListener("DOMContentLoaded", function() {
                   if (typeof GLightbox !== "undefined") { GLightbox({ selector: ".glightbox", touchNavigation: true, loop: true, zoomable: true }); }
                   var starRating = document.getElementById("starRating");
@@ -528,6 +538,56 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>
                       moreRevBtn.innerHTML = expanding
                         ? "<i class=\"bi bi-chevron-up me-1\"></i>Show fewer reviews"
                         : "<i class=\"bi bi-chevron-down me-1\"></i>Show remaining " + rem + " reviews";
+                    });
+                  }
+                  var revForm = document.getElementById("reviewForm");
+                  var revRcInput = document.getElementById("reviewRecaptchaToken");
+                  var revRcKey = ' . json_encode($revRcKey) . ';
+                  var revRcFetchedAt = 0;
+                  if (revForm && revRcInput && revRcKey) {
+                    var refreshRevRc = function() {
+                      if (typeof grecaptcha === "undefined") return;
+                      grecaptcha.ready(function() {
+                        grecaptcha.execute(revRcKey, { action: "submit_review" }).then(function(t) {
+                          revRcInput.value = t;
+                          revRcFetchedAt = Date.now();
+                        }).catch(function() {});
+                      });
+                    };
+                    refreshRevRc();
+                    setInterval(refreshRevRc, 90000);
+                    revForm.addEventListener("submit", function(e) {
+                      if (typeof grecaptcha === "undefined") {
+                        if (!revRcInput.value) revRcInput.value = "unavailable";
+                        return;
+                      }
+                      if (revRcInput.value && (Date.now() - revRcFetchedAt < 90000)) {
+                        return;
+                      }
+                      e.preventDefault();
+                      var btn = revForm.querySelector("button[type=submit]");
+                      var done = false;
+                      var sendOnce = function(tok) {
+                        if (done) return;
+                        done = true;
+                        revRcInput.value = tok;
+                        revRcFetchedAt = Date.now();
+                        if (btn) btn.disabled = false;
+                        revForm.submit();
+                      };
+                      if (btn) btn.disabled = true;
+                      var timer = setTimeout(function() { sendOnce("timeout"); }, 3500);
+                      try {
+                        grecaptcha.ready(function() {
+                          grecaptcha.execute(revRcKey, { action: "submit_review" }).then(function(t) {
+                            clearTimeout(timer); sendOnce(t);
+                          }).catch(function() {
+                            clearTimeout(timer); sendOnce("error");
+                          });
+                        });
+                      } catch (_) {
+                        clearTimeout(timer); sendOnce("error");
+                      }
                     });
                   }
                 });</script>';

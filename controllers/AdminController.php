@@ -448,9 +448,25 @@ class AdminController {
     // ── Reviews ───────────────────────────────────────────────
     public function reviews(): void {
         requireAdmin();
-        $page    = max(1, (int)($_GET['p'] ?? 1));
-        $reviews = (new ReviewModel())->getAll($page);
+        $page      = max(1, (int)($_GET['p'] ?? 1));
+        $rm        = new ReviewModel();
+        $reviews   = $rm->getAll($page);
+        $spamCount = $rm->countBotReviews();
         include BASE_PATH . 'views/admin/reviews.php';
+    }
+
+    public function purgeSpamReviews(): void {
+        requireAdmin();
+        verifyCsrf();
+        $deleted = (new ReviewModel())->purgeBotReviews();
+        $this->auditLog('Purged bot/spam reviews', ['deleted_count' => $deleted]);
+        cacheInvalidateAll();
+        flash($deleted > 0
+            ? "Removed {$deleted} unwanted bot/spam review(s) permanently."
+            : 'No bot/spam reviews found in database.',
+            $deleted > 0 ? FLASH_SUCCESS : FLASH_INFO
+        );
+        redirect(APP_URL . 'index.php?page=admin_reviews');
     }
 
     public function approveReview(int $id): void {

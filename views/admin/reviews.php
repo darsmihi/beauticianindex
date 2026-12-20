@@ -8,7 +8,25 @@ include BASE_PATH . 'views/partials/header.php';
   <div class="container-xl">
     <?php include BASE_PATH . 'views/partials/admin_nav.php'; ?>
     
-    <h2 class="fw-800 fs-4 mb-4">All Reviews</h2>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <h2 class="fw-800 fs-4 mb-0">All Reviews</h2>
+      <?php if (!empty($spamCount)): ?>
+        <form action="<?= APP_URL ?>index.php?page=admin_purge_spam_reviews" method="POST"
+              onsubmit="return confirm('Permanently delete <?= (int)$spamCount ?> detected bot/spam review(s) from the database?');">
+          <?= csrfField() ?>
+          <button type="submit" class="btn btn-danger btn-sm fw-700">
+            <i class="bi bi-shield-x me-1"></i>Purge <?= (int)$spamCount ?> Bot / Spam Review<?= (int)$spamCount !== 1 ? 's' : '' ?>
+          </button>
+        </form>
+      <?php endif; ?>
+    </div>
+
+    <?php if (!empty($spamCount)): ?>
+      <div class="alert alert-warning small mb-4">
+        <i class="bi bi-robot me-1"></i>
+        Detected <strong><?= (int)$spamCount ?></strong> legacy bot/spam review(s) in the database (already hidden from public listings). Click <strong>Purge</strong> above to delete them permanently.
+      </div>
+    <?php endif; ?>
 
     <div class="card border-0 shadow-sm">
       <div class="table-responsive">
@@ -29,7 +47,12 @@ include BASE_PATH . 'views/partials/header.php';
             <?php else: foreach ($reviews as $r): ?>
               <tr>
                 <td class="fw-600 small"><?= h($r['listing_name'] ?? '—') ?></td>
-                <td><?= h($r['user_name']) ?></td>
+                <td>
+                  <?= h($r['user_name']) ?>
+                  <?php if (ReviewModel::isBotReview($r)): ?>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">Bot/Spam</span>
+                  <?php endif; ?>
+                </td>
                 <td>
                   <?php for ($i=1;$i<=5;$i++): ?>
                     <i class="bi bi-star<?= $i<=(int)$r['rating']?'-fill text-warning':' text-muted'?> small"></i>

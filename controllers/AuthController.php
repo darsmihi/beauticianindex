@@ -7,59 +7,6 @@ require_once BASE_PATH . 'models/UserModel.php';
 require_once BASE_PATH . 'models/PasswordResetModel.php';
 require_once BASE_PATH . 'helpers/MailHelper.php';
 
-/**
- * Verifies a reCAPTCHA v3 token against Google's API.
- * Uses cURL if available, falls back to file_get_contents.
- * Returns true if valid (or if Google API is unreachable - fail-open).
- */
-function verifyRecaptcha(string $token, string $action = ''): bool {
-    if (empty($token) || $token === 'error') return false;
-
-    $postData = http_build_query([
-        'secret'   => RECAPTCHA_SECRET_KEY,
-        'response' => $token,
-        'remoteip' => getRealIpAddr(),
-    ]);
-
-    $result = false;
-    if (function_exists('curl_init')) {
-        $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_POSTFIELDS     => $postData,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 5,
-            CURLOPT_SSL_VERIFYPEER => true,
-        ]);
-        $result = curl_exec($ch);
-        curl_close($ch);
-    }
-
-    if (!$result) {
-        // cURL failed or not available – try file_get_contents
-        $result = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false,
-            stream_context_create(['http' => [
-                'method'  => 'POST',
-                'header'  => "Content-type: application/x-www-form-urlencoded\r\n",
-                'content' => $postData,
-                'timeout' => 5,
-            ]])
-        );
-    }
-
-    if (!$result) {
-        // Google API completely unreachable – fail-open so legit users aren't blocked
-        error_log('reCAPTCHA: could not reach Google verification API');
-        return true;
-    }
-
-    $json = json_decode($result, true);
-    if (empty($json['success'])) return false;
-    // v3: score >= 0.5 is recommended by Google to filter out bots
-    if (isset($json['score']) && $json['score'] < 0.5) return false;
-    return true;
-}
-
 class AuthController {
     private UserModel $users;
 

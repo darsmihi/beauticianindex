@@ -261,3 +261,98 @@ function deleteUploadFile(?string $relativePath): bool {
     return @unlink($target);
 }
 
+/**
+ * Verifies a Google reCAPTCHA v3 token against Google's siteverify API.
+ * Enforces action binding and score >= 0.5 when keys are configured.
+ */
+function verifyRecaptcha(string $token, string $action = ''): bool {
+    $siteKey   = defined('RECAPTCHA_SITE_KEY') ? trim((string)RECAPTCHA_SITE_KEY) : '';
+    $secretKey = defined('RECAPTCHA_SECRET_KEY') ? trim((string)RECAPTCHA_SECRET_KEY) : '';
+
+    // Allow local dev environments when reCAPTCHA keys are intentionally unconfigured
+    if ($siteKey === '' || $secretKey === '') {
+        $base = defined('BASE_PATH') ? str_replace('\\', '/', BASE_PATH) : '';
+        $isProd = str_contains($base, '/home/u194459539') || str_contains($base, 'domains/beauticianindex.com');
+        return !$isProd;
+    }
+
+    $cleanTok = trim($token);
+    if ($cleanTok === '' || in_array($cleanTok, ['error', 'unavailable', 'timeout'], true)) {
+        return false;
+    }
+
+    $postData = http_build_query([
+        'secret'   => $secretKey,
+        'response' => $cleanTok,
+        'remoteip' => getRealIpAddr(),
+    ]);
+
+    $result = false;
+    if (function_exists('curl_init')) {
+        $ch = curl_init('https://www.google.com/recaptcha/api/siteverify');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $postData,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $result = curl_exec($ch);
+        curl_close($ch);
+    }
+
+    if (!$result) {
+        $result = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false,
+            stream_context_create(['http' => [
+                'method'  => 'POST',
+                'header'  => "Content-type: application/x-www-form-urlencoded\r\n",
+                'content' => $postData,
+                'timeout' => 5,
+            ]])
+        );
+    }
+
+    if (!$result) {
+        error_log('reCAPTCHA: could not reach Google verification API');
+        return false;
+    }
+
+    $json = json_decode($result, true);
+    if (!is_array($json) || empty($json['success'])) {
+        return false;
+    }
+    if ($action !== '' && !empty($json['action']) && $json['action'] !== $action) {
+        return false;
+    }
+    if (isset($json['score']) && (float)$json['score'] < 0.5) {
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Generates an HMAC-signed timestamp proving the visitor opened the review page.
+ */
+function reviewFormToken(int $listingId): array {
+    $ts  = time();
+    $key = (function_exists('csrfToken') ? csrfToken() : '') . '|' . (defined('DB_PASS') ? DB_PASS : 'bi_rev_salt');
+    $sig = hash_hmac('sha256', 'review|' . $listingId . '|' . $ts, $key);
+    return ['ts' => $ts, 'sig' => $sig];
+}
+
+/**
+ * Verifies the review form timestamp signature and rejects instant bot submissions (< minSeconds).
+ */
+function verifyReviewFormTiming(int $listingId, int $ts, string $sig, int $minSeconds = 2, int $maxSeconds = 7200): bool {
+    if ($listingId <= 0 || $ts <= 0 || $sig === '') {
+        return false;
+    }
+    $key = (function_exists('csrfToken') ? csrfToken() : '') . '|' . (defined('DB_PASS') ? DB_PASS : 'bi_rev_salt');
+    $expected = hash_hmac('sha256', 'review|' . $listingId . '|' . $ts, $key);
+    if (!hash_equals($expected, $sig)) {
+        return false;
+    }
+    $elapsed = time() - $ts;
+    return $elapsed >= $minSeconds && $elapsed <= $maxSeconds;
+}
+

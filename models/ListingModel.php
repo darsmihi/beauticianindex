@@ -63,7 +63,7 @@ class ListingModel {
                    COUNT(r.review_id) AS review_count
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
-            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
+            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
             WHERE ' . $where . '
             GROUP BY l.listing_id
             ORDER BY l.updated_at DESC
@@ -81,7 +81,7 @@ class ListingModel {
                    COUNT(r.review_id) AS review_count
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
-            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
+            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
             WHERE l.user_id = ?
             GROUP BY l.listing_id
             ORDER BY l.created_at DESC
@@ -121,7 +121,7 @@ class ListingModel {
                    u.name AS owner_name
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
-            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
+            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
             LEFT JOIN users_tbl u ON l.user_id = u.user_id
             WHERE ' . implode(' AND ', $where) . '
             GROUP BY l.listing_id
@@ -169,7 +169,7 @@ class ListingModel {
                    COUNT(r.review_id) AS review_count
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
-            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
+            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
             WHERE ' . implode(' AND ', $where) . '
             GROUP BY l.listing_id
             ORDER BY ' . $orderBy . '
@@ -271,7 +271,7 @@ class ListingModel {
                    COUNT(r.review_id) AS review_count
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
-            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id
+            LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
             WHERE ' . implode(' AND ', $where) . '
             GROUP BY l.listing_id
             ORDER BY l.is_featured DESC, avg_rating DESC, l.name ASC
