@@ -70,7 +70,10 @@
   <link rel="icon"             type="image/png" href="<?= APP_URL ?>assets/images/logo-icon.png">
   <link rel="shortcut icon"    type="image/png" href="<?= APP_URL ?>assets/images/logo-icon.png">
   <link rel="apple-touch-icon"                  href="<?= APP_URL ?>assets/images/logo-icon.png">
+  <meta name="theme-color" content="#a62a60" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#a62a60" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#a62a60">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <?= $extraHead ?? '' ?>
   <!-- Expose PHP config to JS -->

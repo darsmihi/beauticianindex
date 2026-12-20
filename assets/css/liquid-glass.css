@@ -19,12 +19,12 @@
   --lg-blur-overlay: 16px;
   --lg-sat: 180%;
 
-  /* Adaptive translucent tints tuned for high contrast on light surfaces */
-  --lg-tint: rgba(255, 255, 255, 0.72);
-  --lg-tint-nav: rgba(255, 255, 255, 0.70);
-  --lg-tint-nav-scrolled: rgba(255, 255, 255, 0.80);
-  --lg-tint-dense: rgba(255, 255, 255, 0.82);
-  --lg-tint-pill: rgba(255, 255, 255, 0.76);
+  /* Adaptive rose-blush & neutral translucent tints tuned for high contrast on light surfaces */
+  --lg-tint: rgba(255, 249, 251, 0.76);
+  --lg-tint-nav: rgba(253, 240, 245, 0.76);
+  --lg-tint-nav-scrolled: rgba(255, 247, 250, 0.86);
+  --lg-tint-dense: rgba(255, 255, 255, 0.84);
+  --lg-tint-pill: rgba(255, 250, 252, 0.78);
   --lg-tint-dark-pill: rgba(28, 28, 30, 0.82);
   --lg-tint-fallback: rgba(255, 255, 255, 0.97);
 
@@ -67,9 +67,7 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 0 -1px 0 var(--lg-hairline-tint),
-    0 4px 18px rgba(24, 8, 16, 0.04);
-  transform: translateZ(0);
-  will-change: transform;
+    0 4px 18px rgba(166, 42, 96, 0.05);
 }
 
 .navbar.bi-navbar.scrolled,
