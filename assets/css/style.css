@@ -12,6 +12,14 @@
 /* ── Google Fonts (Loaded via preconnected <link> in header.php) ── */
 /* Montserrat – strong sans-serif for headings | Open Sans – readable for body */
 
+/* Override Bootstrap Icons font-display: block -> swap so text & icons paint immediately */
+@font-face {
+  font-display: swap;
+  font-family: bootstrap-icons;
+  src: url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/fonts/bootstrap-icons.woff2?dd67030699838ea613ee6dbda90effa6") format("woff2"),
+       url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/fonts/bootstrap-icons.woff?dd67030699838ea613ee6dbda90effa6") format("woff");
+}
+
 /* ── Design Tokens ────────────────────────────────────────────── */
 :root {
   color-scheme: light only;

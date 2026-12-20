@@ -30,8 +30,9 @@ include BASE_PATH . 'views/partials/header.php';
 
             <!-- Banner -->
             <?php if ($ev['image']): ?>
+              <?php $evDim = is_file(UPLOAD_PATH . $ev['image']) ? @getimagesize(UPLOAD_PATH . $ev['image']) : false; ?>
               <div class="bi-event-img-wrap">
-                <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
+                <img src="<?= UPLOAD_URL . h($ev['image']) ?>" <?= $evDim ? 'width="' . (int)$evDim[0] . '" height="' . (int)$evDim[1] . '"' : '' ?> alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
               </div>
             <?php else: ?>
               <div class="bi-event-img-placeholder">

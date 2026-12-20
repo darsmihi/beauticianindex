@@ -268,7 +268,7 @@ include BASE_PATH . 'views/partials/header.php';
             <?php foreach ($gallery as $gIdx => $gImg): ?>
               <div class="col-6 col-sm-4 col-md-3">
                 <a href="<?= UPLOAD_URL . h($gImg) ?>" class="glightbox" data-gallery="work-gallery" data-title="Work by <?= h($listing['name']) ?> – Photo <?= $gIdx + 1 ?>">
-                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" loading="lazy" decoding="async"
+                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" width="300" height="225" loading="lazy" decoding="async"
                        class="img-fluid rounded border" style="aspect-ratio:4/3;width:100%;object-fit:cover;cursor:zoom-in;">
                 </a>
               </div>
@@ -392,7 +392,7 @@ include BASE_PATH . 'views/partials/header.php';
             <!-- Logo -->
             <?php if ($logoSrc): ?>
             <div class="text-center mb-3">
-              <img src="<?= $logoSrc ?>" alt="<?= h($listing['name']) ?> logo" loading="lazy" decoding="async"
+              <img src="<?= $logoSrc ?>" alt="<?= h($listing['name']) ?> logo" width="90" height="90" loading="lazy" decoding="async"
                    class="rounded-circle border shadow-sm" style="width:90px;height:90px;object-fit:cover">
             </div>
             <?php endif; ?>
@@ -510,7 +510,7 @@ $rcReviewScript = '';
 if ($revRcKey !== '') {
     $rcReviewScript = '<script src="https://www.google.com/recaptcha/api.js?render=' . h($revRcKey) . '"></script>' . "\n";
 }
-$extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>' . "\n" .
+$extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js?v=' . (@filemtime(BASE_PATH . 'assets/js/video-orient.js') ?: APP_VERSION) . '"></script>' . "\n" .
                '<script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.0/dist/js/glightbox.min.js"></script>' . "\n" .
                $rcReviewScript .
                '<script>document.addEventListener("DOMContentLoaded", function() {

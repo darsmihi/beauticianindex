@@ -12,11 +12,21 @@
             $logoIcon = BASE_PATH . 'assets/images/logo-icon.png';
             $logoFull = BASE_PATH . 'assets/images/logo-full.png';
             if (file_exists($logoIcon)): ?>
-              <img src="<?= APP_URL ?>assets/images/logo-icon.png"
-                   class="bi-footer-logo" alt="<?= APP_NAME ?>">
+              <picture class="d-inline-flex align-items-center">
+                <?php if (file_exists(BASE_PATH . 'assets/images/logo-icon.webp')): ?>
+                  <source type="image/webp" srcset="<?= APP_URL ?>assets/images/logo-icon.webp">
+                <?php endif; ?>
+                <img src="<?= APP_URL ?>assets/images/logo-icon.png"
+                     class="bi-footer-logo" width="39" height="46" loading="lazy" decoding="async" alt="<?= APP_NAME ?>">
+              </picture>
             <?php elseif (file_exists($logoFull)): ?>
-              <img src="<?= APP_URL ?>assets/images/logo-full.png"
-                   class="bi-footer-logo" alt="<?= APP_NAME ?>">
+              <picture class="d-inline-flex align-items-center">
+                <?php if (file_exists(BASE_PATH . 'assets/images/logo-full.webp')): ?>
+                  <source type="image/webp" srcset="<?= APP_URL ?>assets/images/logo-full.webp">
+                <?php endif; ?>
+                <img src="<?= APP_URL ?>assets/images/logo-full.png"
+                     class="bi-footer-logo" width="193" height="44" loading="lazy" decoding="async" alt="<?= APP_NAME ?>">
+              </picture>
             <?php else: ?>
               <span class="fw-700 fs-5 bi-footer-brand-text"><?= APP_NAME ?></span>
             <?php endif; ?>
@@ -123,7 +133,7 @@
 <!-- Bootstrap JS bundle 5.3.6 -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/js/bootstrap.bundle.min.js" defer></script>
 <!-- Search Autocomplete -->
-<script src="<?= APP_URL ?>assets/js/autocomplete.js" defer></script>
+<script src="<?= APP_URL ?>assets/js/autocomplete.js?v=<?= @filemtime(BASE_PATH.'assets/js/autocomplete.js') ?: APP_VERSION ?>" defer></script>
 <!-- Custom JS -->
 <script src="<?= APP_URL ?>assets/js/main.js?v=<?= @filemtime(BASE_PATH.'assets/js/main.js') ?: APP_VERSION ?>" defer></script>
 

@@ -22,7 +22,7 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
 
     <!-- Image -->
     <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>" class="bi-card-img-wrap">
-      <img src="<?= $imgSrc ?>" class="card-img-top" alt="<?= h($listing['name']) ?>" loading="lazy" decoding="async">
+      <img src="<?= $imgSrc ?>" class="card-img-top" alt="<?= h($listing['name']) ?>" width="400" height="250" loading="lazy" decoding="async">
       <?php if ($listing['is_featured']): ?>
         <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
       <?php endif; ?>

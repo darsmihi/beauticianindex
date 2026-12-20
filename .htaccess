@@ -15,15 +15,14 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # ── Force HTTPS on production (skip on localhost) ──────────
-    RewriteCond %{HTTP_HOST}   !^localhost$   [NC]
-    RewriteCond %{HTTP_HOST}   !^127\.0\.0\.1 [NC]
-    RewriteCond %{HTTPS}       off
-    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-
-    # ── Remove www (redirect www → non-www) ───────────────────
+    # ── Force HTTPS + non-www in a SINGLE 301 hop (skip localhost) ──
     RewriteCond %{HTTP_HOST} ^www\.beauticianindex\.com$ [NC]
     RewriteRule ^ https://beauticianindex.com%{REQUEST_URI} [L,R=301]
+
+    RewriteCond %{HTTP_HOST} !^localhost$   [NC]
+    RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
+    RewriteCond %{HTTPS}       off
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
     # ── Block access to backup / internal directories ─────────
     RewriteRule ^sam(/.*)?$ - [F,L,NC]
@@ -68,15 +67,17 @@ ServerSignature Off
     AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
 </IfModule>
 
-# ── Browser caching for static assets ────────────────────────
+# ── Browser caching for static assets (versioned via ?v=filemtime) ──
 <IfModule mod_expires.c>
     ExpiresActive On
-    ExpiresByType text/css               "access plus 1 month"
-    ExpiresByType application/javascript "access plus 1 month"
-    ExpiresByType image/jpeg             "access plus 6 months"
-    ExpiresByType image/png              "access plus 6 months"
-    ExpiresByType image/webp             "access plus 6 months"
-    ExpiresByType image/svg+xml         "access plus 1 month"
+    ExpiresByType text/css               "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/jpeg             "access plus 1 year"
+    ExpiresByType image/png              "access plus 1 year"
+    ExpiresByType image/webp             "access plus 1 year"
+    ExpiresByType image/svg+xml          "access plus 1 year"
+    ExpiresByType image/x-icon           "access plus 1 year"
+    ExpiresByType font/woff              "access plus 1 year"
     ExpiresByType font/woff2             "access plus 1 year"
 </IfModule>
 

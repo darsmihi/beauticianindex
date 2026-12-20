@@ -40,7 +40,7 @@ include BASE_PATH . 'views/partials/header.php';
               <!-- Product Image -->
               <div class="ratio ratio-1x1 bg-white">
                 <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" 
-                     class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
+                     width="300" height="300" class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
               </div>
 
               <!-- Product Details -->

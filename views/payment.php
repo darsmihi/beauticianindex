@@ -118,5 +118,5 @@ include BASE_PATH . 'views/partials/header.php';
 <?php
 $extraFooter =
     '<script src="https://checkout.razorpay.com/v1/checkout.js"></script>' .
-    '<script src="' . APP_URL . 'assets/js/razorpay_checkout.js"></script>';
+    '<script src="' . APP_URL . 'assets/js/razorpay_checkout.js?v=' . (@filemtime(BASE_PATH . 'assets/js/razorpay_checkout.js') ?: APP_VERSION) . '"></script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>

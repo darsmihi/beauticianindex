@@ -52,6 +52,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
+  <!-- Preload Bootstrap Icons woff2 for instant icon paint -->
+  <link rel="preload" as="font" type="font/woff2" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/fonts/bootstrap-icons.woff2?dd67030699838ea613ee6dbda90effa6" crossorigin>
+
   <!-- Bootstrap 5.3.6 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Bootstrap Icons -->
@@ -85,8 +88,13 @@
       <?php
       $logoFull = BASE_PATH . 'assets/images/logo-full.png';
       if (file_exists($logoFull)): ?>
-        <img src="<?= APP_URL ?>assets/images/logo-full.png"
-             class="bi-brand-logo" height="44" alt="<?= APP_NAME ?>">
+        <picture class="d-inline-flex align-items-center">
+          <?php if (file_exists(BASE_PATH . 'assets/images/logo-full.webp')): ?>
+            <source type="image/webp" srcset="<?= APP_URL ?>assets/images/logo-full.webp">
+          <?php endif; ?>
+          <img src="<?= APP_URL ?>assets/images/logo-full.png"
+               class="bi-brand-logo" width="193" height="44" decoding="async" alt="<?= APP_NAME ?>">
+        </picture>
       <?php else: ?>
         <div class="d-flex flex-column">
           <span class="bi-brand-text"><?= APP_NAME ?></span>

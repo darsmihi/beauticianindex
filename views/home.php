@@ -2,6 +2,24 @@
 // views/home.php
 $pageTitle = 'Find Beauty Professionals Near You';
 $pageDesc  = APP_TAGLINE;
+
+require_once BASE_PATH . 'models/SettingsModel.php';
+$carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
+
+// Preload LCP Hero slide #1 so mobile/desktop start fetching before body parse finishes
+if ($carouselEnabled && !empty($ads[0]['image'])) {
+    $preloadDesktop = UPLOAD_URL . h($ads[0]['image']);
+    if (!empty($ads[0]['mobile_image'])) {
+        $preloadMobile = UPLOAD_URL . h($ads[0]['mobile_image']);
+        $extraHead = ($extraHead ?? '')
+            . '<link rel="preload" as="image" href="' . $preloadMobile . '" media="(max-width: 767px)" fetchpriority="high">' . "\n"
+            . '<link rel="preload" as="image" href="' . $preloadDesktop . '" media="(min-width: 768px)" fetchpriority="high">' . "\n";
+    } else {
+        $extraHead = ($extraHead ?? '')
+            . '<link rel="preload" as="image" href="' . $preloadDesktop . '" fetchpriority="high">' . "\n";
+    }
+}
+
 include BASE_PATH . 'views/partials/header.php';
 
 // Category icon colours
@@ -16,10 +34,6 @@ $hasPromo = $priceData['discount'] > 0;
 ?>
 
 <!-- ═══ AD CAROUSEL — Premium Card Carousel ═══════════════════ -->
-<?php
-require_once BASE_PATH . 'models/SettingsModel.php';
-$carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
-?>
 <?php if ($carouselEnabled && !empty($ads)): ?>
 <section class="bi-carousel-section">
 
@@ -60,6 +74,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                   <img class="bi-car-img"
                        src="<?= UPLOAD_URL . h($ad['image']) ?>"
                        alt="<?= h($ad['title'] ?? 'Advertisement') ?>"
+                       width="1200" height="400"
                        loading="<?= $i === 0 ? 'eager' : 'lazy' ?>"
                        <?= $i === 0 ? 'fetchpriority="high"' : '' ?>
                        decoding="async"
@@ -197,6 +212,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                   <?php endif; ?>
                   <img src="<?= UPLOAD_URL . h($ad['image']) ?>" 
                        alt="Advertisement" 
+                       width="480" height="270"
                        loading="lazy"
                        decoding="async"
                        class="w-100 h-100 object-fit-cover"
@@ -379,7 +395,12 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
       </div>
       <div class="col-lg-5 offset-lg-1">
         <div class="text-center mb-4">
-          <img src="<?= APP_URL ?>assets/images/bluepemallp-Hori.jpg" alt="Blue Pema LLP Logo" width="280" loading="lazy" style="max-width: 280px; height: auto;" class="img-fluid mb-2">
+          <picture class="d-inline-block">
+            <?php if (file_exists(BASE_PATH . 'assets/images/bluepemallp-Hori.webp')): ?>
+              <source type="image/webp" srcset="<?= APP_URL ?>assets/images/bluepemallp-Hori.webp">
+            <?php endif; ?>
+            <img src="<?= APP_URL ?>assets/images/bluepemallp-Hori.jpg" alt="Blue Pema LLP Logo" width="280" height="93" loading="lazy" decoding="async" style="max-width: 280px; height: auto;" class="img-fluid mb-2">
+          </picture>
         </div>
         <div class="accordion shadow-sm" id="accordionBluePema" style="border-radius: var(--bi-r-lg); border:1px solid var(--bi-hairline); overflow: hidden; --bs-accordion-active-bg: #fff; --bs-accordion-active-color: var(--bi-hibiscus); --bs-accordion-btn-focus-box-shadow: none;">
           <div class="accordion-item border-0 border-bottom">
@@ -510,8 +531,9 @@ if ($homeEventsEnabled && !empty($events)):
             <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
               <div class="bi-event-card h-100">
                 <?php if ($ev['image']): ?>
+                  <?php $evDim = is_file(UPLOAD_PATH . $ev['image']) ? @getimagesize(UPLOAD_PATH . $ev['image']) : false; ?>
                   <div class="bi-event-img-wrap">
-                    <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
+                    <img src="<?= UPLOAD_URL . h($ev['image']) ?>" <?= $evDim ? 'width="' . (int)$evDim[0] . '" height="' . (int)$evDim[1] . '"' : '' ?> alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
                   </div>
                 <?php else: ?>
                   <div class="bi-event-img-placeholder">
@@ -609,7 +631,7 @@ if ($homeEventsEnabled && !empty($events)):
             <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
               <div class="card bi-product-card h-100 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white">
                 <div class="ratio ratio-1x1 bg-white">
-                  <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
+                  <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" width="300" height="300" class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
                 </div>
                 <div class="card-body d-flex flex-column text-center pt-2">
                   <h5 class="card-title fw-700 fs-6 text-dark mb-1 lh-sm" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"><?= h($p['name']) ?></h5>
@@ -664,7 +686,6 @@ if ($homeEventsEnabled && !empty($events)):
 <?php endif; ?>
 
 <?php
-$extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js"></script>' . "\n" .
-               '<script src="' . APP_URL . 'assets/js/carousels.js?v=' . filemtime(BASE_PATH . 'assets/js/carousels.js') . '"></script>';
+$extraFooter = '<script src="' . APP_URL . 'assets/js/carousels.js?v=' . (@filemtime(BASE_PATH . 'assets/js/carousels.js') ?: APP_VERSION) . '" defer></script>';
 include BASE_PATH . 'views/partials/footer.php';
 ?>
