@@ -268,7 +268,7 @@ include BASE_PATH . 'views/partials/header.php';
             <?php foreach ($gallery as $gIdx => $gImg): ?>
               <div class="col-6 col-sm-4 col-md-3">
                 <a href="<?= UPLOAD_URL . h($gImg) ?>" class="glightbox" data-gallery="work-gallery" data-title="Work by <?= h($listing['name']) ?> – Photo <?= $gIdx + 1 ?>">
-                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" loading="lazy"
+                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" loading="lazy" decoding="async"
                        class="img-fluid rounded border" style="aspect-ratio:4/3;width:100%;object-fit:cover;cursor:zoom-in;">
                 </a>
               </div>
@@ -392,7 +392,7 @@ include BASE_PATH . 'views/partials/header.php';
             <!-- Logo -->
             <?php if ($logoSrc): ?>
             <div class="text-center mb-3">
-              <img src="<?= $logoSrc ?>" alt="<?= h($listing['name']) ?> logo" loading="lazy"
+              <img src="<?= $logoSrc ?>" alt="<?= h($listing['name']) ?> logo" loading="lazy" decoding="async"
                    class="rounded-circle border shadow-sm" style="width:90px;height:90px;object-fit:cover">
             </div>
             <?php endif; ?>
@@ -537,7 +537,7 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js"></script>
                       var rem = moreRevBtn.getAttribute("data-remaining") || "";
                       moreRevBtn.innerHTML = expanding
                         ? "<i class=\"bi bi-chevron-up me-1\"></i>Show fewer reviews"
-                        : "<i class=\"bi bi-chevron-down me-1\"></i>Show remaining " + rem + " reviews";
+                        : "<i class=\"bi bi-chevron-down me-1\"></i>Show remaining " + rem + (rem === "1" ? " review" : " reviews");
                     });
                   }
                   var revForm = document.getElementById("reviewForm");

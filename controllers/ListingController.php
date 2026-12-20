@@ -34,11 +34,18 @@ class ListingController {
             }
         }
 
-        $rm       = new ReviewModel();
-        $reviews  = $rm->getByListing((int)$listing['listing_id']);
-        $avgRating= $rm->getRatingAvg((int)$listing['listing_id']);
-        $revCount = $rm->getCount((int)$listing['listing_id']);
-        $services = (new ServiceModel())->getByListing((int)$listing['listing_id']);
+        $rm        = new ReviewModel();
+        $reviews   = $rm->getByListing((int)$listing['listing_id']);
+        $revCount  = count($reviews);
+        $avgRating = 0.0;
+        if ($revCount > 0) {
+            $ratingSum = 0;
+            foreach ($reviews as $rev) {
+                $ratingSum += max(1, min(5, (int)($rev['rating'] ?? 0)));
+            }
+            $avgRating = round($ratingSum / $revCount, 1);
+        }
+        $services  = (new ServiceModel())->getByListing((int)$listing['listing_id']);
 
         include BASE_PATH . 'views/listing_detail.php';
     }

@@ -31,7 +31,7 @@ include BASE_PATH . 'views/partials/header.php';
             <!-- Banner -->
             <?php if ($ev['image']): ?>
               <div class="bi-event-img-wrap">
-                <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy">
+                <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
               </div>
             <?php else: ?>
               <div class="bi-event-img-placeholder">

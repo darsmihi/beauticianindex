@@ -40,7 +40,7 @@ include BASE_PATH . 'views/partials/header.php';
               <!-- Product Image -->
               <div class="ratio ratio-1x1 bg-white">
                 <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" 
-                     class="w-100 h-100 object-fit-contain p-3" loading="lazy">
+                     class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
               </div>
 
               <!-- Product Details -->
@@ -61,14 +61,14 @@ include BASE_PATH . 'views/partials/header.php';
                   <div class="d-flex gap-2">
                     <?php if (!empty($p['whatsapp'])): ?>
                       <a href="<?= formatWhatsAppUrl($p['whatsapp']) ?>" 
-                         target="_blank" rel="noopener noreferrer" class="btn btn-sm w-50" style="background:#25D366;color:#fff;font-weight:600">
+                         target="_blank" rel="noopener noreferrer" class="btn btn-sm flex-fill" style="background:#25D366;color:#fff;font-weight:600">
                         <i class="bi bi-whatsapp"></i> Chat
                       </a>
                     <?php endif; ?>
                     
                     <?php if (!empty($p['phone'])): ?>
                       <a href="tel:<?= preg_replace('/[^0-9+]/', '', $p['phone']) ?>" 
-                         class="btn btn-sm w-50 btn-outline-dark fw-600">
+                         class="btn btn-sm flex-fill btn-outline-dark fw-600">
                         <i class="bi bi-telephone"></i> Call
                       </a>
                     <?php endif; ?>

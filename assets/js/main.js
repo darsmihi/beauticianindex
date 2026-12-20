@@ -97,24 +97,22 @@
     function onDomReady() {
         initGeolocation();
         initScrollFeatures();
+
+        var homeDetectBtn = document.getElementById('homeDetectCityBtn');
+        if (homeDetectBtn) {
+            homeDetectBtn.addEventListener('click', function () {
+                setDetectIcon('bi bi-arrow-repeat spin-anim');
+                // Clear cache so we force a fresh lookup
+                try { sessionStorage.removeItem('bi_detected_city'); } catch (e) { }
+                doGeolocate();
+            });
+        }
     }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', onDomReady);
     } else {
         onDomReady();
     }
-
-    // Home page manual detect button
-    document.addEventListener('DOMContentLoaded', function () {
-        var homeDetectBtn = document.getElementById('homeDetectCityBtn');
-        if (!homeDetectBtn) return;
-        homeDetectBtn.addEventListener('click', function () {
-            setDetectIcon('bi bi-arrow-repeat spin-anim');
-            // Clear cache so we force a fresh lookup
-            try { sessionStorage.removeItem('bi_detected_city'); } catch (e) { }
-            doGeolocate();
-        });
-    });
 
     /* ── 2. Password visibility toggle ──────────────────────────── */
     document.addEventListener('click', function (e) {
@@ -284,6 +282,7 @@
     });
 
     document.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
         var form = e.target;
         if (!form || form.tagName !== 'FORM') return;
 
@@ -475,11 +474,16 @@
         });
 
         // Clear mobile drawer/scrim state automatically if viewport widens to desktop >= 992px
+        var navResizeRaf = null;
         window.addEventListener('resize', function () {
-            if (window.innerWidth >= 992 && (mainNav.classList.contains('show') || document.body.classList.contains('bi-nav-open'))) {
-                hideNav();
-            }
-        });
+            if (navResizeRaf !== null) return;
+            navResizeRaf = window.requestAnimationFrame(function () {
+                navResizeRaf = null;
+                if (window.innerWidth >= 992 && (mainNav.classList.contains('show') || document.body.classList.contains('bi-nav-open'))) {
+                    hideNav();
+                }
+            });
+        }, { passive: true });
     });
 
     /* ── 9. Admin Pill Bar Active Tab Auto-Center (Mobile/Tablet) ── */

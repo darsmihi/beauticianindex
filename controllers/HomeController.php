@@ -14,8 +14,17 @@ class HomeController {
         $cacheTime   = 300; // 5 minutes
 
         if ($isCacheable && file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTime) {
-            readfile($cacheFile);
-            return;
+            $cacheMtime = filemtime($cacheFile);
+            $assetMtime = max(
+                @filemtime(BASE_PATH . 'assets/css/style.css') ?: 0,
+                @filemtime(BASE_PATH . 'assets/css/mobile.css') ?: 0,
+                @filemtime(BASE_PATH . 'assets/js/main.js') ?: 0,
+                @filemtime(BASE_PATH . 'assets/js/carousels.js') ?: 0
+            );
+            if ($cacheMtime >= $assetMtime) {
+                readfile($cacheFile);
+                return;
+            }
         }
 
         if ($isCacheable) {

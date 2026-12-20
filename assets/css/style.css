@@ -1045,6 +1045,8 @@ h6 {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 .bi-adv-carousel::-webkit-scrollbar {
@@ -1415,7 +1417,11 @@ h6 {
   font-size: 1.25rem;
   cursor: pointer;
   z-index: 10;
-  transition: all 0.3s ease;
+  transition: opacity 0.24s var(--bi-ease),
+              transform 0.24s var(--bi-ease),
+              background-color 0.2s var(--bi-ease),
+              color 0.2s var(--bi-ease),
+              border-color 0.2s var(--bi-ease);
   opacity: 0;
 }
 
@@ -1512,13 +1518,12 @@ h6 {
 
 /* Search form container – floating refined Apple-style card */
 .bi-mega-search-form .row {
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(255, 255, 255, 0.985);
   border-radius: 18px;
   padding: 5px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow: 0 18px 46px rgba(68, 10, 35, .24), 0 2px 8px rgba(0, 0, 0, .06);
-  backdrop-filter: blur(12px);
 }
 
 .bi-mega-search-form .form-control,
@@ -1643,7 +1648,6 @@ h6 {
     box-shadow var(--bi-t-base) var(--bi-ease),
     border-color var(--bi-t-base) var(--bi-ease);
   cursor: pointer;
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1718,7 +1722,6 @@ h6 {
     box-shadow var(--bi-t-base) var(--bi-ease),
     border-color var(--bi-t-base) var(--bi-ease);
   overflow: hidden;
-  will-change: transform;
   position: relative;
 }
 
@@ -1774,10 +1777,8 @@ h6 {
 .bi-cat-badge {
   bottom: 10px;
   right: 10px;
-  background: rgba(30, 6, 18, .7);
+  background: rgba(28, 10, 20, .80);
   color: #fff;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .bi-stars {
@@ -2318,7 +2319,10 @@ textarea.bi-form-input {
   font-weight: 700;
   font-size: .95rem;
   border: 2px solid var(--bi-beauty-bush);
-  transition: all .25s;
+  transition: background-color .22s var(--bi-ease),
+              border-color .22s var(--bi-ease),
+              color .22s var(--bi-ease),
+              box-shadow .22s var(--bi-ease);
 }
 
 .bi-step.active .bi-step-circle {
@@ -2546,7 +2550,6 @@ textarea.bi-form-input {
   overflow-wrap: anywhere;
   word-break: break-word;
   transition: box-shadow var(--bi-t-base) var(--bi-ease), transform var(--bi-t-base) var(--bi-ease);
-  will-change: transform;
 }
 
 .bi-detail-section p {
@@ -2823,7 +2826,6 @@ textarea.bi-form-input {
   transition: transform var(--bi-t-base) var(--bi-ease),
     box-shadow var(--bi-t-base) var(--bi-ease),
     border-color var(--bi-t-base) var(--bi-ease);
-  will-change: transform;
   position: relative;
   overflow: hidden;
 }

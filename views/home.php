@@ -61,6 +61,8 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                        src="<?= UPLOAD_URL . h($ad['image']) ?>"
                        alt="<?= h($ad['title'] ?? 'Advertisement') ?>"
                        loading="<?= $i === 0 ? 'eager' : 'lazy' ?>"
+                       <?= $i === 0 ? 'fetchpriority="high"' : '' ?>
+                       decoding="async"
                        style="object-fit:<?= $imgFit ?>">
                 </picture>
               <?php if (!empty($ad['link'])): ?>
@@ -196,6 +198,7 @@ $carouselEnabled = (int)(new SettingsModel())->get('carousel_enabled', '1');
                   <img src="<?= UPLOAD_URL . h($ad['image']) ?>" 
                        alt="Advertisement" 
                        loading="lazy"
+                       decoding="async"
                        class="w-100 h-100 object-fit-cover"
                        style="min-height:220px;">
                 </picture>
@@ -508,7 +511,7 @@ if ($homeEventsEnabled && !empty($events)):
               <div class="bi-event-card h-100">
                 <?php if ($ev['image']): ?>
                   <div class="bi-event-img-wrap">
-                    <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy">
+                    <img src="<?= UPLOAD_URL . h($ev['image']) ?>" alt="<?= h($ev['name']) ?>" loading="lazy" decoding="async">
                   </div>
                 <?php else: ?>
                   <div class="bi-event-img-placeholder">
@@ -606,7 +609,7 @@ if ($homeEventsEnabled && !empty($events)):
             <div class="bi-adv-item <?= $isCenter ?>" <?= $s > 0 ? 'aria-hidden="true"' : '' ?>>
               <div class="card bi-product-card h-100 shadow-sm rounded-4 overflow-hidden position-relative mx-auto bg-white">
                 <div class="ratio ratio-1x1 bg-white">
-                  <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy">
+                  <img src="<?= UPLOAD_URL . h($p['image']) ?>" alt="<?= h($p['name']) ?>" class="w-100 h-100 object-fit-contain p-3" loading="lazy" decoding="async">
                 </div>
                 <div class="card-body d-flex flex-column text-center pt-2">
                   <h5 class="card-title fw-700 fs-6 text-dark mb-1 lh-sm" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"><?= h($p['name']) ?></h5>
@@ -617,14 +620,14 @@ if ($homeEventsEnabled && !empty($events)):
                     <div class="d-flex gap-2">
                       <?php if (!empty($p['whatsapp'])): ?>
                         <a href="<?= formatWhatsAppUrl($p['whatsapp']) ?>" 
-                           target="_blank" rel="noopener noreferrer" class="btn btn-sm w-50" style="background:#25D366;color:#fff;font-weight:600">
+                           target="_blank" rel="noopener noreferrer" class="btn btn-sm flex-fill" style="background:#25D366;color:#fff;font-weight:600">
                           <i class="bi bi-whatsapp"></i> Chat
                         </a>
                       <?php endif; ?>
                       
                       <?php if (!empty($p['phone'])): ?>
                         <a href="tel:<?= preg_replace('/[^0-9+]/', '', $p['phone']) ?>" 
-                           class="btn btn-sm w-50 btn-outline-dark fw-600">
+                           class="btn btn-sm flex-fill btn-outline-dark fw-600">
                           <i class="bi bi-telephone"></i> Call
                         </a>
                       <?php endif; ?>

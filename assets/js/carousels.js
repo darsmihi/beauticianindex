@@ -112,6 +112,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let cardW = 0;
     let oneSetW = 0;
+    let firstItemLeft = 0;
+    let currentCenterItem = null;
+    let isInViewport = true;
     let animId = null;
     let autoTimer = null;
     let resumeTimer = null;
@@ -122,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let isProgrammatic = false;
     let isSeekingDots = false;
     let initialized = false;
-    let lastActiveDot = 0;
+    let lastActiveDot = -1;
 
     function isCenterMode() {
       return useCenter && window.innerWidth >= 992;
@@ -142,6 +145,9 @@ document.addEventListener("DOMContentLoaded", function () {
     function syncDots(activeIdx) {
       if (!dots.length || setCount <= 0) return;
       const normalized = ((activeIdx % setCount) + setCount) % setCount;
+      if (normalized === lastActiveDot && dots[normalized] && dots[normalized].classList.contains("active")) {
+        return;
+      }
       lastActiveDot = normalized;
       dots.forEach(function (dot, i) {
         const isActive = i === normalized;
@@ -153,38 +159,39 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function syncDotsFromScroll() {
       if (!dots.length || cardW <= 0 || setCount <= 0) return;
-      const rawIdx = Math.round((scroller.scrollLeft + getCenterPad()) / cardW);
+      const rawIdx = Math.round((scroller.scrollLeft + getCenterPad() - firstItemLeft) / cardW);
       syncDots(rawIdx);
     }
 
     function highlightCenter(skipDotSync) {
       if (!isCenterMode()) {
-        items.forEach((it) => it.classList.remove("bi-adv-center"));
+        if (currentCenterItem) {
+          currentCenterItem.classList.remove("bi-adv-center");
+          currentCenterItem = null;
+        }
+        items.forEach(function (it) { it.classList.remove("bi-adv-center"); });
         if (!skipDotSync) syncDotsFromScroll();
         return;
       }
-      const rect = scroller.getBoundingClientRect();
-      const cx = rect.left + scroller.clientWidth / 2;
-      let best = null;
-      let bestIdx = -1;
-      let bestDist = Infinity;
-      items.forEach((item, idx) => {
-        const r = item.getBoundingClientRect();
-        const dist = Math.abs(cx - (r.left + r.width / 2));
-        item.classList.remove("bi-adv-center");
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = item;
-          bestIdx = idx;
-        }
-      });
-      if (best) best.classList.add("bi-adv-center");
+      if (cardW <= 0) {
+        if (!skipDotSync) syncDotsFromScroll();
+        return;
+      }
+      const rawIdx = Math.round((scroller.scrollLeft + getCenterPad() - firstItemLeft) / cardW);
+      const bestIdx = Math.max(0, Math.min(items.length - 1, rawIdx));
+      const best = items[bestIdx] || null;
+      if (best !== currentCenterItem) {
+        if (currentCenterItem) currentCenterItem.classList.remove("bi-adv-center");
+        items.forEach(function (it) {
+          if (it !== best && it.classList.contains("bi-adv-center")) {
+            it.classList.remove("bi-adv-center");
+          }
+        });
+        if (best) best.classList.add("bi-adv-center");
+        currentCenterItem = best;
+      }
       if (!skipDotSync) {
-        if (bestIdx >= 0 && setCount > 0) {
-          syncDots(bestIdx);
-        } else {
-          syncDotsFromScroll();
-        }
+        syncDots(setCount > 0 ? bestIdx : 0);
       }
     }
 
@@ -193,8 +200,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const second = items[1];
       if (!first) return;
 
+      firstItemLeft = first.offsetLeft;
       if (second) {
-        cardW = Math.round(second.offsetLeft - first.offsetLeft);
+        cardW = Math.round(second.offsetLeft - firstItemLeft);
       } else {
         cardW = Math.round(first.getBoundingClientRect().width);
       }
@@ -204,7 +212,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (cardW <= 0) return;
 
       oneSetW = (hasLoop && items[setCount])
-        ? Math.max(1, Math.round(items[setCount].offsetLeft - first.offsetLeft))
+        ? Math.max(1, Math.round(items[setCount].offsetLeft - firstItemLeft))
         : (hasLoop ? setCount * cardW : 0);
 
       // Start at middle copy (Set 1) so users can swipe left OR right seamlessly.
@@ -272,7 +280,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function isPaused() {
-      return isPointerDown || isHovering || isFocusInside || document.hidden || REDUCED_MOTION;
+      return isPointerDown || isHovering || isFocusInside || !isInViewport || document.hidden || REDUCED_MOTION;
     }
 
     function startAuto() {
@@ -510,6 +518,22 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
+    // Pause off-screen carousels so they never burn CPU/battery while unread
+    if ("IntersectionObserver" in window) {
+      const visObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.target !== scroller) return;
+          isInViewport = entry.isIntersecting;
+          if (!isInViewport) {
+            stopAuto();
+          } else {
+            scheduleResume();
+          }
+        });
+      }, { threshold: 0.05 });
+      visObserver.observe(scroller);
+    }
+
     // Initialize measurements & start smooth loop
     requestAnimationFrame(function () {
       measure(true);
@@ -525,7 +549,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (oldW !== cardW && hasLoop && cardW > 0) {
           scroller.style.scrollSnapType = "none";
           isProgrammatic = true;
-          scroller.scrollLeft = getItemLeft(setCount + lastActiveDot);
+          scroller.scrollLeft = getItemLeft(setCount + Math.max(0, lastActiveDot));
           scroller.style.scrollSnapType = "";
           requestAnimationFrame(() => { isProgrammatic = false; });
         }

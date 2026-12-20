@@ -167,13 +167,13 @@ $selectedCatId = $categoryId;
           ?>
           <div class="bi-list-card d-flex gap-3 mb-3 p-3 bg-white shadow-sm">
             <img src="<?= $imgS ?>" alt="<?= h($l['name']) ?>"
-                 class="bi-list-thumb rounded" width="120" height="90" loading="lazy">
-            <div class="flex-grow-1">
+                 class="bi-list-thumb rounded" width="120" height="90" loading="lazy" decoding="async">
+            <div class="flex-grow-1 min-w-0">
               <h5 class="fw-700 mb-1">
                 <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($l['slug']) ?>"
                    class="text-decoration-none text-dark"><?= h($l['name']) ?></a>
               </h5>
-              <div class="d-flex align-items-center gap-2 mb-1">
+              <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                 <?= $starsS ?>
                 <span class="text-muted small">(<?= (int)($l['review_count'] ?? 0) ?>)</span>
                 <span class="badge bg-light text-dark border small"><?= h($l['category_name']) ?></span>
@@ -182,13 +182,14 @@ $selectedCatId = $categoryId;
                 <i class="bi bi-geo-alt me-1 text-danger"></i><?= h($l['city'] ?? '') ?>
               </p>
               <div class="d-flex gap-2 flex-wrap">
+                <?php $listLid = (int)($l['listing_id'] ?? 0); ?>
                 <?php if ($l['phone']): ?>
-                  <a href="tel:<?= h($l['phone']) ?>" class="btn btn-sm fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                  <a href="tel:<?= h($l['phone']) ?>" data-lead-id="<?= $listLid ?>" data-lead-type="call" class="btn btn-sm fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                     <i class="bi bi-telephone-fill me-1"></i>Call
                   </a>
                 <?php endif; ?>
                 <?php if ($l['whatsapp']): ?>
-                  <a href="<?= formatWhatsAppUrl($l['whatsapp']) ?>"
+                  <a href="<?= formatWhatsAppUrl($l['whatsapp']) ?>" data-lead-id="<?= $listLid ?>" data-lead-type="whatsapp"
                      target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm fw-600">
                     <i class="bi bi-whatsapp me-1"></i>WhatsApp
                   </a>
