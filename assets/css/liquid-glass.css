@@ -1,0 +1,320 @@
+/**
+ * Beautician Index – Apple "Liquid Glass" Optical Layer
+ * -----------------------------------------------------------------------------
+ * Loaded globally AFTER Bootstrap, style.css, and mobile.css.
+ * Scope: Floating & overlay controls ONLY (navbars, floating bottom tab bar,
+ * sticky CTA bars, modals, dropdowns, search suggestions, toasts, tooltips, FABs).
+ * Primary page backgrounds, content cards, forms, and tables stay solid white.
+ *
+ * Performance & Apple WebKit guards:
+ * - Never animates `backdrop-filter`.
+ * - Caps mobile blur to 14px (< 768px) and desktop/tablet to 18px–20px.
+ * - Uses translateZ(0) + will-change: transform on fixed/sticky bars.
+ * - Provides crisp solid fallbacks for unsupported browsers & reduced transparency.
+ */
+
+:root {
+  --lg-blur: 14px;
+  --lg-blur-nav: 14px;
+  --lg-blur-overlay: 16px;
+  --lg-sat: 180%;
+
+  /* Adaptive translucent tints tuned for high contrast on light surfaces */
+  --lg-tint: rgba(255, 255, 255, 0.72);
+  --lg-tint-nav: rgba(255, 255, 255, 0.70);
+  --lg-tint-nav-scrolled: rgba(255, 255, 255, 0.80);
+  --lg-tint-dense: rgba(255, 255, 255, 0.82);
+  --lg-tint-pill: rgba(255, 255, 255, 0.76);
+  --lg-tint-dark-pill: rgba(28, 28, 30, 0.82);
+  --lg-tint-fallback: rgba(255, 255, 255, 0.97);
+
+  /* Specular rim lighting & elevation */
+  --lg-border-outer: rgba(255, 255, 255, 0.42);
+  --lg-hairline-tint: rgba(166, 42, 96, 0.10);
+  --lg-highlight:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.15);
+  --lg-shadow-float:
+    0 12px 34px rgba(24, 8, 16, 0.11),
+    0 2px 8px rgba(166, 42, 96, 0.07);
+  --lg-shadow-overlay:
+    0 20px 52px rgba(24, 8, 16, 0.16),
+    0 4px 12px rgba(166, 42, 96, 0.07);
+
+  /* Geometry */
+  --lg-r-squircle: 20px;
+  --lg-r-modal: 24px;
+  --lg-r-capsule: 9999px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --lg-blur: 18px;
+    --lg-blur-nav: 18px;
+    --lg-blur-overlay: 20px;
+  }
+}
+
+/* ── 1. Sticky Top Navigation Bar ─────────────────────────────────────────── */
+.navbar.bi-navbar,
+.navbar.bi-navbar.bg-white,
+.navbar.bi-navbar.bg-light {
+  background: var(--lg-tint-nav) !important;
+  background-color: var(--lg-tint-nav) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat));
+  border-bottom: 1px solid var(--lg-border-outer);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 var(--lg-hairline-tint),
+    0 4px 18px rgba(24, 8, 16, 0.04);
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.navbar.bi-navbar.scrolled,
+.navbar.bi-navbar.scrolled.bg-white,
+.navbar.bi-navbar.scrolled.bg-light {
+  background: var(--lg-tint-nav-scrolled) !important;
+  background-color: var(--lg-tint-nav-scrolled) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 -1px 0 rgba(166, 42, 96, 0.14),
+    0 8px 26px rgba(24, 8, 16, 0.07);
+}
+
+/* Preserve instant zero-lag hamburger drawer opening on mobile/tablet */
+@media (max-width: 991.98px) {
+  body.bi-nav-open .navbar.bi-navbar {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+  }
+
+  #mainNav.bi-nav-collapse.show {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--lg-hairline-tint);
+    border-radius: 0 0 var(--lg-r-modal) var(--lg-r-modal);
+    box-shadow: var(--lg-shadow-overlay);
+  }
+
+  .bi-mobile-icon-btn {
+    border-radius: var(--lg-r-capsule);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    backdrop-filter: blur(10px) saturate(150%);
+  }
+}
+
+/* ── 2. Bottom-Center Floating Tab Bar & Back-to-Top Control ──────────────── */
+.bi-floating-dock {
+  background: var(--lg-tint);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer);
+  border-radius: var(--lg-r-capsule);
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-float);
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.bi-dock-top-btn {
+  background: var(--lg-tint-pill);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer);
+  border-radius: var(--lg-r-capsule);
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-float);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-dock-top-btn:hover {
+    background: var(--bi-hibiscus);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+/* ── 3. Mobile Listing Sticky CTA Bar ─────────────────────────────────────── */
+@media (max-width: 767.98px) {
+  .bi-sticky-cta {
+    background: rgba(255, 255, 255, 0.76);
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+    border-top: 1px solid var(--lg-border-outer);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+      0 -8px 26px rgba(24, 8, 16, 0.09);
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    transform: translateZ(0);
+    will-change: transform;
+  }
+
+  .bi-sticky-cta .btn {
+    border-radius: var(--lg-r-capsule) !important;
+  }
+}
+
+/* ── 4. Dropdown Menus & Search Autocomplete Overlays ─────────────────────── */
+.dropdown-menu,
+.dropdown-menu.bg-white,
+.dropdown-menu.bg-light {
+  background: var(--lg-tint-dense);
+  background-color: var(--lg-tint-dense) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer);
+  border-radius: var(--lg-r-squircle);
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-overlay);
+}
+
+.dropdown-item {
+  border-radius: 12px;
+}
+
+.bi-autocomplete-dropdown {
+  background: var(--lg-tint-dense);
+  -webkit-backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer);
+  border-radius: var(--lg-r-squircle);
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-overlay);
+}
+
+/* ── 5. Modals (Content dialogs only; leaves promotional image popup transparent) ── */
+.modal-content:not(.bg-transparent) {
+  background: var(--lg-tint-dense);
+  background-color: var(--lg-tint-dense) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer);
+  border-radius: var(--lg-r-modal);
+  overflow: hidden;
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-overlay);
+}
+
+.modal-content:not(.bg-transparent) > .modal-header,
+.modal-content:not(.bg-transparent) > .modal-footer,
+.modal-content:not(.bg-transparent) .modal-header.bg-light,
+.modal-content:not(.bg-transparent) .modal-header.bg-white,
+.modal-content:not(.bg-transparent) .modal-footer.bg-light,
+.modal-content:not(.bg-transparent) .modal-footer.bg-white {
+  background: rgba(255, 255, 255, 0.36) !important;
+  background-color: rgba(255, 255, 255, 0.36) !important;
+  border-color: rgba(166, 42, 96, 0.10);
+}
+
+/* ── 6. Floating Carousel Pills & Popup Close Button ──────────────────────── */
+.bi-car-arrow,
+.bi-adv-nav {
+  background: var(--lg-tint-pill);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--lg-r-capsule);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 18px rgba(24, 8, 16, 0.12);
+}
+
+.bi-promo-close-btn {
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: var(--lg-r-capsule);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
+
+/* ── 7. Toasts, Popovers & Tooltips ───────────────────────────────────────── */
+.toast,
+.popover,
+.bi-toast-glass {
+  background: var(--lg-tint-dense) !important;
+  color: var(--bi-text, #1f171a);
+  -webkit-backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur-overlay)) saturate(var(--lg-sat));
+  border: 1px solid var(--lg-border-outer) !important;
+  border-radius: var(--lg-r-squircle) !important;
+  box-shadow:
+    var(--lg-highlight),
+    0 0 0 0.5px var(--lg-hairline-tint),
+    var(--lg-shadow-float) !important;
+}
+
+.bi-toast-glass.is-error {
+  color: #b42318;
+  border-color: rgba(220, 38, 38, 0.28) !important;
+}
+
+.tooltip-inner {
+  background: var(--lg-tint-dark-pill);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 6px 11px;
+}
+
+/* ── 8. Unsupported Browser & Accessibility Fallbacks ─────────────────────── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar.bi-navbar,
+  .navbar.bi-navbar.scrolled,
+  .bi-floating-dock,
+  .bi-dock-top-btn,
+  .bi-sticky-cta,
+  .dropdown-menu,
+  .bi-autocomplete-dropdown,
+  .modal-content:not(.bg-transparent),
+  .bi-car-arrow,
+  .bi-adv-nav,
+  .toast,
+  .popover,
+  .bi-toast-glass {
+    background: var(--lg-tint-fallback) !important;
+    background-color: var(--lg-tint-fallback) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .navbar.bi-navbar,
+  .navbar.bi-navbar.scrolled,
+  .bi-floating-dock,
+  .bi-dock-top-btn,
+  .bi-sticky-cta,
+  .dropdown-menu,
+  .bi-autocomplete-dropdown,
+  .modal-content:not(.bg-transparent),
+  .bi-car-arrow,
+  .bi-adv-nav,
+  .toast,
+  .popover,
+  .bi-toast-glass {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-color: var(--bi-hairline-strong, rgba(166, 42, 96, 0.18)) !important;
+  }
+
+  .tooltip-inner {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #1c1c1e !important;
+  }
+}

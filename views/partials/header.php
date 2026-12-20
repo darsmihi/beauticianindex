@@ -63,6 +63,8 @@
   <link href="<?= APP_URL ?>assets/css/style.css?v=<?= filemtime(BASE_PATH.'assets/css/style.css') ?>" rel="stylesheet">
   <!-- Mobile layer (phones & tablets) -->
   <link href="<?= APP_URL ?>assets/css/mobile.css?v=<?= filemtime(BASE_PATH.'assets/css/mobile.css') ?>" rel="stylesheet">
+  <!-- Universal Liquid Glass optical overlay layer -->
+  <link href="<?= APP_URL ?>assets/css/liquid-glass.css?v=<?= filemtime(BASE_PATH.'assets/css/liquid-glass.css') ?>" rel="stylesheet">
 
   <!-- Favicon -->
   <link rel="icon"             type="image/png" href="<?= APP_URL ?>assets/images/logo-icon.png">

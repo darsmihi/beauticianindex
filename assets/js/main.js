@@ -41,16 +41,14 @@
         if (existing) existing.remove();
         var el = document.createElement('div');
         el.id = id;
+        el.className = isError ? 'bi-toast-glass is-error' : 'bi-toast-glass';
         el.setAttribute('role', 'status');
         el.setAttribute('aria-live', 'polite');
         el.textContent = msg;
         el.style.cssText = [
             'position:fixed', 'left:50%', 'bottom:92px', 'transform:translateX(-50%)',
-            'z-index:1060', 'max-width:90vw', 'padding:10px 16px', 'border-radius:12px',
-            'font-size:13px', 'font-weight:500', 'box-shadow:0 8px 24px rgba(0,0,0,.14)',
-            'background:' + (isError ? '#fff5f5' : '#ffffff'),
-            'color:' + (isError ? '#b42318' : '#18181b'),
-            'border:1px solid ' + (isError ? '#fecdca' : 'rgba(0,0,0,.08)')
+            'z-index:1060', 'max-width:90vw', 'padding:10px 16px',
+            'font-size:13px', 'font-weight:500'
         ].join(';');
         document.body.appendChild(el);
         setTimeout(function () { if (el.parentNode) el.remove(); }, 3800);
