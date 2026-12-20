@@ -1499,7 +1499,10 @@ h6 {
     linear-gradient(150deg, #8e1e4f 0%, var(--bi-hibiscus) 46%, #cc546e 100%);
   padding: 4rem 0 5.5rem;
   position: relative;
-  overflow: hidden;
+  z-index: 30;
+  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 /* top-right soft light scatter */
@@ -1507,6 +1510,7 @@ h6 {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: radial-gradient(ellipse at 20% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 55%);
   pointer-events: none;
 }
@@ -1515,13 +1519,20 @@ h6 {
 .bi-search-hero::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: -1px;
   left: 0;
   width: 100%;
   height: 44px;
+  z-index: 1;
   background: var(--bi-bg, #f9f9fb);
   clip-path: ellipse(58% 100% at 50% 100%);
   pointer-events: none;
+}
+
+.bi-search-hero > .container-xl,
+.bi-search-hero-inner {
+  position: relative;
+  z-index: 5;
 }
 
 .bi-search-hero-inner {

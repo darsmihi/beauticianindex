@@ -510,15 +510,14 @@
 @media (max-width: 767px) {
     .bi-search-hero {
         padding-top: 2.25rem;
-        padding-bottom: 5rem;
-        /* room above wave */
+        padding-bottom: 4.75rem;
+        /* room above wave without clipping open search dropdown */
     }
 
-    /* Push wave 20px lower so Search btn is never clipped */
+    /* Keep wave flush with section bottom while overflow-y is visible */
     .bi-search-hero::after {
-        height: 36px;
-        bottom: -20px;
-        /* ← 20px lower than default */
+        height: 28px;
+        bottom: -1px;
     }
 
     .bi-search-hero-title {
