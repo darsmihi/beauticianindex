@@ -184,6 +184,186 @@
     el.style.color = color || 'var(--bi-muted)';
   }
 
+  var GEO_COORDS_KEY = 'bi_geo_coords';
+  var GEO_RESOLVED_KEY = 'bi_geo_resolved';
+
+  function getCachedCoords(maxAgeMs, maxAccMeters) {
+    try {
+      var raw = sessionStorage.getItem(GEO_COORDS_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.lat !== 'number' || typeof parsed.lon !== 'number') return null;
+      if ((Date.now() - (parsed.ts || 0)) > maxAgeMs) return null;
+      if (maxAccMeters && (typeof parsed.acc !== 'number' || parsed.acc > maxAccMeters)) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+
+  function saveCachedCoords(lat, lon, acc) {
+    try {
+      sessionStorage.setItem(GEO_COORDS_KEY, JSON.stringify({
+        lat: lat, lon: lon, acc: acc || 999, ts: Date.now()
+      }));
+    } catch (e) { }
+  }
+
+  function getCachedReverseGeo(lat, lon) {
+    try {
+      var raw = sessionStorage.getItem(GEO_RESOLVED_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      var key = lat.toFixed(3) + ',' + lon.toFixed(3);
+      if (!parsed || parsed.key !== key || !parsed.data || !parsed.data.district) return null;
+      if ((Date.now() - (parsed.ts || 0)) > 180000) return null;
+      return parsed.data;
+    } catch (e) { return null; }
+  }
+
+  function saveCachedReverseGeo(lat, lon, data) {
+    if (!data || !data.district) return;
+    try {
+      sessionStorage.setItem(GEO_RESOLVED_KEY, JSON.stringify({
+        key: lat.toFixed(3) + ',' + lon.toFixed(3),
+        data: data,
+        ts: Date.now()
+      }));
+    } catch (e) { }
+    try { sessionStorage.setItem('bi_detected_city', data.district); } catch (e) { }
+  }
+
+  function acquireChromeCoords(preferHighAccuracy, onProgress, onSuccess, onError) {
+    if (!navigator.geolocation) {
+      onError('Geolocation is not supported in this browser.');
+      return;
+    }
+    if (window.isSecureContext === false) {
+      onError('Chrome requires HTTPS for location detection. Paste your Google Maps link instead.');
+      return;
+    }
+
+    var cached = getCachedCoords(preferHighAccuracy ? 45000 : 180000, preferHighAccuracy ? 80 : 0);
+    if (cached) {
+      onSuccess({ coords: { latitude: cached.lat, longitude: cached.lon, accuracy: cached.acc } });
+      return;
+    }
+
+    function runAttempt(highAcc, allowFallback) {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          saveCachedCoords(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+          onSuccess(pos);
+        },
+        function (err) {
+          if (allowFallback && err && (err.code === 2 || err.code === 3)) {
+            if (typeof onProgress === 'function') onProgress('Switching to fast network location…');
+            runAttempt(false, false);
+            return;
+          }
+          var msg = 'Location unavailable. Please select or type manually.';
+          if (err && err.code === 1) {
+            msg = 'Location permission blocked in Chrome. Allow location in the address bar icon, or paste a Maps link.';
+          } else if (err && err.code === 3) {
+            msg = 'Location timed out. Paste a Google Maps link or choose district manually.';
+          }
+          onError(msg);
+        },
+        {
+          enableHighAccuracy: !!highAcc,
+          timeout: highAcc ? 5500 : 5000,
+          maximumAge: highAcc ? 60000 : 300000
+        }
+      );
+    }
+
+    runAttempt(preferHighAccuracy, preferHighAccuracy);
+  }
+
+  function fetchGeoJson(url, timeoutMs, externalSignal) {
+    var ctrl = new AbortController();
+    var timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; ctrl.abort(); }, timeoutMs || 7000);
+    if (externalSignal) {
+      if (externalSignal.aborted) { clearTimeout(timer); ctrl.abort(); }
+      else { externalSignal.addEventListener('abort', function () { ctrl.abort(); }, { once: true }); }
+    }
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal })
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          var data = {};
+          try { data = JSON.parse(txt); } catch (e) { }
+          if (!r.ok && !data.error) { data.error = 'Location lookup failed (' + r.status + ').'; }
+          return data;
+        });
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') {
+          return { aborted: !timedOut, error: timedOut ? 'Location server timed out. Try again or type manually.' : '' };
+        }
+        return { error: 'Network error. Type manually.' };
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function applyGeoResultToForm(d, onlyIfEmpty) {
+    if (!d || !d.district) return { state: '', district: '' };
+    var stateSelect = document.querySelector('select[name="state"]');
+    var cityEl = getCityField();
+    var curState = stateSelect ? stateSelect.value.trim() : '';
+    var curCity = cityEl ? cityEl.value.trim() : '';
+
+    if (onlyIfEmpty && curState && curCity) {
+      return { state: curState, district: curCity, skipped: true };
+    }
+
+    var targetState = (onlyIfEmpty && curState) ? curState : (d.state || '');
+    var matchedState = '';
+    var matchedDist = d.district;
+
+    if (typeof window.biSetStateAndDistrict === 'function') {
+      var res = window.biSetStateAndDistrict(targetState, d.district, d.locality || '');
+      matchedState = res.state || '';
+      matchedDist = res.district || d.district;
+    } else {
+      if (targetState && stateSelect && !curState) {
+        var lowSt = targetState.toLowerCase().replace(/\s*&\s*/g, ' and ');
+        var match = Array.from(stateSelect.options).find(function (o) {
+          return o.value.toLowerCase().replace(/\s*&\s*/g, ' and ') === lowSt;
+        });
+        if (match) {
+          stateSelect.value = match.value;
+          matchedState = match.value;
+          stateSelect.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { preserveDistrict: d.district } }));
+        }
+      }
+      applyDetectedDistrict(getCityField(), d.district);
+    }
+
+    try { sessionStorage.setItem('bi_detected_city', matchedDist); } catch (e) { }
+    return { state: matchedState || curState, district: matchedDist };
+  }
+
+  function reverseGeocodeToForm(lat, lon, onlyIfEmpty, onDone) {
+    var cachedGeo = getCachedReverseGeo(lat, lon);
+    if (cachedGeo) {
+      var appliedCached = applyGeoResultToForm(cachedGeo, onlyIfEmpty);
+      if (typeof onDone === 'function') onDone(cachedGeo, appliedCached);
+      return;
+    }
+    var proxyUrl = (window.APP_URL || '/') + 'index.php?page=geocode' +
+      '&lat=' + encodeURIComponent(lat) +
+      '&lon=' + encodeURIComponent(lon);
+
+    fetchGeoJson(proxyUrl, 7000).then(function (d) {
+      if (d && d.district) {
+        saveCachedReverseGeo(lat, lon, d);
+        var applied = applyGeoResultToForm(d, onlyIfEmpty);
+        if (typeof onDone === 'function') onDone(d, applied);
+      } else if (typeof onDone === 'function') {
+        onDone(d || {}, null);
+      }
+    });
+  }
+
   if (detectBtn && getCityField()) {
     detectBtn.addEventListener('click', function () {
       if (!navigator.geolocation) { setStatus(detectStatus, 'Geolocation not supported.', '#dc3545'); return; }
@@ -191,57 +371,34 @@
       detectBtn.disabled = true;
       setStatus(detectStatus, 'Fetching location…', 'var(--bi-sunglo)');
 
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var proxyUrl = window.APP_URL + 'index.php?page=geocode' +
-          '&lat=' + encodeURIComponent(pos.coords.latitude) +
-          '&lon=' + encodeURIComponent(pos.coords.longitude);
-
-        fetch(proxyUrl)
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (d.district) {
-              var matchedState = '';
-              if (typeof window.biSetStateAndDistrict === 'function') {
-                var res = window.biSetStateAndDistrict(d.state || '', d.district);
-                matchedState = res.state || '';
+      acquireChromeCoords(
+        false,
+        function (msg) { setStatus(detectStatus, msg, 'var(--bi-sunglo)'); },
+        function (pos) {
+          reverseGeocodeToForm(pos.coords.latitude, pos.coords.longitude, false, function (d, applied) {
+            if (applied && applied.district) {
+              if (applied.state) {
+                setStatus(detectStatus, '✓ District: ' + applied.district + ' · State: ' + applied.state, 'green');
               } else {
-                if (d.state) {
-                  var stateSelect = document.querySelector('select[name="state"]');
-                  if (stateSelect) {
-                    var lowSt = d.state.toLowerCase().replace(/\s*&\s*/g, ' and ');
-                    var match = Array.from(stateSelect.options).find(function (o) {
-                      return o.value.toLowerCase().replace(/\s*&\s*/g, ' and ') === lowSt;
-                    });
-                    if (match) {
-                      stateSelect.value = match.value;
-                      matchedState = match.value;
-                      stateSelect.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { preserveDistrict: d.district } }));
-                    }
-                  }
-                }
-                applyDetectedDistrict(getCityField(), d.district);
-              }
-              try { sessionStorage.setItem('bi_detected_city', d.district); } catch (e) { }
-
-              if (matchedState) {
-                setStatus(detectStatus, '✓ District: ' + d.district + ' · State: ' + matchedState, 'green');
-              } else {
-                setStatus(detectStatus, '✓ District: ' + d.district, 'green');
+                setStatus(detectStatus, '✓ District: ' + applied.district, 'green');
               }
             } else {
-              setStatus(detectStatus, d.error || 'Could not determine district. Type manually.', '#dc3545');
+              setStatus(detectStatus, (d && d.error) || 'Could not determine district. Type manually.', '#dc3545');
             }
-          })
-          .catch(function () { setStatus(detectStatus, 'Network error. Type manually.', '#dc3545'); })
-          .finally(function () { detectIcon.className = 'bi bi-crosshair2'; detectBtn.disabled = false; });
-      }, function () {
-        setStatus(detectStatus, 'Location denied. Type manually.', '#dc3545');
-        detectIcon.className = 'bi bi-crosshair2'; detectBtn.disabled = false;
-      }, { timeout: 10000 });
+            detectIcon.className = 'bi bi-crosshair2';
+            detectBtn.disabled = false;
+          });
+        },
+        function (errMsg) {
+          setStatus(detectStatus, errMsg, '#dc3545');
+          detectIcon.className = 'bi bi-crosshair2';
+          detectBtn.disabled = false;
+        }
+      );
     });
   }
 
-  /* ── 5. Get My Location → Map URL ──────────────────────────── */
+  /* ── 5. Get My Location & Google Maps Link Sync ────────────── */
   var getLocBtn = document.getElementById('getLocationBtn');
   var getLocIcon = document.getElementById('getLocationIcon');
   var locStatus = document.getElementById('locationStatus');
@@ -257,19 +414,95 @@
     else { mapPreview.style.display = 'none'; }
   }
 
+  function extractGoogleMapsCoords(rawUrl) {
+    if (!rawUrl) return null;
+    var decoded = rawUrl;
+    try { decoded = decodeURIComponent(rawUrl); } catch (e) { }
+    var m = decoded.match(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/) ||
+            decoded.match(/@(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/) ||
+            decoded.match(/[?&](?:q|query|ll|center|sll|destination)=(-?\d{1,3}(?:\.\d+)?)(?:,|%2C)(-?\d{1,3}(?:\.\d+)?)/);
+    if (!m) return null;
+    var lat = parseFloat(m[1]);
+    var lon = parseFloat(m[2]);
+    if (!isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    if (Math.abs(lat) < 0.00001 && Math.abs(lon) < 0.00001) return null;
+    return { lat: lat, lon: lon };
+  }
+
+  function isAllowedGoogleMapsUrl(val) {
+    return /^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.(?:com|co\.in)\/maps)/i.test(val);
+  }
+
+  var mapResolveTimer = null;
+  var mapResolveCtrl = null;
+
   if (mapUrlInp) {
     mapUrlInp.addEventListener('input', function () {
       var val = this.value.trim();
-      // When user manually edits/pastes a new Map URL, extract @lat,lng if present or clear stale coords
-      var coordMatch = val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || val.match(/[?&](?:q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (coordMatch) {
-        if (latInp) latInp.value = parseFloat(coordMatch[1]).toFixed(7);
-        if (lngInp) lngInp.value = parseFloat(coordMatch[2]).toFixed(7);
-      } else {
+      if (mapResolveTimer) { clearTimeout(mapResolveTimer); mapResolveTimer = null; }
+      if (mapResolveCtrl) { mapResolveCtrl.abort(); mapResolveCtrl = null; }
+
+      if (!val) {
         if (latInp) latInp.value = '';
         if (lngInp) lngInp.value = '';
+        showMapPreview(null);
+        setStatus(locStatus, '');
+        return;
       }
-      showMapPreview(val || null);
+
+      var coordMatch = extractGoogleMapsCoords(val);
+      if (coordMatch) {
+        var latStr = coordMatch.lat.toFixed(7);
+        var lonStr = coordMatch.lon.toFixed(7);
+        if (latInp) latInp.value = latStr;
+        if (lngInp) lngInp.value = lonStr;
+        showMapPreview(val);
+        setStatus(locStatus, '✓ Pin coordinates ready: ' + latStr + ', ' + lonStr, 'green');
+
+        var stEl = document.querySelector('select[name="state"]');
+        var ctEl = getCityField();
+        if ((stEl && !stEl.value.trim()) || (ctEl && !ctEl.value.trim())) {
+          mapResolveTimer = setTimeout(function () {
+            reverseGeocodeToForm(coordMatch.lat, coordMatch.lon, true, function (d, applied) {
+              if (applied && !applied.skipped && applied.district && detectStatus) {
+                setStatus(detectStatus, '✓ Auto-filled from Maps pin: ' + applied.district + (applied.state ? ' · ' + applied.state : ''), 'green');
+              }
+            });
+          }, 300);
+        }
+        return;
+      }
+
+      if (latInp) latInp.value = '';
+      if (lngInp) lngInp.value = '';
+      showMapPreview(val);
+
+      if (isAllowedGoogleMapsUrl(val)) {
+        setStatus(locStatus, 'Resolving Google Maps link…', 'var(--bi-sunglo)');
+        mapResolveTimer = setTimeout(function () {
+          mapResolveCtrl = new AbortController();
+          var resolveUrl = (window.APP_URL || '/') + 'index.php?page=geocode&map_url=' + encodeURIComponent(val);
+          fetchGeoJson(resolveUrl, 8000, mapResolveCtrl.signal).then(function (d) {
+            if (!d || d.aborted || mapUrlInp.value.trim() !== val) return;
+            if (typeof d.lat === 'number' && typeof d.lon === 'number') {
+              var latS = d.lat.toFixed(7);
+              var lonS = d.lon.toFixed(7);
+              if (latInp) latInp.value = latS;
+              if (lngInp) lngInp.value = lonS;
+              saveCachedReverseGeo(d.lat, d.lon, d);
+              var applied = applyGeoResultToForm(d, true);
+              setStatus(locStatus, '✓ Pin resolved from Maps link: ' + latS + ', ' + lonS, 'green');
+              if (applied && !applied.skipped && applied.district && detectStatus) {
+                setStatus(detectStatus, '✓ Auto-filled from Maps link: ' + applied.district + (applied.state ? ' · ' + applied.state : ''), 'green');
+              }
+            } else {
+              setStatus(locStatus, d.error || 'Maps link saved. Click My Location for exact GPS coordinates.', 'var(--bi-muted)');
+            }
+          });
+        }, 450);
+      } else {
+        setStatus(locStatus, '');
+      }
     });
     if (mapUrlInp.value) showMapPreview(mapUrlInp.value);
   }
@@ -279,22 +512,39 @@
       if (!navigator.geolocation) { setStatus(locStatus, 'Geolocation not supported.', '#dc3545'); return; }
       getLocIcon.className = 'bi bi-arrow-repeat spin-anim me-1';
       getLocBtn.disabled = true;
-      setStatus(locStatus, 'Getting GPS coordinates…', 'var(--bi-sunglo)');
+      setStatus(locStatus, 'Getting GPS pin…', 'var(--bi-sunglo)');
 
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var lat = pos.coords.latitude.toFixed(7);
-        var lon = pos.coords.longitude.toFixed(7);
-        if (latInp) latInp.value = lat;
-        if (lngInp) lngInp.value = lon;
-        var url = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lon;
-        if (mapUrlInp) mapUrlInp.value = url;
-        showMapPreview(url);
-        setStatus(locStatus, '✓ Location: ' + lat + ', ' + lon, 'green');
-        getLocIcon.className = 'bi bi-crosshair2 me-1'; getLocBtn.disabled = false;
-      }, function () {
-        setStatus(locStatus, 'Location denied. Paste a Maps link manually.', '#dc3545');
-        getLocIcon.className = 'bi bi-crosshair2 me-1'; getLocBtn.disabled = false;
-      }, { timeout: 10000 });
+      acquireChromeCoords(
+        true,
+        function (msg) { setStatus(locStatus, msg, 'var(--bi-sunglo)'); },
+        function (pos) {
+          var lat = pos.coords.latitude.toFixed(7);
+          var lon = pos.coords.longitude.toFixed(7);
+          if (latInp) latInp.value = lat;
+          if (lngInp) lngInp.value = lon;
+          var url = 'https://www.google.com/maps?q=' + lat + ',' + lon;
+          if (mapUrlInp) mapUrlInp.value = url;
+          showMapPreview(url);
+          setStatus(locStatus, '✓ Location pin: ' + lat + ', ' + lon, 'green');
+          getLocIcon.className = 'bi bi-crosshair2 me-1';
+          getLocBtn.disabled = false;
+
+          var stEl = document.querySelector('select[name="state"]');
+          var ctEl = getCityField();
+          if ((stEl && !stEl.value.trim()) || (ctEl && !ctEl.value.trim())) {
+            reverseGeocodeToForm(pos.coords.latitude, pos.coords.longitude, true, function (d, applied) {
+              if (applied && !applied.skipped && applied.district && detectStatus) {
+                setStatus(detectStatus, '✓ Auto-filled: ' + applied.district + (applied.state ? ' · ' + applied.state : ''), 'green');
+              }
+            });
+          }
+        },
+        function (errMsg) {
+          setStatus(locStatus, errMsg, '#dc3545');
+          getLocIcon.className = 'bi bi-crosshair2 me-1';
+          getLocBtn.disabled = false;
+        }
+      );
     });
   }
 

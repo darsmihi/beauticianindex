@@ -1687,6 +1687,13 @@ class AdminController {
         if (!empty($_GET['draft_id']) && $tableReady) {
             $loadId = (int)$_GET['draft_id'];
             $draft  = $draftMdl->getById($loadId);
+            if ($draft && !empty($draft['razorpay_order_id']) && ($draft['status'] ?? '') !== 'completed') {
+                require_once BASE_PATH . 'controllers/PaymentController.php';
+                $recon = (new PaymentController())->reconcileOrderWithRazorpay((string)$draft['razorpay_order_id'], true);
+                if ($recon['status'] === 'paid') {
+                    $draft = $draftMdl->getById($loadId);
+                }
+            }
             if ($draft) {
                 if (($draft['status'] ?? '') === 'completed') {
                     flash('That draft has already been paid & activated as a live listing and is now locked.', FLASH_WARNING);
@@ -1864,6 +1871,15 @@ class AdminController {
 
         if ($draftId > 0) {
             $existing = $draftMdl->getById($draftId);
+            if ($existing && !empty($existing['razorpay_order_id']) && ($existing['status'] ?? '') !== 'completed') {
+                $recon = (new PaymentController())->reconcileOrderWithRazorpay((string)$existing['razorpay_order_id'], false);
+                if ($recon['status'] === 'paid') {
+                    unset($_SESSION['admin_client_draft'], $_SESSION['applied_coupon_code']);
+                    flash('Client just completed payment for this draft — the listing is now LIVE!', FLASH_SUCCESS);
+                    redirect(APP_URL . 'index.php?page=admin_client_listings');
+                    return;
+                }
+            }
             if (!$existing || ($existing['status'] ?? '') === 'completed') {
                 $draftId = 0;
             }
@@ -1875,6 +1891,7 @@ class AdminController {
             $draftRecord['status'] = ($paymentMode === 'admin_pay') ? 'awaiting_payment' : 'awaiting_client';
             $draftId = $draftMdl->createDraft($draftRecord);
         }
+        $_SESSION['admin_client_draft']['_draft_id'] = $draftId;
 
         // ── SCENARIO 2: Admin/Staff Pays Now or ₹0 Free Activation ──────
         if ($paymentMode === 'admin_pay') {
@@ -2082,6 +2099,10 @@ class AdminController {
 
     public function clientOnboardingRevoke(): void {
         requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
         verifyCsrf();
         require_once BASE_PATH . 'models/ClientDraftModel.php';
 
@@ -2091,6 +2112,139 @@ class AdminController {
             $draftMdl->revokeToken($draftId);
             $this->auditLog('Revoked client onboarding link', ['draft_id' => $draftId]);
             flash('Client link revoked immediately.', FLASH_SUCCESS);
+        }
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    public function clientOnboardingSyncPayment(): void {
+        requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'controllers/PaymentController.php';
+
+        $draftId  = (int)($_POST['draft_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->getById($draftId);
+
+        if (!$draft) {
+            flash('Client onboarding record not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+        if (empty($draft['razorpay_order_id'])) {
+            flash('No Razorpay payment checkout has been started for #' . $draftId . ' yet.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        $recon = (new PaymentController())->reconcileOrderWithRazorpay((string)$draft['razorpay_order_id'], false);
+        if ($recon['status'] === 'paid') {
+            $freshDraft = $draftMdl->getById($draftId);
+            if ($freshDraft && ($freshDraft['login_mode'] ?? '') === 'google_approval' && empty($freshDraft['google_approved_at']) && ($freshDraft['payment_mode'] ?? '') === 'admin_pay') {
+                $claimToken = $draftMdl->issueToken($draftId, 7, 'completed');
+                $_SESSION['admin_generated_claim'] = [
+                    'draft_id' => $draftId,
+                    'url'      => ClientDraftModel::buildShareUrl($claimToken),
+                ];
+            }
+            $this->auditLog('Synced & verified Razorpay payment for client draft', [
+                'draft_id'   => $draftId,
+                'order_id'   => $draft['razorpay_order_id'],
+                'payment_id' => $recon['payment_id'],
+                'listing_id' => $recon['listing_id'],
+            ]);
+            flash('Verified with Razorpay: Payment is PAID (' . ($recon['payment_id'] ?: $draft['razorpay_order_id']) . ') and the listing is now LIVE!', FLASH_SUCCESS);
+        } elseif ($recon['status'] === 'failed') {
+            $errMsg = !empty($recon['error']) ? ' (' . $recon['error'] . ')' : '';
+            flash('Verified with Razorpay: Last payment attempt FAILED' . $errMsg . '. The payment link stays active so the client can retry.', FLASH_WARNING);
+        } elseif ($recon['status'] === 'api_error') {
+            flash($recon['error'] ?: 'Could not reach Razorpay right now. Please try again in a moment.', FLASH_ERROR);
+        } else {
+            flash('Verified with Razorpay: Order ' . $draft['razorpay_order_id'] . ' is still pending (no completed payment yet). Link remains active.', FLASH_INFO);
+        }
+        redirect(APP_URL . 'index.php?page=admin_client_listings');
+    }
+
+    public function clientOnboardingDelete(): void {
+        requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+        verifyCsrf();
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/ListingModel.php';
+
+        if (empty($_POST['confirm_delete'])) {
+            flash('Please confirm deletion in the verification dialog before removing a client onboarding entry.', FLASH_WARNING);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        $draftId  = (int)($_POST['draft_id'] ?? 0);
+        $draftMdl = new ClientDraftModel();
+        $draft    = $draftMdl->getById($draftId);
+        if (!$draft) {
+            flash('Client onboarding record not found.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
+        $mediaPaths       = $draftMdl->extractPayloadMediaPaths($draft['listing_payload'] ?? '');
+        $deletedListingId = null;
+
+        if (!empty($draft['listing_id'])) {
+            $lm        = new ListingModel();
+            $listingId = (int)$draft['listing_id'];
+            $listing   = $lm->getById($listingId);
+            if ($listing) {
+                foreach (['image', 'logo', 'video_path'] as $col) {
+                    if (!empty($listing[$col])) $mediaPaths[] = $listing[$col];
+                }
+                $gal = json_decode($listing['gallery'] ?? '[]', true);
+                if (is_array($gal)) {
+                    foreach ($gal as $gPath) {
+                        if (is_string($gPath) && $gPath !== '') $mediaPaths[] = $gPath;
+                    }
+                }
+                if ($lm->delete($listingId)) {
+                    $deletedListingId = $listingId;
+                }
+            }
+        }
+
+        $draftMdl->deleteDraft($draftId);
+
+        foreach (array_values(array_unique(array_filter($mediaPaths))) as $mPath) {
+            if (!$draftMdl->isMediaReferencedElsewhere($mPath, $draftId)) {
+                deleteUploadFile($mPath);
+            }
+        }
+
+        if ((int)($_SESSION['admin_client_draft']['_draft_id'] ?? 0) === $draftId) {
+            unset($_SESSION['admin_client_draft'], $_SESSION['admin_client_errors'], $_SESSION['applied_coupon_code']);
+        }
+        if ((int)($_SESSION['admin_last_activated_draft_id'] ?? 0) === $draftId) {
+            unset($_SESSION['admin_last_activated_draft_id'], $_SESSION['admin_generated_claim']);
+        }
+
+        cacheInvalidateAll();
+        $this->auditLog('Deleted client onboarding record', [
+            'draft_id'           => $draftId,
+            'business_name'      => $draft['business_name'] ?? '',
+            'deleted_listing_id' => $deletedListingId,
+            'payment_status'     => $draft['payment_status'] ?? null,
+        ]);
+
+        $bizLabel = trim((string)($draft['business_name'] ?: 'Untitled'));
+        if ($deletedListingId !== null) {
+            flash("Deleted client onboarding record #{$draftId} and its live listing (\"{$bizLabel}\"). Financial payment records remain safely preserved in Reports.", FLASH_SUCCESS);
+        } else {
+            flash("Deleted client onboarding draft #{$draftId} (\"{$bizLabel}\") and disabled its link.", FLASH_SUCCESS);
         }
         redirect(APP_URL . 'index.php?page=admin_client_listings');
     }

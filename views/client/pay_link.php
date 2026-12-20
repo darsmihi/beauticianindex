@@ -148,6 +148,22 @@ include BASE_PATH . 'views/partials/header.php';
             <p class="text-muted small mb-0">Prepared for <?= h($draft['client_name'] ?: ($pending['applicant_name'] ?? '')) ?></p>
           </div>
 
+          <?php
+            $prevPaySt = (string)($draft['payment_status'] ?? '');
+            if ($prevPaySt === 'failed'):
+          ?>
+            <div class="alert alert-warning border-warning small mb-3">
+              <i class="bi bi-arrow-repeat me-1"></i>
+              <strong>Previous payment was not completed.</strong>
+              Your listing profile is still saved and this link remains active — you can safely retry below.
+            </div>
+          <?php elseif ($prevPaySt === 'created' && !empty($draft['razorpay_order_id'])): ?>
+            <div class="alert alert-info small mb-3">
+              <i class="bi bi-info-circle me-1"></i>
+              Your earlier checkout was interrupted or cancelled before completion. If any amount was debited, wait 1 minute and refresh this page; otherwise proceed below to finish payment.
+            </div>
+          <?php endif; ?>
+
           <?php if ($couponNotice): ?>
             <div class="alert alert-warning small mb-3"><?= h($couponNotice) ?></div>
           <?php endif; ?>

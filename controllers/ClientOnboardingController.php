@@ -56,6 +56,23 @@ class ClientOnboardingController {
         }
 
         $status  = (string)($draft['status'] ?? '');
+
+        // Auto-reconcile if Razorpay already captured payment while browser lost internet / before webhook
+        if (
+            !empty($draft['razorpay_order_id']) &&
+            in_array($status, ['awaiting_client', 'awaiting_payment'], true) &&
+            ($draft['payment_status'] ?? '') !== 'paid'
+        ) {
+            $recon = (new PaymentController())->reconcileOrderWithRazorpay((string)$draft['razorpay_order_id'], true);
+            if ($recon['status'] === 'paid' || $recon['status'] === 'failed') {
+                $refreshed = $draftMdl->findByRawToken($rawToken);
+                if ($refreshed) {
+                    $draft  = $refreshed;
+                    $status = (string)($draft['status'] ?? '');
+                }
+            }
+        }
+
         $expired = !empty($draft['is_token_expired']) || $status === 'expired';
 
         if ($status === 'revoked') {

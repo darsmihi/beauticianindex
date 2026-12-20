@@ -507,9 +507,12 @@ class PaymentController {
             Logger::payment('INFO', 'Webhook processed', ['event' => $event, 'order_id' => $orderId, 'payment_id' => $paymentId]);
         }
 
-        // If user_id is already attached (logged-in checkout where browser closed), activate listing immediately
+        // If user_id is already attached (logged-in or client onboarding checkout where browser closed), activate listing immediately
         if (!empty($payment['user_id']) && empty($payment['listing_id'])) {
-            $pm->finalizePaidOrder($orderId, (int)$payment['user_id']);
+            $fRes = $pm->finalizePaidOrder($orderId, (int)$payment['user_id']);
+            if (!empty($fRes['ok']) && empty($fRes['already_linked'])) {
+                $this->notifyDraftActivatedIfClientLink($payment, (int)$fRes['listing_id']);
+            }
         }
 
         echo json_encode(['ok' => true, 'order_id' => $orderId]);
@@ -703,19 +706,13 @@ class PaymentController {
         }
 
         // Scenario 1: Client completed payment via private portal link
-        $clientEmail = (string)($draft['approved_email'] ?? $draft['client_email'] ?? '');
-        if ($clientEmail !== '' && empty($res['already_linked'])) {
-            try {
-                MailHelper::sendClientListingActivated(
-                    $clientEmail,
-                    (string)($draft['client_name'] ?? $bizName),
-                    $bizName,
-                    $listingUrl,
-                    APP_URL . 'index.php?page=dashboard'
-                );
-            } catch (Throwable $e) {
-                // Non-fatal: never block post-payment redirect on mail transport
-            }
+        if (empty($res['already_linked'])) {
+            $this->notifyDraftActivatedIfClientLink(
+                ['temp_listing_data' => json_encode($tempData)],
+                $listingId,
+                $draft ?: null,
+                $listingUrl
+            );
         }
 
         flash('🎉 Payment successful! Your listing is now live.', FLASH_SUCCESS);
@@ -788,6 +785,34 @@ class PaymentController {
         $pm       = new PaymentModel();
         $draftMdl = new ClientDraftModel();
 
+        // Reconcile any previously created Razorpay order on this draft first (prevents double payment if net dropped)
+        $existingDraft   = $draftMdl->getById($draftId);
+        $reusableOrderId = null;
+        if ($existingDraft && !empty($existingDraft['razorpay_order_id']) && ($existingDraft['status'] ?? '') !== 'completed') {
+            $prevOrderId = (string)$existingDraft['razorpay_order_id'];
+            $recon       = $this->reconcileOrderWithRazorpay($prevOrderId, false);
+            if ($recon['status'] === 'paid') {
+                $paidRow = $pm->getByOrderId($prevOrderId);
+                if ($paidRow) {
+                    $paidTemp = json_decode($paidRow['temp_listing_data'] ?? '{}', true) ?: $listingData;
+                    $this->finalizeClientOnboardingOrder($prevOrderId, $paidRow, $paidTemp);
+                    return ['ok' => true, 'finalized' => true];
+                }
+            } elseif ($recon['status'] === 'created') {
+                $prevOrder = $pm->getByOrderId($prevOrderId);
+                $prevAgeOk = $prevOrder && !empty($prevOrder['created_at']) && strtotime((string)$prevOrder['created_at']) > (time() - 1800);
+                if (
+                    $prevOrder &&
+                    ($prevOrder['status'] ?? '') === 'created' &&
+                    (int)($prevOrder['amount'] ?? -1) === $finalAmountPaise &&
+                    (int)($prevOrder['user_id'] ?? 0) === $ownerUserId &&
+                    $prevAgeOk
+                ) {
+                    $reusableOrderId = $prevOrderId;
+                }
+            }
+        }
+
         // ₹0 Free Enrollment (e.g. 100% off coupon)
         if ($finalAmountPaise === 0) {
             $freeOrderId = $pm->createFreeOrder([
@@ -835,36 +860,42 @@ class PaymentController {
             return ['ok' => true, 'finalized' => true];
         }
 
-        // Live Razorpay Order creation
-        $orderData = [
-            'amount'   => $finalAmountPaise,
-            'currency' => 'INR',
-            'receipt'  => 'bi_d' . $draftId . '_' . time(),
-            'notes'    => [
-                'purpose'  => 'Beautician Index Listing Fee',
-                'draft_id' => (string)$draftId,
-                'channel'  => $channel,
-            ],
-        ];
-        $response = $this->razorpayCreateOrder($orderData);
-        if (!$response || empty($response['id'])) {
-            if (class_exists('Logger')) {
-                Logger::payment('ERROR', 'Razorpay client onboarding order creation failed', [
-                    'draft_id'     => $draftId,
-                    'amount_paise' => $finalAmountPaise,
-                ]);
+        // Reuse pending created order of exact same amount & user (prevents duplicate orders on browser refresh/retry)
+        if ($reusableOrderId !== null) {
+            $razorpayOrderId = $reusableOrderId;
+            $pm->updateTempListingData($razorpayOrderId, $listingData);
+        } else {
+            // Live Razorpay Order creation
+            $orderData = [
+                'amount'   => $finalAmountPaise,
+                'currency' => 'INR',
+                'receipt'  => 'bi_d' . $draftId . '_' . time(),
+                'notes'    => [
+                    'purpose'  => 'Beautician Index Listing Fee',
+                    'draft_id' => (string)$draftId,
+                    'channel'  => $channel,
+                ],
+            ];
+            $response = $this->razorpayCreateOrder($orderData);
+            if (!$response || empty($response['id'])) {
+                if (class_exists('Logger')) {
+                    Logger::payment('ERROR', 'Razorpay client onboarding order creation failed', [
+                        'draft_id'     => $draftId,
+                        'amount_paise' => $finalAmountPaise,
+                    ]);
+                }
+                return ['ok' => false, 'error' => 'Unable to create Razorpay payment order right now. Please try again.'];
             }
-            return ['ok' => false, 'error' => 'Unable to create Razorpay payment order right now. Please try again.'];
-        }
 
-        $razorpayOrderId = $response['id'];
-        $pm->create([
-            'user_id'           => $ownerUserId,
-            'razorpay_order_id' => $razorpayOrderId,
-            'amount'            => $finalAmountPaise,
-            'currency'          => 'INR',
-            'temp_listing_data' => $listingData,
-        ]);
+            $razorpayOrderId = $response['id'];
+            $pm->create([
+                'user_id'           => $ownerUserId,
+                'razorpay_order_id' => $razorpayOrderId,
+                'amount'            => $finalAmountPaise,
+                'currency'          => 'INR',
+                'temp_listing_data' => $listingData,
+            ]);
+        }
         $draftMdl->attachOrderId($draftId, $razorpayOrderId, 'awaiting_payment');
 
         if (class_exists('Logger')) {
@@ -896,6 +927,219 @@ class PaymentController {
         return ['ok' => true, 'rendered' => true];
     }
 
+    /**
+     * Checks live Razorpay Order status via REST API (/v1/orders/{id}/payments) and
+     * finalizes any captured payment missed due to browser net loss or webhook delay.
+     *
+     * @return array{checked:bool,status:string,finalized:bool,listing_id:?int,payment_id:?string,error:?string}
+     */
+    public function reconcileOrderWithRazorpay(string $orderId, bool $useThrottle = true): array {
+        $out = [
+            'checked'    => false,
+            'status'     => 'skipped',
+            'finalized'  => false,
+            'listing_id' => null,
+            'payment_id' => null,
+            'error'      => null,
+        ];
+        if (
+            $orderId === '' ||
+            str_starts_with($orderId, 'FREE_') ||
+            str_starts_with($orderId, 'DEV_SIM_')
+        ) {
+            return $out;
+        }
+
+        $pm      = new PaymentModel();
+        $payment = $pm->getByOrderId($orderId);
+        if (!$payment) {
+            $out['status'] = 'not_found';
+            return $out;
+        }
+
+        $tempData = json_decode($payment['temp_listing_data'] ?? '{}', true);
+        if (!is_array($tempData)) $tempData = [];
+        $ownerId  = (int)($payment['user_id'] ?? $tempData['client_user_id'] ?? 0);
+        if ($ownerId <= 0 && !empty($tempData['client_draft_id'])) {
+            require_once BASE_PATH . 'models/ClientDraftModel.php';
+            $dRow = (new ClientDraftModel())->getById((int)$tempData['client_draft_id']);
+            if ($dRow && !empty($dRow['approved_user_id'])) {
+                $ownerId = (int)$dRow['approved_user_id'];
+            }
+        }
+
+        if (($payment['status'] ?? '') === 'paid') {
+            $out['status']     = 'paid';
+            $out['payment_id'] = $payment['razorpay_payment_id'] ?? null;
+            $out['listing_id'] = !empty($payment['listing_id']) ? (int)$payment['listing_id'] : null;
+            if (empty($payment['listing_id']) && $ownerId > 0) {
+                $fRes = $pm->finalizePaidOrder($orderId, $ownerId);
+                if (!empty($fRes['ok'])) {
+                    $out['finalized']  = true;
+                    $out['listing_id'] = (int)$fRes['listing_id'];
+                    if (empty($fRes['already_linked'])) {
+                        $this->notifyDraftActivatedIfClientLink($payment, (int)$fRes['listing_id']);
+                    }
+                }
+            }
+            return $out;
+        }
+
+        if (!$this->hasRazorpayCredentials()) {
+            return $out;
+        }
+
+        $cacheKey = 'rzp_sync_' . md5($orderId);
+        if ($useThrottle && function_exists('cacheGet') && cacheGet($cacheKey, 6) !== null) {
+            $out['status'] = (string)($payment['status'] ?? 'created');
+            return $out;
+        }
+
+        $resp = $this->razorpayGetOrderPayments($orderId);
+        if ($resp === null) {
+            $out['status'] = 'api_error';
+            $out['error']  = 'Could not reach Razorpay to verify status right now.';
+            return $out;
+        }
+
+        if (function_exists('cacheSet')) {
+            cacheSet($cacheKey, ['ts' => time()]);
+        }
+        $out['checked'] = true;
+
+        $items          = is_array($resp['items'] ?? null) ? $resp['items'] : [];
+        $expectedAmount = (int)($payment['amount'] ?? 0);
+        $captured       = null;
+        $hasNonFailed   = false;
+        $lastFailReason = '';
+
+        foreach ($items as $item) {
+            $st = (string)($item['status'] ?? '');
+            if ($st === 'captured') {
+                $amt = (int)($item['amount'] ?? 0);
+                $cur = strtoupper((string)($item['currency'] ?? 'INR'));
+                if ($amt >= $expectedAmount && $cur === 'INR') {
+                    $captured = $item;
+                    break;
+                }
+            } elseif ($st === 'failed') {
+                if ($lastFailReason === '') {
+                    $lastFailReason = trim((string)($item['error_description'] ?? $item['error_reason'] ?? ''));
+                }
+            } else {
+                $hasNonFailed = true;
+            }
+        }
+
+        if ($captured !== null) {
+            $pid  = (string)$captured['id'];
+            $paid = $pm->markPaidAndRecordCoupon($orderId, $pid, 'RZP_API_RECONCILED');
+            $out['status']     = 'paid';
+            $out['payment_id'] = $pid;
+
+            if ($paid && $ownerId > 0) {
+                $fRes = $pm->finalizePaidOrder($orderId, $ownerId);
+                if (!empty($fRes['ok'])) {
+                    $out['finalized']  = true;
+                    $out['listing_id'] = (int)$fRes['listing_id'];
+                    if (empty($fRes['already_linked'])) {
+                        $this->notifyDraftActivatedIfClientLink($paid, (int)$fRes['listing_id']);
+                    }
+                }
+            }
+            if (class_exists('Logger')) {
+                Logger::payment('INFO', 'Razorpay order reconciled cleanly from Orders API', [
+                    'order_id'   => $orderId,
+                    'payment_id' => $pid,
+                    'listing_id' => $out['listing_id'],
+                ]);
+            }
+            return $out;
+        }
+
+        if (!empty($items) && !$hasNonFailed) {
+            $pm->markFailed($orderId);
+            $out['status']     = 'failed';
+            $out['payment_id'] = (string)($items[0]['id'] ?? '');
+            $out['error']      = $lastFailReason !== '' ? $lastFailReason : null;
+            return $out;
+        }
+
+        $out['status'] = (string)($payment['status'] ?? 'created');
+        return $out;
+    }
+
+    private function notifyDraftActivatedIfClientLink(
+        array $paymentRow,
+        int $listingId,
+        ?array $draftOverride = null,
+        ?string $listingUrlOverride = null
+    ): void {
+        $tempData = json_decode((string)($paymentRow['temp_listing_data'] ?? '{}'), true);
+        if (!is_array($tempData) || empty($tempData['client_draft_id'])) {
+            return;
+        }
+        if (($tempData['onboarding_channel'] ?? 'client_link') !== 'client_link') {
+            return;
+        }
+
+        require_once BASE_PATH . 'models/ClientDraftModel.php';
+        require_once BASE_PATH . 'models/ListingModel.php';
+        require_once BASE_PATH . 'helpers/MailHelper.php';
+
+        $draftId = (int)$tempData['client_draft_id'];
+        $draft   = $draftOverride ?? (new ClientDraftModel())->getById($draftId);
+        if (!$draft) return;
+
+        $clientEmail = (string)($draft['approved_email'] ?: ($draft['client_email'] ?? ''));
+        if ($clientEmail === '') return;
+
+        $bizName = (string)($tempData['display_name'] ?? $tempData['name'] ?? ($draft['business_name'] ?? 'Listing'));
+        $listingUrl = $listingUrlOverride;
+        if (!$listingUrl) {
+            $listing = (new ListingModel())->getById($listingId);
+            $listingUrl = ($listing && !empty($listing['slug']))
+                ? APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug'])
+                : APP_URL . 'index.php?page=search';
+        }
+
+        try {
+            MailHelper::sendClientListingActivated(
+                $clientEmail,
+                (string)($draft['client_name'] ?? $bizName),
+                $bizName,
+                $listingUrl,
+                APP_URL . 'index.php?page=dashboard'
+            );
+        } catch (Throwable $e) {
+            // Non-fatal: never block activation flow on mail transport
+        }
+    }
+
+    protected function hasRazorpayCredentials(): bool {
+        return defined('RAZORPAY_KEY_ID') && RAZORPAY_KEY_ID !== '' &&
+               defined('RAZORPAY_KEY_SECRET') && RAZORPAY_KEY_SECRET !== '';
+    }
+
+    protected function razorpayGetOrderPayments(string $orderId): ?array {
+        $ch = curl_init('https://api.razorpay.com/v1/orders/' . rawurlencode($orderId) . '/payments');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_USERPWD        => RAZORPAY_KEY_ID . ':' . RAZORPAY_KEY_SECRET,
+            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+        ]);
+        $resp = curl_exec($ch);
+        $err  = curl_error($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($err || $code < 200 || $code >= 300) return null;
+        return json_decode($resp, true) ?: null;
+    }
+
     private function razorpayCreateOrder(array $data): ?array {
         $ch = curl_init('https://api.razorpay.com/v1/orders');
         curl_setopt_array($ch, [
@@ -903,6 +1147,8 @@ class PaymentController {
             CURLOPT_POST           => true,
             CURLOPT_TIMEOUT        => 15,
             CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERPWD        => RAZORPAY_KEY_ID . ':' . RAZORPAY_KEY_SECRET,
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_POSTFIELDS     => json_encode($data),

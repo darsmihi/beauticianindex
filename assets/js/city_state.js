@@ -64,8 +64,87 @@ document.addEventListener('DOMContentLoaded', function () {
         'dadra & nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu',
         'daman & diu': 'Dadra and Nagar Haveli and Daman and Diu',
         'nct of delhi': 'Delhi',
-        'new delhi': 'Delhi'
+        'national capital territory of delhi': 'Delhi',
+        'new delhi': 'Delhi',
+        'daman and diu': 'Dadra and Nagar Haveli and Daman and Diu',
+        'dadra and nagar haveli': 'Dadra and Nagar Haveli and Daman and Diu',
+        'telengana': 'Telangana'
     };
+
+    var DISTRICT_ALIASES = {
+        'trivandrum': 'Thiruvananthapuram',
+        'calicut': 'Kozhikode',
+        'trichur': 'Thrissur',
+        'quilon': 'Kollam',
+        'alleppey': 'Alappuzha',
+        'palghat': 'Palakkad',
+        'cannanore': 'Kannur',
+        'kochi': 'Ernakulam',
+        'cochin': 'Ernakulam',
+        'ernakulam district': 'Ernakulam',
+        'bangalore': 'Bengaluru (Bangalore) Urban',
+        'bangalore urban': 'Bengaluru (Bangalore) Urban',
+        'bengaluru urban': 'Bengaluru (Bangalore) Urban',
+        'bengaluru': 'Bengaluru (Bangalore) Urban',
+        'bangalore rural': 'Bengaluru (Bangalore) Rural',
+        'bengaluru rural': 'Bengaluru (Bangalore) Rural',
+        'mysore': 'Mysuru (Mysore)',
+        'mysuru': 'Mysuru (Mysore)',
+        'belgaum': 'Belagavi (Belgaum)',
+        'belagavi': 'Belagavi (Belgaum)',
+        'bellary': 'Ballari (Bellary)',
+        'ballari': 'Ballari (Bellary)',
+        'bijapur': 'Vijayapura (Bijapur)',
+        'vijayapura': 'Vijayapura (Bijapur)',
+        'gulbarga': 'Kalaburagi (Gulbarga)',
+        'kalaburagi': 'Kalaburagi (Gulbarga)',
+        'hubli': 'Dharwad',
+        'hubballi': 'Dharwad',
+        'hubli-dharwad': 'Dharwad',
+        'mangalore': 'Dakshina Kannada',
+        'mangaluru': 'Dakshina Kannada',
+        'shivamogga': 'Shivamogga (Shimoga)',
+        'shimoga': 'Shivamogga (Shimoga)',
+        'tumkur': 'Tumakuru (Tumkur)',
+        'tumakuru': 'Tumakuru (Tumkur)',
+        'chikmagalur': 'Chikkamagaluru (Chikmagalur)',
+        'chikkamagaluru': 'Chikkamagaluru (Chikmagalur)',
+        'gurgaon': 'Gurugram (Gurgaon)',
+        'gurugram': 'Gurugram (Gurgaon)',
+        'mewat': 'Nuh',
+        'pondicherry': 'Puducherry',
+        'madras': 'Chennai',
+        'greater chennai': 'Chennai',
+        'bombay': 'Mumbai City',
+        'mumbai': 'Mumbai Suburban',
+        'mumbai city': 'Mumbai City',
+        'mumbai suburban': 'Mumbai Suburban',
+        'calcutta': 'Kolkata',
+        'baroda': 'Vadodara',
+        'poona': 'Pune',
+        'benares': 'Varanasi',
+        'banaras': 'Varanasi',
+        'prayagraj': 'Allahabad',
+        'ayodhya': 'Faizabad',
+        'gauhati': 'Kamrup Metropolitan',
+        'guwahati': 'Kamrup Metropolitan',
+        'trichy': 'Tiruchirappalli',
+        'tiruchirapalli': 'Tiruchirappalli',
+        'tuticorin': 'Thoothukudi (Tuticorin)',
+        'thoothukudi': 'Thoothukudi (Tuticorin)',
+        'noida': 'Gautam Buddha Nagar',
+        'greater noida': 'Gautam Buddha Nagar',
+        'mohali': 'Sahibzada Ajit Singh Nagar (Mohali)',
+        'warangal': 'Warangal (Urban)',
+        'secunderabad': 'Hyderabad'
+    };
+
+    function cleanAdminText(s) {
+        return String(s || '')
+            .replace(/\s+(district|dist\.?|taluk|taluka|tehsil|mandal|sub-?division|division)$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
 
     function findCanonicalState(val) {
         if (!val) return '';
@@ -89,7 +168,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function matchesDistrict(optionVal, targetVal) {
         if (!optionVal || !targetVal) return false;
         var a = optionVal.trim().toLowerCase();
-        var b = targetVal.trim().toLowerCase();
+        var cleaned = cleanAdminText(targetVal);
+        var b = cleaned.toLowerCase();
+        var aliased = DISTRICT_ALIASES[b] ? DISTRICT_ALIASES[b].toLowerCase() : '';
+        if (aliased) return a === aliased;
         if (a === b) return true;
         if (normalizeText(a) === normalizeText(b)) return true;
         if (a.indexOf('(' + b + ')') !== -1) return true;
@@ -250,8 +332,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return false;
     }
 
-    // Expose helper so listing_form.js GPS Detect can reliably apply detected state + district
-    window.biSetStateAndDistrict = function (stateName, districtName) {
+    // Expose helper so listing_form.js GPS Detect / Google Maps sync can reliably apply detected state + district
+    window.biSetStateAndDistrict = function (stateName, districtName, localityName) {
         var canonState = findCanonicalState(stateName);
         var matchedState = '';
         if (canonState && stateSelects.length > 0) {
@@ -267,7 +349,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 stateSelects.forEach(function (s) { s.value = matchedState; });
             }
         }
-        updateDistricts(matchedState || (stateSelects[0] ? stateSelects[0].value : ''), districtName || '');
-        return { state: matchedState, district: districtName || '' };
+        var targetState = matchedState || (stateSelects[0] ? stateSelects[0].value : '');
+        var chosenDist = cleanAdminText(districtName || '');
+        if ((!chosenDist || (targetState && !matchesDistrictInState(targetState, chosenDist))) && localityName) {
+            var cleanLoc = cleanAdminText(localityName);
+            if (!targetState || matchesDistrictInState(targetState, cleanLoc) || !chosenDist) {
+                chosenDist = cleanLoc;
+            }
+        }
+        updateDistricts(targetState, chosenDist);
+        var finalDist = (districtSelect.value && districtSelect.value !== CUSTOM_VALUE) ? districtSelect.value : chosenDist;
+        return { state: matchedState, district: finalDist || '' };
     };
 });

@@ -815,6 +815,16 @@ switch ($page) {
         (new AdminController())->clientOnboardingRevoke();
         break;
 
+    case 'admin_client_sync_payment':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingSyncPayment();
+        break;
+
+    case 'admin_client_delete':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->clientOnboardingDelete();
+        break;
+
     // ── Client Onboarding Private Portal ──────────────────────
     case 'client_pay':
         require_once BASE_PATH . 'controllers/ClientOnboardingController.php';

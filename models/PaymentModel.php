@@ -121,6 +121,13 @@ class PaymentModel {
         return $stmt->execute([$listingId, $userId, $orderId]);
     }
 
+    public function updateTempListingData(string $orderId, array $listingData): bool {
+        $stmt = $this->db->prepare(
+            'UPDATE payments_tbl SET temp_listing_data = ? WHERE razorpay_order_id = ? AND status = "created"'
+        );
+        return $stmt->execute([json_encode($listingData, JSON_UNESCAPED_UNICODE), $orderId]);
+    }
+
     /**
      * Marks a payment as paid and atomically records coupon usage once (inside a transaction).
      * Safe to call repeatedly from both browser callback and Razorpay webhook.

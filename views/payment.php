@@ -34,7 +34,15 @@ include BASE_PATH . 'views/partials/header.php';
             </div>
 
             <div id="rzpDismissNotice" class="alert alert-warning py-2 px-3 small text-start mb-3 d-none" role="alert">
-              <i class="bi bi-info-circle me-1"></i>Payment window closed. Your order is still ready — click <strong>Pay Securely</strong> below to retry.
+              <i class="bi bi-info-circle me-1"></i>Payment window closed. Your link &amp; order are still active — click <strong>Pay Securely</strong> below to retry.
+            </div>
+            <div id="rzpFailNotice" class="alert alert-danger py-2 px-3 small text-start mb-3 d-none" role="alert"></div>
+            <div id="rzpOfflineNotice" class="alert alert-warning py-2 px-3 small text-start mb-3 d-none" role="alert">
+              <i class="bi bi-wifi-off me-1"></i><span id="rzpOfflineMsg">Internet connection unavailable. Once reconnected, reload checkout or tap Pay Securely again — your link stays valid.</span>
+              <div class="mt-2"><button type="button" class="btn btn-sm btn-outline-dark fw-600" onclick="window.location.reload()">Reload Checkout</button></div>
+            </div>
+            <div id="rzpVerifyingNotice" class="alert alert-success py-2 px-3 small text-start mb-3 d-none" role="status">
+              <i class="bi bi-arrow-repeat spin-anim me-1"></i><strong>Payment received!</strong> Verifying and activating your listing — please wait…
             </div>
 
             <!-- Value inclusions -->

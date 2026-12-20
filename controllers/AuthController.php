@@ -756,16 +756,19 @@ class AuthController {
             ]);
         }
 
-        if (!isAdmin()) {
+        if (($draft['status'] ?? '') === 'completed') {
+            if (!isAdmin()) {
+                loginUser($targetUser);
+            } else {
+                $_SESSION['client_portal_verified'][$draftId] = (int)$targetUser['user_id'];
+            }
+            flash("Google Sign-In ({$googleEmail}) is now connected to your live listing!", FLASH_SUCCESS);
+        } elseif (!isAdmin()) {
             loginUser($targetUser);
             flash("Google Sign-In approved ({$googleEmail})! Complete payment below to publish your listing.", FLASH_SUCCESS);
         } else {
             $_SESSION['client_portal_verified'][$draftId] = (int)$targetUser['user_id'];
             flash("Google account ({$googleEmail}) approved for this client draft (your Admin session was kept active).", FLASH_SUCCESS);
-        }
-
-        if (($draft['status'] ?? '') === 'completed') {
-            flash("Google Sign-In ({$googleEmail}) is now connected to your live listing!", FLASH_SUCCESS);
         }
 
         redirect($backUrl);

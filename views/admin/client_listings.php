@@ -406,12 +406,41 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                       <?php endif; ?>
                     </td>
                     <td>
+                      <?php
+                        $payStatus = (string)($d['payment_status'] ?? '');
+                        $payAmtRs  = isset($d['payment_amount']) && $d['payment_amount'] !== null
+                            ? number_format(((int)$d['payment_amount']) / 100)
+                            : null;
+                      ?>
                       <span class="badge <?= $badgeCls ?>"><?= h($badgeLbl) ?></span>
                       <?php if (!empty($d['applied_coupon_code'])): ?>
                         <div class="text-primary fw-600 mt-1"><i class="bi bi-ticket-perforated me-1"></i><?= h($d['applied_coupon_code']) ?></div>
                       <?php endif; ?>
-                      <?php if (!empty($d['payment_amount']) || (string)($d['payment_status'] ?? '') === 'paid'): ?>
-                        <div class="text-success mt-1">₹<?= number_format(((int)$d['payment_amount']) / 100) ?> (<?= h($d['payment_status'] ?: 'paid') ?>)</div>
+                      <?php if ($payStatus === 'paid' || $st === 'completed'): ?>
+                        <div class="mt-1">
+                          <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            <i class="bi bi-check-circle-fill me-1"></i><?= ($payAmtRs !== null && $payAmtRs !== '0') ? 'Paid ₹' . $payAmtRs : 'Paid (₹0 Free)' ?>
+                          </span>
+                        </div>
+                        <?php if (!empty($d['payment_txn_id'])): ?>
+                          <div class="text-muted font-monospace mt-1" style="font-size:.7rem" title="Razorpay Payment ID"><?= h($d['payment_txn_id']) ?></div>
+                        <?php endif; ?>
+                      <?php elseif ($payStatus === 'failed'): ?>
+                        <div class="mt-1">
+                          <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            <i class="bi bi-x-octagon me-1"></i>Payment Failed<?= $payAmtRs !== null ? ' (₹' . $payAmtRs . ')' : '' ?>
+                          </span>
+                        </div>
+                        <div class="text-muted" style="font-size:.72rem">Link stays active for retry</div>
+                      <?php elseif ($payStatus === 'created' && !empty($d['razorpay_order_id'])): ?>
+                        <div class="mt-1">
+                          <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                            <i class="bi bi-wifi-off me-1"></i>Checkout Pending<?= $payAmtRs !== null ? ' (₹' . $payAmtRs . ')' : '' ?>
+                          </span>
+                        </div>
+                        <div class="text-muted" style="font-size:.72rem">Interrupted or net dropped — click Verify Pay or retry</div>
+                      <?php else: ?>
+                        <div class="text-muted mt-1" style="font-size:.73rem"><i class="bi bi-clock me-1"></i>Unpaid · Not checked out</div>
                       <?php endif; ?>
                     </td>
                     <td>
@@ -424,6 +453,15 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                     <td class="text-end pe-3">
                       <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
                         <?php if ($st !== 'completed'): ?>
+                          <?php if (!empty($d['razorpay_order_id'])): ?>
+                            <form action="<?= APP_URL ?>index.php?page=admin_client_sync_payment" method="POST" class="d-inline">
+                              <?= csrfField() ?>
+                              <input type="hidden" name="draft_id" value="<?= (int)$d['draft_id'] ?>">
+                              <button type="submit" class="btn btn-sm btn-outline-dark" title="Verify Payment Status with Razorpay">
+                                <i class="bi bi-arrow-repeat me-1"></i>Verify Pay
+                              </button>
+                            </form>
+                          <?php endif; ?>
                           <a href="<?= APP_URL ?>index.php?page=admin_client_listings&draft_id=<?= (int)$d['draft_id'] ?>&step=5"
                              class="btn btn-sm btn-outline-secondary" title="Edit Draft & Coupon">
                             <i class="bi bi-pencil"></i>
@@ -449,8 +487,8 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                                   onsubmit="return confirm('Revoke this client payment link immediately?');">
                               <?= csrfField() ?>
                               <input type="hidden" name="draft_id" value="<?= (int)$d['draft_id'] ?>">
-                              <button type="submit" class="btn btn-sm btn-outline-danger" title="Revoke Link">
-                                <i class="bi bi-x-circle"></i>
+                              <button type="submit" class="btn btn-sm btn-outline-warning" title="Disable Link (Keep Record)">
+                                <i class="bi bi-slash-circle"></i>
                               </button>
                             </form>
                           <?php endif; ?>
@@ -480,6 +518,15 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                             <?php endif; ?>
                           <?php endif; ?>
                         <?php endif; ?>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger bi-delete-draft-btn"
+                                title="Delete Client Onboarding Record"
+                                data-draft-id="<?= (int)$d['draft_id'] ?>"
+                                data-business-name="<?= h($d['business_name'] ?: 'Untitled') ?>"
+                                data-client-label="<?= h($d['client_name'] ?: ($d['client_email'] ?: 'Client')) ?>"
+                                data-is-live="<?= !empty($d['listing_id']) ? '1' : '0' ?>">
+                          <i class="bi bi-trash"></i>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -492,6 +539,43 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
     </div>
   </div>
 </section>
+
+<!-- One-Step Verification Modal: Delete Client Onboarding Record / Listing -->
+<div class="modal fade" id="biDeleteDraftModal" tabindex="-1" aria-labelledby="biDeleteDraftModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-800 text-danger" id="biDeleteDraftModalLabel">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Verify Deletion
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="<?= APP_URL ?>index.php?page=admin_client_delete" method="POST" id="biDeleteDraftForm">
+        <?= csrfField() ?>
+        <input type="hidden" name="draft_id" id="biDeleteDraftId" value="">
+        <div class="modal-body">
+          <p class="mb-2">
+            You are about to delete client onboarding entry <strong id="biDeleteDraftRef">#</strong>
+            (<strong id="biDeleteDraftBiz"></strong> · <span id="biDeleteDraftClient" class="text-muted"></span>).
+          </p>
+          <div class="alert small mb-3" id="biDeleteLiveWarn"></div>
+          <div class="form-check p-3 rounded-3 bg-light border">
+            <input class="form-check-input ms-0 me-2" type="checkbox" name="confirm_delete" value="1" id="biDeleteConfirmCheck" required>
+            <label class="form-check-label small fw-700" for="biDeleteConfirmCheck" id="biDeleteConfirmLabel">
+              Yes, I confirm deleting this client onboarding record permanently.
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary fw-600" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger fw-700" id="biDeleteConfirmSubmitBtn" disabled>
+            <i class="bi bi-trash me-1"></i>Delete Permanently
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <style>
 .bi-cat-pick-card{
@@ -527,6 +611,57 @@ function biCopyInput(inputId, msgId) {
   var copyBtn = document.getElementById('biCopyShareUrlBtn');
   if (copyBtn) {
     copyBtn.addEventListener('click', function(){ biCopyInput('biGeneratedShareUrl', 'biCopyShareStatus'); });
+  }
+
+  // One-step verification modal for deleting a client onboarding record / live listing
+  var delModalEl = document.getElementById('biDeleteDraftModal');
+  var delIdInp   = document.getElementById('biDeleteDraftId');
+  var delRefEl   = document.getElementById('biDeleteDraftRef');
+  var delBizEl   = document.getElementById('biDeleteDraftBiz');
+  var delCliEl   = document.getElementById('biDeleteDraftClient');
+  var delWarnEl  = document.getElementById('biDeleteLiveWarn');
+  var delChk     = document.getElementById('biDeleteConfirmCheck');
+  var delLbl     = document.getElementById('biDeleteConfirmLabel');
+  var delSubBtn  = document.getElementById('biDeleteConfirmSubmitBtn');
+
+  if (delModalEl && delChk && delSubBtn) {
+    delChk.addEventListener('change', function(){
+      delSubBtn.disabled = !this.checked;
+    });
+    document.querySelectorAll('.bi-delete-draft-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var id     = btn.getAttribute('data-draft-id') || '';
+        var biz    = btn.getAttribute('data-business-name') || 'Untitled';
+        var client = btn.getAttribute('data-client-label') || 'Client';
+        var isLive = btn.getAttribute('data-is-live') === '1';
+
+        if (delIdInp)  delIdInp.value = id;
+        if (delRefEl)  delRefEl.textContent = '#' + id;
+        if (delBizEl)  delBizEl.textContent = biz;
+        if (delCliEl)  delCliEl.textContent = client;
+        delChk.checked = false;
+        delSubBtn.disabled = true;
+
+        if (delWarnEl) {
+          if (isLive) {
+            delWarnEl.className = 'alert alert-danger small mb-3';
+            delWarnEl.innerHTML = '<strong><i class="bi bi-broadcast me-1"></i>LIVE Listing Warning:</strong> This will permanently remove BOTH the onboarding record AND the live public business listing. Completed payment history in Reports remains preserved.';
+          } else {
+            delWarnEl.className = 'alert alert-warning small mb-3';
+            delWarnEl.textContent = 'This removes the onboarding draft and immediately disables its payment/approval link.';
+          }
+        }
+        if (delLbl) {
+          delLbl.textContent = isLive
+            ? 'Yes, permanently delete this live listing and onboarding record.'
+            : 'Yes, permanently delete this client onboarding draft.';
+        }
+
+        if (window.bootstrap && bootstrap.Modal) {
+          bootstrap.Modal.getOrCreateInstance(delModalEl).show();
+        }
+      });
+    });
   }
 
   var applyBtn    = document.getElementById('applyCouponBtn');

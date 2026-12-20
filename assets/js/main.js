@@ -15,13 +15,11 @@
      *  OpenStreetMap Nominatim server-side (no CORS issues, correct UA).
      *  Extracts the district field and fills every [name="city"] input.
      * ─────────────────────────────────────────────────────────── */
-    function fillCityFields(districtName) {
+    function fillCityFields(districtName, force) {
         document.querySelectorAll('input[name="city"]').forEach(function (el) {
-            // Only auto-fill if the user hasn't typed anything yet
-            if (!el.value || el.dataset.autoFilled === 'true') {
+            if (force || !el.value || el.dataset.autoFilled === 'true') {
                 el.value = districtName;
                 el.dataset.autoFilled = 'true';
-                // Subtle highlight to show it was auto-filled
                 el.style.transition = 'background .4s';
                 el.style.background = 'rgba(219,108,124,.10)';
                 setTimeout(function () { el.style.background = ''; }, 1400);
@@ -29,59 +27,141 @@
         });
     }
 
-    function setDetectIcon(cls) {
+    function setDetectIcon(cls, disabled) {
         var icon = document.getElementById('homeDetectCityIcon');
+        var btn = document.getElementById('homeDetectCityBtn');
         if (icon) icon.className = cls;
+        if (btn && typeof disabled === 'boolean') btn.disabled = disabled;
     }
 
-    function reverseGeocode(lat, lon, onDone) {
-        // Call our own PHP proxy — avoids CORS & Nominatim UA restrictions
+    function showGeoToast(msg, isError) {
+        if (!msg) return;
+        var id = 'biGeoToastNotice';
+        var existing = document.getElementById(id);
+        if (existing) existing.remove();
+        var el = document.createElement('div');
+        el.id = id;
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.textContent = msg;
+        el.style.cssText = [
+            'position:fixed', 'left:50%', 'bottom:92px', 'transform:translateX(-50%)',
+            'z-index:1060', 'max-width:90vw', 'padding:10px 16px', 'border-radius:12px',
+            'font-size:13px', 'font-weight:500', 'box-shadow:0 8px 24px rgba(0,0,0,.14)',
+            'background:' + (isError ? '#fff5f5' : '#ffffff'),
+            'color:' + (isError ? '#b42318' : '#18181b'),
+            'border:1px solid ' + (isError ? '#fecdca' : 'rgba(0,0,0,.08)')
+        ].join(';');
+        document.body.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.remove(); }, 3800);
+    }
+
+    function readGeoStorage(key, maxAgeMs) {
+        try {
+            var raw = sessionStorage.getItem(key);
+            if (!raw) return null;
+            var obj = JSON.parse(raw);
+            if (!obj || (Date.now() - (obj.ts || 0)) > maxAgeMs) return null;
+            return obj;
+        } catch (e) { return null; }
+    }
+
+    function writeGeoStorage(key, obj) {
+        try {
+            obj.ts = Date.now();
+            sessionStorage.setItem(key, JSON.stringify(obj));
+        } catch (e) { }
+    }
+
+    function reverseGeocode(lat, lon, forceFill, onDone) {
+        var cachedRes = readGeoStorage('bi_geo_resolved', 180000);
+        var coordKey = lat.toFixed(3) + ',' + lon.toFixed(3);
+        if (cachedRes && cachedRes.key === coordKey && cachedRes.data && cachedRes.data.district) {
+            fillCityFields(cachedRes.data.district, forceFill);
+            try { sessionStorage.setItem('bi_detected_city', cachedRes.data.district); } catch (e) { }
+            setDetectIcon('bi bi-crosshair', false);
+            if (typeof onDone === 'function') onDone();
+            return;
+        }
+
         var proxyUrl = (window.APP_URL || '/') + 'index.php?page=geocode'
             + '&lat=' + encodeURIComponent(lat)
             + '&lon=' + encodeURIComponent(lon);
 
-        fetch(proxyUrl, { cache: 'no-store' })
+        var ctrl = new AbortController();
+        var timedOut = false;
+        var timer = setTimeout(function () { timedOut = true; ctrl.abort(); }, 7000);
+
+        fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal })
             .then(function (res) {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                return res.json();
+                return res.text().then(function (txt) {
+                    var data = {};
+                    try { data = JSON.parse(txt); } catch (e) { }
+                    if (!res.ok && !data.error) data.error = 'HTTP ' + res.status;
+                    return data;
+                });
             })
             .then(function (data) {
-                if (data.district) {
-                    fillCityFields(data.district);
+                if (data && data.district) {
+                    fillCityFields(data.district, forceFill);
+                    writeGeoStorage('bi_geo_resolved', { key: coordKey, data: data });
                     try { sessionStorage.setItem('bi_detected_city', data.district); } catch (e) { }
-                } else if (data.error) {
-                    console.warn('Geocode proxy:', data.error);
+                } else {
+                    showGeoToast((data && data.error) || 'Could not detect district. Type your district.', true);
                 }
             })
             .catch(function (err) {
-                console.warn('Geolocation reverse-geocode failed:', err);
+                var msg = (err && err.name === 'AbortError' && timedOut)
+                    ? 'Location server timed out. Please type your district.'
+                    : 'Could not detect district. Please type manually.';
+                showGeoToast(msg, true);
             })
             .finally(function () {
-                setDetectIcon('bi bi-crosshair');
+                clearTimeout(timer);
+                setDetectIcon('bi bi-crosshair', false);
                 if (typeof onDone === 'function') onDone();
             });
     }
 
-    function doGeolocate(onDone) {
+    function doGeolocate(forceFill, onDone) {
         if (!navigator.geolocation) {
-            alert('Geolocation is not supported by your browser.');
+            setDetectIcon('bi bi-crosshair', false);
+            showGeoToast('Geolocation is not supported by your browser.', true);
             if (typeof onDone === 'function') onDone();
             return;
         }
+        if (window.isSecureContext === false) {
+            setDetectIcon('bi bi-crosshair', false);
+            showGeoToast('Chrome requires HTTPS for location detection.', true);
+            if (typeof onDone === 'function') onDone();
+            return;
+        }
+
+        var cachedCoords = readGeoStorage('bi_geo_coords', 60000);
+        if (cachedCoords && typeof cachedCoords.lat === 'number' && typeof cachedCoords.lon === 'number') {
+            reverseGeocode(cachedCoords.lat, cachedCoords.lon, forceFill, onDone);
+            return;
+        }
+
         navigator.geolocation.getCurrentPosition(
             function (pos) {
-                reverseGeocode(pos.coords.latitude, pos.coords.longitude, onDone);
+                writeGeoStorage('bi_geo_coords', {
+                    lat: pos.coords.latitude,
+                    lon: pos.coords.longitude,
+                    acc: pos.coords.accuracy || 999
+                });
+                reverseGeocode(pos.coords.latitude, pos.coords.longitude, forceFill, onDone);
             },
             function (err) {
-                setDetectIcon('bi bi-crosshair');
-                var msg = 'Location access denied or unavailable.';
-                if (err.code === err.PERMISSION_DENIED) msg = 'Location permission denied. Please allow access and try again.';
-                if (err.code === err.POSITION_UNAVAILABLE) msg = 'Location information is unavailable.';
-                if (err.code === err.TIMEOUT) msg = 'Location request timed out.';
-                alert(msg);
+                setDetectIcon('bi bi-crosshair', false);
+                var msg = 'Location unavailable. Please type your district.';
+                if (err.code === err.PERMISSION_DENIED) msg = 'Location blocked in Chrome. Allow access in the address bar icon.';
+                if (err.code === err.POSITION_UNAVAILABLE) msg = 'Location information is unavailable right now.';
+                if (err.code === err.TIMEOUT) msg = 'Location request timed out. Try again or type manually.';
+                showGeoToast(msg, true);
                 if (typeof onDone === 'function') onDone();
             },
-            { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
+            { timeout: 5500, maximumAge: 300000, enableHighAccuracy: false }
         );
     }
 
@@ -89,7 +169,7 @@
         // Restore previously detected city from sessionStorage without prompting visitors on load
         try {
             var cached = sessionStorage.getItem('bi_detected_city');
-            if (cached) { fillCityFields(cached); }
+            if (cached) { fillCityFields(cached, false); }
         } catch (e) { }
     }
 
@@ -101,10 +181,8 @@
         var homeDetectBtn = document.getElementById('homeDetectCityBtn');
         if (homeDetectBtn) {
             homeDetectBtn.addEventListener('click', function () {
-                setDetectIcon('bi bi-arrow-repeat spin-anim');
-                // Clear cache so we force a fresh lookup
-                try { sessionStorage.removeItem('bi_detected_city'); } catch (e) { }
-                doGeolocate();
+                setDetectIcon('bi bi-arrow-repeat spin-anim', true);
+                doGeolocate(true);
             });
         }
     }

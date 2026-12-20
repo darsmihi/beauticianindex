@@ -186,7 +186,9 @@ class ClientDraftModel {
                    u.email AS user_email,
                    u.google_id AS user_google_id,
                    p.status AS payment_status,
-                   p.amount AS payment_amount
+                   p.amount AS payment_amount,
+                   p.razorpay_payment_id AS payment_txn_id,
+                   p.created_at AS payment_created_at
             FROM admin_client_drafts_tbl d
             LEFT JOIN listings_tbl l ON d.listing_id = l.listing_id
             LEFT JOIN users_tbl u ON d.approved_user_id = u.user_id
@@ -312,6 +314,79 @@ class ClientDraftModel {
             WHERE draft_id = ?
         ");
         return $stmt->execute([$listingId, $userId, $draftId]);
+    }
+
+    public function deleteDraft(int $draftId): bool {
+        if (!$this->tableExists() || $draftId <= 0) return false;
+        $stmt = $this->db->prepare("DELETE FROM admin_client_drafts_tbl WHERE draft_id = ?");
+        return $stmt->execute([$draftId]);
+    }
+
+    /**
+     * Collect normalized relative upload paths stored inside a draft's JSON payload.
+     *
+     * @return string[]
+     */
+    public function extractPayloadMediaPaths(?string $payloadJson): array {
+        $snap = json_decode((string)$payloadJson, true);
+        if (!is_array($snap)) return [];
+        $paths = [];
+        foreach (['image', 'logo', 'logo_path', 'video_path'] as $key) {
+            if (!empty($snap[$key]) && is_string($snap[$key])) {
+                $paths[] = trim($snap[$key]);
+            }
+        }
+        foreach (['work_photos', 'gallery'] as $gKey) {
+            if (!empty($snap[$gKey]) && is_array($snap[$gKey])) {
+                foreach ($snap[$gKey] as $img) {
+                    if (!empty($img) && is_string($img)) {
+                        $paths[] = trim($img);
+                    }
+                }
+            }
+        }
+        return array_values(array_unique(array_filter($paths)));
+    }
+
+    /**
+     * Checks whether a given upload filename is still referenced by any live
+     * listing, unpaid payment snapshot, or another client onboarding draft.
+     */
+    public function isMediaReferencedElsewhere(string $relativePath, int $excludeDraftId = 0): bool {
+        $base = basename($relativePath);
+        if ($base === '' || $base === '.' || $base === '..') return true;
+        $like = '%' . $base . '%';
+
+        try {
+            $s1 = $this->db->prepare("
+                SELECT 1 FROM listings_tbl
+                WHERE image LIKE ? OR logo LIKE ? OR video_path LIKE ? OR gallery LIKE ?
+                LIMIT 1
+            ");
+            $s1->execute([$like, $like, $like, $like]);
+            if ($s1->fetchColumn() !== false) return true;
+
+            $s2 = $this->db->prepare("
+                SELECT 1 FROM payments_tbl
+                WHERE listing_id IS NULL AND temp_listing_data LIKE ?
+                LIMIT 1
+            ");
+            $s2->execute([$like]);
+            if ($s2->fetchColumn() !== false) return true;
+
+            if ($this->tableExists()) {
+                $s3 = $this->db->prepare("
+                    SELECT 1 FROM admin_client_drafts_tbl
+                    WHERE draft_id <> ? AND listing_payload LIKE ?
+                    LIMIT 1
+                ");
+                $s3->execute([$excludeDraftId, $like]);
+                if ($s3->fetchColumn() !== false) return true;
+            }
+        } catch (Throwable $e) {
+            return true; // Fail safe: keep file if DB check fails
+        }
+        return false;
     }
 
     /**
