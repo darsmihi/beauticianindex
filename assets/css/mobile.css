@@ -66,6 +66,8 @@
 
     body.bi-nav-open .bi-navbar {
         background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border-bottom-color: var(--bi-hairline-strong);
         box-shadow: none;
     }
@@ -116,7 +118,8 @@
         align-items: center;
         justify-content: center;
         box-shadow: 0 1px 4px rgba(24, 8, 16, 0.05);
-        transition: background-color .16s ease, border-color .16s ease, transform .14s ease, box-shadow .16s ease;
+        touch-action: manipulation;
+        transition: background-color .14s ease, border-color .14s ease, transform .12s ease;
         -webkit-tap-highlight-color: transparent;
     }
 
@@ -155,9 +158,8 @@
         height: 2px;
         border-radius: 999px;
         background: var(--bi-hibiscus);
-        transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1),
-                    top .22s cubic-bezier(0.22, 1, 0.36, 1),
-                    opacity .16s ease;
+        transition: transform .18s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity .12s ease;
     }
 
     .bi-ham-bars span:nth-child(1) { top: 0; }
@@ -165,16 +167,14 @@
     .bi-ham-bars span:nth-child(3) { top: 12px; }
 
     .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(1) {
-        top: 6px;
-        transform: rotate(45deg);
+        transform: translateY(6px) rotate(45deg);
     }
     .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(2) {
         opacity: 0;
         transform: scaleX(0);
     }
     .bi-mobile-toggler[aria-expanded="true"] .bi-ham-bars span:nth-child(3) {
-        top: 6px;
-        transform: rotate(-45deg);
+        transform: translateY(-6px) rotate(-45deg);
     }
     .bi-mobile-toggler[aria-expanded="true"] {
         background: #fdf2f4;
@@ -216,11 +216,31 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4. HAMBURGER DROPDOWN SHEET – full-width unified overlay
+   4. HAMBURGER DROPDOWN SHEET – full-width GPU-composited overlay
    ═══════════════════════════════════════════════════════════════ */
+@keyframes biNavDrawerIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 @media (max-width: 991.98px) {
 
-    /* Full-width overlay sheet below navbar – never squeezes beside logo */
+    #mainNav.bi-nav-collapse {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        width: 100%;
+        z-index: 1031;
+    }
+
+    /* Full-width overlay sheet below navbar – GPU opacity/transform only (no slow height reflow) */
     #mainNav.collapsing,
     #mainNav.show {
         position: absolute;
@@ -228,6 +248,12 @@
         left: 0;
         right: 0;
         width: 100%;
+        height: auto !important;
+        max-height: calc(100dvh - 60px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         z-index: 1031;
         margin: 0 !important;
         padding: 0 !important;
@@ -235,15 +261,36 @@
         border-top: 1px solid var(--bi-hairline);
         border-bottom: 1px solid var(--bi-hairline-strong);
         border-radius: 0 0 20px 20px;
-        box-shadow: 0 20px 44px rgba(24, 8, 16, 0.14);
+        box-shadow: 0 16px 36px rgba(24, 8, 16, 0.13);
+        will-change: transform, opacity;
+        transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    body.bi-nav-open #mainNav.collapsing {
+        opacity: 1;
+        transform: translateY(0);
+        animation: biNavDrawerIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     #mainNav.show {
-        max-height: calc(100dvh - 60px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior: contain;
+        opacity: 1;
+        transform: translateY(0);
+        will-change: auto;
+    }
+
+    body:not(.bi-nav-open) #mainNav.collapsing {
+        opacity: 0;
+        transform: translateY(-6px);
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #mainNav.collapsing,
+        #mainNav.show {
+            animation: none !important;
+            transition-duration: 0.01ms !important;
+        }
     }
 
     /* Keep autocomplete dropdown inside scrollable drawer without edge clipping */

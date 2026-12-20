@@ -3937,13 +3937,12 @@ a {
     inset: 0;
     z-index: 1025;
     display: block;
-    background: rgba(24, 8, 16, 0.30);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background: rgba(24, 8, 16, 0.28);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity .22s ease, visibility .22s ease;
+    transition: opacity .16s cubic-bezier(0.22, 1, 0.36, 1), visibility .16s ease;
+    will-change: opacity;
   }
 
   .bi-nav-scrim.is-open {
