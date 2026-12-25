@@ -2186,7 +2186,7 @@ h6 {
   transition: border-color var(--bi-t-fast) var(--bi-ease), color var(--bi-t-fast) var(--bi-ease);
 }
 
-.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child {
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child:not([type="submit"]):not(.bi-btn-auto) {
   width: 46px;
   padding-left: 0;
   padding-right: 0;
@@ -2201,7 +2201,7 @@ h6 {
     border-color var(--bi-t-fast) var(--bi-ease);
 }
 
-.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child:hover {
+.input-group:not(.bi-loc-group):has(> .bi-form-input) > .btn:last-child:not([type="submit"]):not(.bi-btn-auto):hover {
   background-color: #fdf4f6;
   color: var(--bi-hibiscus);
 }

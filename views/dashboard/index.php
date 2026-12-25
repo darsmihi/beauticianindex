@@ -395,11 +395,12 @@ $dashUser  = !empty($devPreviewUser) ? $devPreviewUser : $u;
                     <?= csrfField() ?>
                     <input type="hidden" name="review_id" value="<?= $orid ?>">
                     <input type="hidden" name="return_to" value="dashboard">
-                    <div class="input-group input-group-sm">
-                      <input type="text" name="owner_reply" maxlength="1000" required class="form-control bi-form-input"
-                             value="<?= h((string)($orv['owner_reply'] ?? '')) ?>"
-                             placeholder="Write your public reply to <?= h($orv['user_name']) ?>…">
-                      <button type="submit" class="btn fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                    <textarea name="owner_reply" rows="2" maxlength="1000" required
+                              class="form-control form-control-sm bi-form-input mb-2"
+                              placeholder="Write your public reply to <?= h($orv['user_name']) ?>…"><?= h((string)($orv['owner_reply'] ?? '')) ?></textarea>
+                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                      <button type="submit" class="btn btn-sm fw-700 px-4 py-2 rounded-pill"
+                              style="background:var(--bi-hibiscus);color:#fff;border:none;white-space:nowrap;">
                         <i class="bi bi-send me-1"></i><?= $hasReply ? 'Update Reply' : 'Post Reply' ?>
                       </button>
                     </div>
