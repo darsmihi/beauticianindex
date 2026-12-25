@@ -3,9 +3,11 @@
 // views/partials/listing_card.php
 // Include with: $listing array in scope
 // ============================================================
-$imgSrc  = !empty($listing['image'])
-    ? UPLOAD_URL . h($listing['image'])
-    : APP_URL . 'assets/images/placeholder.jpg';
+$coverFrame     = biCoverFrameData($listing['image'] ?? '');
+$coverModeClass = ($coverFrame['mode'] ?? 'landscape') === 'stage' ? 'is-cover-stage' : 'is-cover-landscape';
+$imgSrc         = h($coverFrame['src']);
+$coverW         = !empty($coverFrame['width']) ? (int)$coverFrame['width'] : 400;
+$coverH         = !empty($coverFrame['height']) ? (int)$coverFrame['height'] : 225;
 
 $stars = '';
 $avg   = round((float)($listing['avg_rating'] ?? 0));
@@ -21,8 +23,9 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
   <div class="bi-listing-card card h-100 shadow-sm">
 
     <!-- Image -->
-    <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>" class="bi-card-img-wrap">
-      <img src="<?= $imgSrc ?>" class="card-img-top" alt="<?= h($listing['name']) ?>" width="400" height="250" loading="lazy" decoding="async">
+    <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($listing['slug']) ?>" class="bi-card-img-wrap bi-cover-frame <?= $coverModeClass ?>" data-cover-frame="1">
+      <img src="<?= $imgSrc ?>" alt="" class="bi-cover-ambient" aria-hidden="true" loading="lazy" decoding="async">
+      <img src="<?= $imgSrc ?>" class="card-img-top bi-cover-fg" alt="<?= h($listing['name']) ?>" width="<?= $coverW ?>" height="<?= $coverH ?>" loading="lazy" decoding="async">
       <?php if ($listing['is_featured']): ?>
         <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
       <?php endif; ?>

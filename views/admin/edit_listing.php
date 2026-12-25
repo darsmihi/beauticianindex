@@ -289,11 +289,19 @@ $imgSrc = !empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '';
             <div class="card-body p-4">
               <h5 class="fw-700 mb-3"><i class="bi bi-image me-2 text-warning"></i>Cover Image</h5>
               <?php if ($imgSrc): ?>
-                <img src="<?= $imgSrc ?>" class="img-fluid rounded mb-2" alt="Current cover">
+                <?php
+                  $admCoverFrame = biCoverFrameData($listing['image'] ?? '');
+                  $admCoverMode  = ($admCoverFrame['mode'] ?? 'landscape') === 'stage' ? 'is-cover-stage' : 'is-cover-landscape';
+                ?>
+                <div class="bi-cover-frame <?= $admCoverMode ?> rounded border mb-2" data-cover-frame="1">
+                  <img src="<?= h($admCoverFrame['src']) ?>" alt="" class="bi-cover-ambient" aria-hidden="true" decoding="async">
+                  <img src="<?= h($admCoverFrame['src']) ?>" class="bi-cover-fg" alt="Current cover" decoding="async">
+                </div>
                 <small class="text-muted d-block mb-2">Upload a new image to replace.</small>
               <?php endif; ?>
-              <input type="file" name="listing_image" class="form-control" accept="image/*">
-              <div class="form-text">JPG/PNG/WebP · Max 5 MB</div>
+              <input type="file" name="listing_image" id="coverImageInput" class="form-control" accept="image/*">
+              <div class="form-text">Recommended: 16:9 landscape · Posters auto-fit safely · JPG/PNG/WebP · Max 5 MB</div>
+              <div id="coverPreview" class="mt-2"></div>
             </div>
           </div>
 

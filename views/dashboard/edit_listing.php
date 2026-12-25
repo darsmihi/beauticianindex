@@ -268,11 +268,19 @@ $indianStates = INDIAN_STATES;
             <div class="card-body p-4">
               <h5 class="fw-700 mb-3"><i class="bi bi-image me-2 text-warning"></i>Cover Image</h5>
               <?php if (!empty($l['image'])): ?>
-                <img src="<?= UPLOAD_URL . h($l['image']) ?>" class="img-fluid rounded mb-3" alt="Cover">
-                <small class="text-muted d-block mb-2">Upload new to replace.</small>
+                <?php
+                  $editCoverFrame = biCoverFrameData($l['image']);
+                  $editCoverMode  = ($editCoverFrame['mode'] ?? 'landscape') === 'stage' ? 'is-cover-stage' : 'is-cover-landscape';
+                ?>
+                <div class="bi-cover-frame <?= $editCoverMode ?> rounded border mb-2" data-cover-frame="1">
+                  <img src="<?= h($editCoverFrame['src']) ?>" alt="" class="bi-cover-ambient" aria-hidden="true" decoding="async">
+                  <img src="<?= h($editCoverFrame['src']) ?>" class="bi-cover-fg" alt="Cover" decoding="async">
+                </div>
+                <small class="text-muted d-block mb-2">Upload new to replace (shown as 16:9 cross-device frame).</small>
               <?php endif; ?>
-              <input type="file" name="listing_image" class="form-control" accept="image/*">
-              <div class="form-text">JPG/PNG/WebP · Max 5 MB</div>
+              <input type="file" name="listing_image" id="coverImageInput" class="form-control" accept="image/*">
+              <div class="form-text">Recommended: 16:9 landscape · Posters auto-fit safely · JPG/PNG/WebP · Max 5 MB</div>
+              <div id="coverPreview" class="mt-2"></div>
             </div>
           </div>
 

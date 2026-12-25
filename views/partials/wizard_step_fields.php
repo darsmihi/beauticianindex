@@ -453,14 +453,22 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
     <div class="col-md-6">
       <label class="form-label fw-600">Cover Image <span class="text-danger">*</span></label>
       <?php if (!empty($pending['image'])): ?>
-        <div class="small text-muted mb-1">Current:</div>
-        <img src="<?= UPLOAD_URL . h($pending['image']) ?>" alt="Cover"
-             class="img-thumbnail mb-2 d-block" style="max-height:100px">
+        <?php
+          $pendingCoverFrame = biCoverFrameData($pending['image']);
+          $pendingCoverMode  = ($pendingCoverFrame['mode'] ?? 'landscape') === 'stage' ? 'is-cover-stage' : 'is-cover-landscape';
+        ?>
+        <div class="small text-muted mb-1">Current 16:9 cover framing:</div>
+        <div class="bi-cover-upload-preview mb-2">
+          <div class="bi-cover-frame <?= $pendingCoverMode ?> rounded border" data-cover-frame="1">
+            <img src="<?= h($pendingCoverFrame['src']) ?>" alt="" class="bi-cover-ambient" aria-hidden="true" decoding="async">
+            <img src="<?= h($pendingCoverFrame['src']) ?>" alt="Cover" class="bi-cover-fg" decoding="async">
+          </div>
+        </div>
       <?php endif; ?>
       <input type="file" name="cover_image" class="form-control bi-form-input"
              accept="image/*" id="coverImageInput"
              <?= empty($pending['image']) ? 'required' : 'data-uploaded="1"' ?>>
-      <div class="form-text">Landscape image · JPG/PNG/WebP · Max 5 MB</div>
+      <div class="form-text">Recommended: 16:9 landscape · Square/portrait posters auto-fit safely · JPG/PNG/WebP · Max 5 MB</div>
       <div id="coverPreview" class="mt-2"></div>
     </div>
 

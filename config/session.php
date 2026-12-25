@@ -373,3 +373,64 @@ function formatWhatsAppUrl(?string $phone): string {
     return 'https://wa.me/' . $digits;
 }
 
+/**
+ * Classifies a listing cover image for consistent cross-device 16:9 framing.
+ * Square, portrait, 4:3, and ultra-wide images use "stage" mode (contain + ambient backdrop)
+ * so logos, taglines, and faces never crop differently across mobile, tablet, and desktop.
+ */
+function biCoverFrameData(?string $relPath): array {
+    static $cache = [];
+
+    $raw = trim((string)($relPath ?? ''));
+    if ($raw === '' || str_contains($raw, '..')) {
+        $src = APP_URL . 'assets/images/placeholder.jpg';
+        $fullPath = BASE_PATH . 'assets/images/placeholder.jpg';
+    } elseif (preg_match('#^https?://#i', $raw)) {
+        return [
+            'src'    => $raw,
+            'width'  => 0,
+            'height' => 0,
+            'ratio'  => 0.0,
+            'mode'   => 'landscape',
+        ];
+    } else {
+        $clean = ltrim(str_replace('\\', '/', $raw), '/');
+        $src = UPLOAD_URL . $clean;
+        $uploadRoot = defined('UPLOAD_PATH')
+            ? rtrim(str_replace('\\', '/', UPLOAD_PATH), '/') . '/'
+            : BASE_PATH . 'uploads/';
+        $fullPath = $uploadRoot . $clean;
+    }
+
+    if (isset($cache[$src])) {
+        return $cache[$src];
+    }
+
+    $w = 0;
+    $h = 0;
+    $ratio = 0.0;
+    $mode = 'landscape';
+
+    if ($fullPath !== '' && is_file($fullPath)) {
+        $info = @getimagesize($fullPath);
+        if (is_array($info) && !empty($info[0]) && !empty($info[1])) {
+            $w = (int)$info[0];
+            $h = (int)$info[1];
+            if ($h > 0) {
+                $ratio = $w / $h;
+                if ($ratio < 1.42 || $ratio > 2.45) {
+                    $mode = 'stage';
+                }
+            }
+        }
+    }
+
+    return $cache[$src] = [
+        'src'    => $src,
+        'width'  => $w,
+        'height' => $h,
+        'ratio'  => round($ratio, 3),
+        'mode'   => $mode,
+    ];
+}
+

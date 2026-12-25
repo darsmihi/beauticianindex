@@ -760,7 +760,7 @@
 
 
 
-  /* ── 7. Single-file previews (cover, logo) ─────────────────── */
+  /* ── 7. Single-file previews (cover 16:9 adaptive stage, logo) ── */
   function singlePreview(inputId, previewId) {
     var inp = document.getElementById(inputId);
     var wrap = document.getElementById(previewId);
@@ -771,11 +771,56 @@
       if (!file || !file.type.startsWith('image/')) return;
       var reader = new FileReader();
       reader.onload = function (e) {
-        var img = document.createElement('img');
-        img.src = e.target.result;
-        img.className = 'img-thumbnail';
-        img.style.maxHeight = '100px';
-        wrap.appendChild(img);
+        var dataUrl = e.target.result;
+        if (inputId !== 'coverImageInput') {
+          var img = document.createElement('img');
+          img.src = dataUrl;
+          img.className = 'img-thumbnail';
+          img.style.maxHeight = '100px';
+          wrap.appendChild(img);
+          return;
+        }
+
+        var probe = new Image();
+        probe.onload = function () {
+          var w = probe.naturalWidth || 0;
+          var h = probe.naturalHeight || 0;
+          var ratio = h > 0 ? (w / h) : 1.78;
+          var isStage = ratio < 1.42 || ratio > 2.45;
+
+          var box = document.createElement('div');
+          box.className = 'bi-cover-upload-preview';
+
+          var frame = document.createElement('div');
+          frame.className = 'bi-cover-frame rounded border ' + (isStage ? 'is-cover-stage' : 'is-cover-landscape');
+
+          var amb = document.createElement('img');
+          amb.src = dataUrl;
+          amb.alt = '';
+          amb.className = 'bi-cover-ambient';
+          amb.setAttribute('aria-hidden', 'true');
+
+          var fg = document.createElement('img');
+          fg.src = dataUrl;
+          fg.alt = 'Cover preview';
+          fg.className = 'bi-cover-fg';
+
+          frame.appendChild(amb);
+          frame.appendChild(fg);
+          box.appendChild(frame);
+
+          var meta = document.createElement('div');
+          meta.className = 'small text-muted mt-1';
+          meta.textContent = (w && h ? (w + '×' + h + ' · ') : '') +
+            (isStage
+              ? 'Full-Fit Stage (zero crop on Mobile, Tablet & Desktop)'
+              : '16:9 Wide Banner Fit across all devices');
+          box.appendChild(meta);
+
+          wrap.innerHTML = '';
+          wrap.appendChild(box);
+        };
+        probe.src = dataUrl;
       };
       reader.readAsDataURL(file);
     });

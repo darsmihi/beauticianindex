@@ -1348,19 +1348,13 @@ h6 {
     scroll-snap-stop: always;
   }
 
-  .bi-marquee-item .bi-card-img-wrap {
-    height: 185px;
-  }
+  /* marquee card cover aspect-ratio (16:9) inherited from .bi-cover-frame */
 }
 
 /* Very small phones (max 390px, e.g., Samsung A55 360px & mini 375px) */
 @media (max-width: 390px) {
   .bi-marquee-item {
     padding: 0 8px;
-  }
-
-  .bi-marquee-item .bi-card-img-wrap {
-    height: 170px;
   }
 }
 
@@ -1778,27 +1772,92 @@ h6 {
   }
 }
 
+/* ── Universal Adaptive 16:9 Cover Frame (Cards, Detail Hero & Previews) ── */
+.bi-cover-frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  overflow: hidden;
+  background: #faf6f8;
+  isolation: isolate;
+}
+
+.bi-cover-frame > .bi-cover-ambient {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  filter: blur(26px) saturate(135%) brightness(1.04);
+  transform: scale(1.16);
+  opacity: 0.44;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bi-cover-frame.is-cover-stage > .bi-cover-ambient {
+  display: block;
+}
+
+.bi-cover-frame.is-cover-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.34) 0%, rgba(250, 244, 248, 0.20) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bi-cover-frame > .bi-cover-fg {
+  position: relative;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  z-index: 2;
+  transition: transform var(--bi-t-slow) var(--bi-ease);
+}
+
+.bi-cover-frame.is-cover-stage > .bi-cover-fg {
+  object-fit: contain !important;
+  object-position: center !important;
+  padding: clamp(6px, 1.4vw, 14px);
+}
+
+.bi-cover-upload-preview {
+  max-width: 340px;
+}
+
 .bi-card-img-wrap {
   display: block;
   position: relative;
   overflow: hidden;
-  height: 204px;
-}
-
-.bi-card-img-wrap img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--bi-t-slow) var(--bi-ease);
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 
-.bi-listing-card:hover .bi-card-img-wrap img {
+.bi-card-img-wrap.is-cover-stage > .bi-cover-fg {
+  padding: 6px 8px;
+}
+
+.bi-listing-card:hover .bi-card-img-wrap > .bi-cover-fg {
   transform: scale(1.035);
+}
+
+.bi-listing-card:hover .bi-card-img-wrap.is-cover-stage > .bi-cover-fg {
+  transform: scale(1.018);
 }
 
 .bi-featured-badge,
 .bi-cat-badge {
   position: absolute;
+  z-index: 4;
   font-size: .68rem;
   font-weight: 700;
   padding: .28rem .7rem;
@@ -2431,10 +2490,12 @@ textarea.bi-form-input {
    LISTING DETAIL
    ═══════════════════════════════════════════════════════════════ */
 .bi-detail-hero {
-  height: 320px;
-  border-radius: 16px;
-  background-size: cover;
-  background-position: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: clamp(14px, 2vw, 20px);
+  border: 1px solid rgba(166, 42, 96, 0.10);
+  box-shadow: 0 8px 24px rgba(24, 8, 16, 0.06);
   position: relative;
   overflow: hidden;
 }
@@ -2443,19 +2504,29 @@ textarea.bi-form-input {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(45, 10, 24, .55) 0%, transparent 60%);
+  background: linear-gradient(to top, rgba(45, 10, 24, .52) 0%, transparent 55%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bi-detail-hero.is-cover-stage::before {
+  background: linear-gradient(to top, rgba(45, 10, 24, .05) 0%, transparent 24%);
+}
+
+.bi-detail-hero.is-cover-stage > .bi-cover-fg {
+  padding: clamp(8px, 1.6vw, 16px);
 }
 
 .bi-detail-hero-overlay {
   position: absolute;
-  bottom: 0.9rem;
-  left: 0.9rem;
-  right: 0.9rem;
+  bottom: clamp(.65rem, 1.8vw, 1rem);
+  left: clamp(.65rem, 1.8vw, 1rem);
+  right: clamp(.65rem, 1.8vw, 1rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .45rem;
-  z-index: 2;
+  z-index: 4;
 }
 
 .bi-detail-hero-overlay .bi-cat-badge,
@@ -3798,10 +3869,6 @@ a {
     font-size: .85rem;
   }
 
-  .bi-card-img-wrap {
-    height: 175px;
-  }
-
   .bi-cta-card {
     padding: 1.5rem;
   }
@@ -3810,10 +3877,7 @@ a {
     font-size: 1.2rem;
   }
 
-  .bi-detail-hero {
-    height: 220px;
-    border-radius: 10px;
-  }
+  /* .bi-card-img-wrap and .bi-detail-hero maintain unified 16:9 ratio globally */
 
   .bi-steps-indicator {
     gap: 0;
@@ -3866,14 +3930,10 @@ a {
 
 /* ── Small phones (576–767px) ────────────────────────────────── */
 @media (min-width:576px) and (max-width:767px) {
-  /* carousel height controlled by 16:9 ratio wrapper – no override needed */
+  /* carousel & cover aspect ratios stay unified globally */
 
   .bi-search-hero-title {
     font-size: 1.6rem;
-  }
-
-  .bi-card-img-wrap {
-    height: 190px;
   }
 }
 
@@ -3883,7 +3943,7 @@ a {
     --navbar-h: 64px;
   }
 
-  /* carousel height controlled by 16:9 ratio wrapper – no override needed */
+  /* carousel & cover aspect ratios stay unified globally */
 
   .bi-search-hero {
     padding: 2.5rem 0;
@@ -3891,10 +3951,6 @@ a {
 
   .bi-search-hero-title {
     font-size: 1.8rem;
-  }
-
-  .bi-detail-hero {
-    height: 260px;
   }
 
   .bi-list-thumb {
@@ -3914,14 +3970,10 @@ a {
 
 /* ── Large desktops (1400px+) ───────────────────────────────── */
 @media (min-width:1400px) {
-  /* carousel height controlled by 16:9 ratio wrapper – no override needed */
+  /* carousel & cover aspect ratios stay unified globally */
 
   .bi-search-hero-title {
     font-size: 2.6rem;
-  }
-
-  .bi-detail-hero {
-    height: 380px;
   }
 }
 
@@ -4293,10 +4345,6 @@ a {
     border-radius: var(--bi-r-md) !important;
   }
 
-  .bi-card-img-wrap {
-    height: 170px;
-  }
-
   /* ── Buttons ── */
   .bi-cta-card .btn,
   .bi-search-hero .btn {
@@ -4472,11 +4520,6 @@ a {
   .bi-cat-icon {
     width: 58px;
     height: 58px;
-  }
-
-  /* Listing cards – images slightly shorter */
-  .bi-card-img-wrap {
-    height: 185px;
   }
 
   /* Admin nav – allow wrap but keep pill style */

@@ -685,7 +685,6 @@
     }
 
     .bi-card-img-wrap {
-        height: 180px;
         border-radius: var(--bi-r-md) var(--bi-r-md) 0 0;
     }
 
@@ -1008,10 +1007,6 @@
 
     .bi-search-hero::after {
         height: 40px;
-    }
-
-    .bi-card-img-wrap {
-        height: 190px;
     }
 
     .bi-admin-nav {

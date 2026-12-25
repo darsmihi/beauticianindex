@@ -141,7 +141,9 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
             <div class="col-12">
               <hr class="my-1">
               <label class="form-label fw-600">Cover Image</label>
-              <input type="file" name="listing_image" class="form-control" accept="image/*">
+              <input type="file" name="listing_image" id="coverImageInput" class="form-control" accept="image/*">
+              <div class="form-text">Recommended: 16:9 landscape · Posters/logos auto-fit safely · JPG/PNG/WebP · Max 5 MB</div>
+              <div id="coverPreview" class="mt-2"></div>
             </div>
 
             <!-- Services -->

@@ -699,4 +699,32 @@
         window.addEventListener('pageshow', resetNavBar);
     })();
 
+    /* ── 7. Cover Frame Self-Classifier (Remote / Fallback Images) ──
+     *  Ensures any cover loaded after initial render also switches
+     *  between Ambient Stage (contain) and Full-Bleed Landscape cleanly. */
+    (function () {
+        function syncCoverFrame(img) {
+            if (!img || !img.classList || !img.classList.contains('bi-cover-fg')) return;
+            var frame = img.closest ? img.closest('[data-cover-frame]') : null;
+            if (!frame || !img.naturalWidth || !img.naturalHeight) return;
+            var ratio = img.naturalWidth / img.naturalHeight;
+            var useStage = ratio < 1.42 || ratio > 2.45;
+            frame.classList.toggle('is-cover-stage', useStage);
+            frame.classList.toggle('is-cover-landscape', !useStage);
+        }
+
+        document.querySelectorAll('[data-cover-frame] img.bi-cover-fg').forEach(function (img) {
+            if (img.complete && img.naturalWidth > 0) {
+                syncCoverFrame(img);
+            }
+        });
+
+        document.addEventListener('load', function (e) {
+            var target = e.target;
+            if (target && target.tagName === 'IMG' && target.classList.contains('bi-cover-fg')) {
+                syncCoverFrame(target);
+            }
+        }, true);
+    })();
+
 })();

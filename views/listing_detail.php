@@ -5,9 +5,9 @@ $pageDesc  = !empty($listing['description'])
     ? substr(strip_tags($listing['description']), 0, 160)
     : ($listing['name'] . ' – professional beauty services in ' . ($listing['city'] ?? 'Kerala') . '. Contact details, reviews, and address on ' . APP_NAME);
 
-$imgSrc = !empty($listing['image'])
-    ? UPLOAD_URL . h($listing['image'])
-    : APP_URL . 'assets/images/placeholder.jpg';
+$coverFrame     = biCoverFrameData($listing['image'] ?? '');
+$coverModeClass = ($coverFrame['mode'] ?? 'landscape') === 'stage' ? 'is-cover-stage' : 'is-cover-landscape';
+$imgSrc         = h($coverFrame['src']);
 
 $logoSrc = !empty($listing['logo'])
     ? UPLOAD_URL . h($listing['logo'])
@@ -27,7 +27,7 @@ $addr = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? ''));
 $canonicalUrl = APP_URL . 'index.php?page=listing&slug=' . urlencode($listing['slug']);
 $ogTitle      = $listing['name'] . ' – ' . ($listing['category_name'] ?? 'Beauty Professional');
 $ogDesc       = $pageDesc;
-$ogImage      = $imgSrc;
+$ogImage      = $coverFrame['src'];
 $ogType       = 'business.business';
 
 // Schema.org LocalBusiness / BeautySalon JSON-LD Structured Data
@@ -36,7 +36,7 @@ if (isset($listing['category_name']) && stripos($listing['category_name'], 'Acad
     $schemaType = ['EducationalOrganization', 'LocalBusiness'];
 }
 
-$schemaImages = [$imgSrc];
+$schemaImages = [$coverFrame['src']];
 if (!empty($gallery)) {
     foreach (array_slice($gallery, 0, 4) as $g) {
         $schemaImages[] = UPLOAD_URL . $g;
@@ -119,23 +119,30 @@ include BASE_PATH . 'views/partials/header.php';
       </div>
     <?php endif; ?>
 
-    <!-- Header Image -->
-    <div class="bi-detail-hero mb-4" style="background-image:url('<?= $imgSrc ?>')">
-      <div class="bi-detail-hero-overlay">
-        <span class="bi-cat-badge fs-6">
-          <i class="<?= h($listing['category_icon'] ?? 'bi-stars') ?> me-1"></i>
-          <?= h($listing['category_name']) ?>
-        </span>
-        <?php if ($listing['is_featured']): ?>
-          <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
-        <?php endif; ?>
-      </div>
-    </div>
-
     <div class="row g-4">
 
       <!-- Main content -->
       <div class="col-lg-8">
+        <!-- Cover Image (Unified 16:9 Adaptive Stage across Phone, Tablet & Desktop) -->
+        <div class="bi-detail-hero bi-cover-frame <?= $coverModeClass ?> mb-4" data-cover-frame="1">
+          <img src="<?= $imgSrc ?>" alt="" class="bi-cover-ambient" aria-hidden="true" decoding="async" fetchpriority="low">
+          <img src="<?= $imgSrc ?>"
+               alt="<?= h($listing['name']) ?>"
+               class="bi-cover-fg"
+               <?= !empty($coverFrame['width']) && !empty($coverFrame['height']) ? 'width="' . (int)$coverFrame['width'] . '" height="' . (int)$coverFrame['height'] . '"' : '' ?>
+               decoding="async"
+               fetchpriority="high">
+          <div class="bi-detail-hero-overlay">
+            <span class="bi-cat-badge fs-6">
+              <i class="<?= h($listing['category_icon'] ?? 'bi-stars') ?> me-1"></i>
+              <?= h($listing['category_name']) ?>
+            </span>
+            <?php if ($listing['is_featured']): ?>
+              <span class="bi-featured-badge"><i class="bi bi-star-fill me-1"></i>Featured</span>
+            <?php endif; ?>
+          </div>
+        </div>
+
         <div class="bi-detail-section bi-detail-profile-card mb-4 text-center">
           <h1 class="fw-800 mb-2 bi-detail-title"><?= h($listing['name']) ?></h1>
 
