@@ -2528,44 +2528,69 @@ textarea.bi-form-input {
   max-width: 100%;
 }
 
+.bi-detail-profile-card {
+  padding: 0.95rem 0.9rem;
+}
+
 .bi-detail-title {
-  font-size: clamp(1.35rem, 4vw, 2rem);
-  line-height: 1.25;
+  font-size: clamp(1.22rem, 4.4vw, 1.95rem);
+  line-height: 1.22;
+  margin-bottom: 0.4rem;
   overflow-wrap: anywhere;
 }
 
+.bi-detail-meta {
+  gap: 5px 10px;
+  margin-bottom: 0.65rem;
+}
+
+.bi-detail-rating-link .fs-5 {
+  font-size: 0.95rem !important;
+}
+
+/* Mobile-first sleek single-row scrollable specialization chips (avoids tall vertical stacking) */
 .bi-spec-chips {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
+  margin: 0 auto 0.65rem;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.bi-spec-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .bi-spec-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   max-width: 100%;
-  padding: .32rem .82rem;
+  padding: .24rem .64rem;
   border-radius: var(--bi-r-pill);
   background: #fdf5f8;
   border: 1px solid rgba(166, 42, 96, 0.16);
   color: var(--bi-hibiscus-dk);
-  font-size: .78rem;
+  font-size: .72rem;
   font-weight: 600;
-  line-height: 1.3;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  line-height: 1.28;
+  white-space: nowrap;
   text-align: center;
 }
 
 .bi-detail-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   width: 100%;
 }
 
@@ -2574,10 +2599,10 @@ textarea.bi-form-input {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 46px;
+  min-height: 44px;
   width: 100%;
   min-width: 0;
-  padding: .55rem .85rem;
+  padding: .5rem .8rem;
   border-radius: var(--bi-r-md) !important;
   white-space: nowrap;
 }
@@ -2586,12 +2611,101 @@ textarea.bi-form-input {
   grid-column: 1 / -1;
 }
 
+.bi-detail-socials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--bi-hairline);
+}
+
+/* Tablet (>= 576px) */
 @media (min-width: 576px) {
+  .bi-detail-profile-card {
+    padding: 1.2rem 1.35rem;
+  }
+
+  .bi-detail-title {
+    margin-bottom: 0.5rem;
+  }
+
+  .bi-detail-meta {
+    gap: 6px 14px;
+    margin-bottom: 0.8rem;
+  }
+
+  .bi-detail-rating-link .fs-5 {
+    font-size: 1.05rem !important;
+  }
+
+  .bi-spec-chips {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 0.95rem;
+  }
+
+  .bi-spec-chip {
+    padding: .28rem .74rem;
+    font-size: .75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .bi-detail-actions {
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px;
   }
+
+  .bi-detail-actions .btn {
+    min-height: 46px;
+  }
+
   .bi-detail-actions .btn:last-child:nth-child(odd) {
     grid-column: auto;
+  }
+
+  .bi-detail-socials {
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+  }
+}
+
+/* Desktop (>= 992px) */
+@media (min-width: 992px) {
+  .bi-detail-profile-card {
+    padding: 1.4rem 1.6rem;
+  }
+
+  .bi-spec-chip {
+    padding: .32rem .82rem;
+    font-size: .78rem;
+  }
+}
+
+/* Slightly more compact hero overlay badges on small phones so artwork stays visible */
+@media (max-width: 575.98px) {
+  .bi-detail-hero-overlay {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .bi-detail-hero-overlay .bi-cat-badge,
+  .bi-detail-hero-overlay .bi-featured-badge {
+    font-size: .70rem !important;
+    padding: .24rem .62rem;
+  }
+
+  .bi-engagement-pill {
+    padding: 2px 8px;
+    font-size: .72rem;
   }
 }
 
@@ -2603,15 +2717,6 @@ textarea.bi-form-input {
 
 .bi-detail-rating-link:hover {
   background: rgba(166, 42, 96, 0.06);
-}
-
-.bi-detail-socials {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  border-top: 1px solid var(--bi-hairline);
 }
 
 .bi-social-icon-btn {

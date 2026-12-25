@@ -124,7 +124,7 @@ include BASE_PATH . 'views/partials/header.php';
       <!-- Main content -->
       <div class="col-lg-8">
         <!-- Cover Image (Unified 16:9 Adaptive Stage across Phone, Tablet & Desktop) -->
-        <div class="bi-detail-hero bi-cover-frame <?= $coverModeClass ?> mb-4" data-cover-frame="1">
+        <div class="bi-detail-hero bi-cover-frame <?= $coverModeClass ?> mb-3 mb-md-4" data-cover-frame="1">
           <img src="<?= $imgSrc ?>" alt="" class="bi-cover-ambient" aria-hidden="true" decoding="async" fetchpriority="low">
           <img src="<?= $imgSrc ?>"
                alt="<?= h($listing['name']) ?>"
@@ -143,10 +143,10 @@ include BASE_PATH . 'views/partials/header.php';
           </div>
         </div>
 
-        <div class="bi-detail-section bi-detail-profile-card mb-4 text-center">
-          <h1 class="fw-800 mb-2 bi-detail-title"><?= h($listing['name']) ?></h1>
+        <div class="bi-detail-section bi-detail-profile-card mb-3 mb-md-4 text-center">
+          <h1 class="fw-800 bi-detail-title"><?= h($listing['name']) ?></h1>
 
-          <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap mb-3 bi-detail-meta">
+          <div class="d-flex align-items-center justify-content-center flex-wrap bi-detail-meta">
             <a href="#biReviewsSection" class="bi-detail-rating-link d-inline-flex align-items-center justify-content-center gap-1 text-decoration-none text-dark" title="Jump to reviews">
               <?= $stars ?>
               <span class="fw-700 ms-1"><?= number_format($avgRating, 1) ?></span>
@@ -178,7 +178,7 @@ include BASE_PATH . 'views/partials/header.php';
                   $specItems = [trim((string)$listing['specialization'])];
               }
             ?>
-            <div class="bi-spec-chips mb-4" aria-label="Specializations">
+            <div class="bi-spec-chips" aria-label="Specializations">
               <?php foreach ($specItems as $specTag): ?>
                 <span class="bi-spec-chip"><?= h($specTag) ?></span>
               <?php endforeach; ?>
@@ -218,7 +218,7 @@ include BASE_PATH . 'views/partials/header.php';
 
           <!-- Social Links (logo-only, neatly aligned) -->
           <?php if (!empty($listing['instagram']) || !empty($listing['facebook']) || !empty($listing['telegram']) || !empty($listing['youtube'])): ?>
-          <div class="bi-detail-socials mt-3 pt-3" aria-label="Social media profiles">
+          <div class="bi-detail-socials" aria-label="Social media profiles">
             <?php if (!empty($listing['instagram'])): ?>
               <a href="https://instagram.com/<?= rawurlencode(ltrim($listing['instagram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
                  class="bi-social-icon-btn bi-social-ig" aria-label="Instagram" title="Instagram">
