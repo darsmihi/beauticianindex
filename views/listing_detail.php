@@ -625,18 +625,29 @@ include BASE_PATH . 'views/partials/header.php';
                     <?php endif; ?>
                   </div>
 
-                  <!-- Public Owner Response (Visible to all visitors) -->
-                  <?php if ($hasOwnerRep): ?>
+                  <!-- Public Owner Response (Visible to all visitors, with listing logo like Google Reviews) -->
+                  <?php if ($hasOwnerRep):
+                    $replyLogoUrl = $logoSrc ?: (!empty($listing['image']) ? UPLOAD_URL . h($listing['image']) : '');
+                    $replyInitial = mb_strtoupper(mb_substr(trim((string)($listing['name'] ?? 'B')), 0, 1));
+                  ?>
                     <div class="bi-owner-reply-box mt-3">
                       <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                        <span class="fw-700 small" style="color:var(--bi-hibiscus-dk);">
-                          <i class="bi bi-patch-check-fill me-1"></i>Response from <?= h($listing['name']) ?>
-                        </span>
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                          <?php if ($replyLogoUrl !== ''): ?>
+                            <img src="<?= $replyLogoUrl ?>" alt="<?= h($listing['name']) ?>" width="28" height="28" loading="lazy" decoding="async"
+                                 class="bi-owner-reply-avatar" onerror="this.style.display='none'">
+                          <?php else: ?>
+                            <span class="bi-owner-reply-avatar bi-owner-reply-avatar--monogram" aria-hidden="true"><?= h($replyInitial) ?></span>
+                          <?php endif; ?>
+                          <span class="fw-700 small text-truncate" style="color:var(--bi-hibiscus-dk);">
+                            <i class="bi bi-patch-check-fill me-1"></i>Response from <?= h($listing['name']) ?>
+                          </span>
+                        </div>
                         <?php if (!empty($rev['owner_reply_at'])): ?>
-                          <span class="text-muted" style="font-size:.74rem;"><?= date('d M Y', strtotime((string)$rev['owner_reply_at'])) ?></span>
+                          <span class="text-muted flex-shrink-0" style="font-size:.74rem;"><?= date('d M Y', strtotime((string)$rev['owner_reply_at'])) ?></span>
                         <?php endif; ?>
                       </div>
-                      <p class="mb-0 small text-dark"><?= nl2br(h((string)$rev['owner_reply'])) ?></p>
+                      <p class="mb-0 small text-dark bi-owner-reply-text"><?= nl2br(h((string)$rev['owner_reply'])) ?></p>
                     </div>
                   <?php endif; ?>
 

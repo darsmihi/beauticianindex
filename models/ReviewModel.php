@@ -308,7 +308,7 @@ class ReviewModel {
     public function getByOwner(int $userId, int $limit = 40): array {
         if ($userId <= 0) return [];
         $stmt = $this->db->prepare('
-            SELECT r.*, l.name AS listing_name, l.slug AS listing_slug
+            SELECT r.*, l.name AS listing_name, l.slug AS listing_slug, l.logo AS listing_logo, l.image AS listing_image
             FROM reviews_tbl r
             JOIN listings_tbl l ON r.listing_id = l.listing_id
             WHERE l.user_id = ?

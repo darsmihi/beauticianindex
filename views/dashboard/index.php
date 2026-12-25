@@ -391,6 +391,28 @@ $dashUser  = !empty($devPreviewUser) ? $devPreviewUser : $u;
 
                   <p class="mb-3 text-muted small"><?= nl2br(h($orv['comment'] ?? '')) ?></p>
 
+                  <?php if ($hasReply):
+                    $dashReplyAvatar = !empty($orv['listing_logo'])
+                        ? UPLOAD_URL . h($orv['listing_logo'])
+                        : (!empty($orv['listing_image']) ? UPLOAD_URL . h($orv['listing_image']) : '');
+                    $dashReplyInit = mb_strtoupper(mb_substr(trim((string)($orv['listing_name'] ?? 'B')), 0, 1));
+                  ?>
+                    <div class="bi-owner-reply-box mb-3">
+                      <div class="d-flex align-items-center gap-2 mb-1">
+                        <?php if ($dashReplyAvatar !== ''): ?>
+                          <img src="<?= $dashReplyAvatar ?>" alt="<?= h($orv['listing_name']) ?>" width="26" height="26" loading="lazy" decoding="async"
+                               class="bi-owner-reply-avatar" onerror="this.style.display='none'">
+                        <?php else: ?>
+                          <span class="bi-owner-reply-avatar bi-owner-reply-avatar--monogram" aria-hidden="true"><?= h($dashReplyInit) ?></span>
+                        <?php endif; ?>
+                        <span class="fw-700 small" style="color:var(--bi-hibiscus-dk);">
+                          <i class="bi bi-patch-check-fill me-1"></i>Your Public Response
+                        </span>
+                      </div>
+                      <p class="mb-0 small text-dark bi-owner-reply-text"><?= nl2br(h((string)$orv['owner_reply'])) ?></p>
+                    </div>
+                  <?php endif; ?>
+
                   <form action="<?= APP_URL ?>index.php?page=reply_review" method="POST">
                     <?= csrfField() ?>
                     <input type="hidden" name="review_id" value="<?= $orid ?>">

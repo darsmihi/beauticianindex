@@ -3060,6 +3060,30 @@ textarea.bi-form-input {
   box-shadow: 0 1px 4px rgba(24, 8, 16, 0.04);
 }
 
+.bi-owner-reply-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(166, 42, 96, 0.22);
+  background: #fdf4f8;
+}
+
+.bi-owner-reply-avatar--monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  font-weight: 800;
+  color: var(--bi-hibiscus-dk);
+  background: rgba(166, 42, 96, 0.11);
+}
+
+.bi-owner-reply-text {
+  padding-left: 36px;
+}
+
 .bi-detail-section p {
   overflow-wrap: anywhere;
   word-break: break-word;
