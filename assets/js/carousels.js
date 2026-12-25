@@ -75,6 +75,9 @@ document.addEventListener("DOMContentLoaded", function () {
     biCar.addEventListener("touchcancel", pauseHeroThenResume, { passive: true });
     biCar.querySelectorAll(".bi-car-arrow").forEach(function (btn) {
       btn.addEventListener("click", pauseHeroThenResume);
+      btn.addEventListener("pointerup", function (e) {
+        if (e.pointerType === "touch") btn.blur();
+      });
     });
     dots.forEach(function (dot) {
       dot.addEventListener("click", pauseHeroThenResume);
@@ -226,6 +229,20 @@ document.addEventListener("DOMContentLoaded", function () {
         scroller.style.scrollSnapType = prevSnap;
         requestAnimationFrame(() => { isProgrammatic = false; });
         initialized = true;
+      }
+
+      // Vertically center prev/next arrows cleanly on the card media area across all breakpoints
+      if (wrapper && wrapper.classList.contains("bi-adv-carousel-container--cards")) {
+        const mediaEl = first.querySelector(".bi-card-img-wrap, .bi-event-img-wrap, .ratio, picture");
+        if (mediaEl) {
+          const wRect = wrapper.getBoundingClientRect();
+          const mRect = mediaEl.getBoundingClientRect();
+          if (mRect.height > 40) {
+            const centerY = Math.round((mRect.top - wRect.top) + (mRect.height / 2));
+            if (prevBtn) prevBtn.style.top = centerY + "px";
+            if (nextBtn) nextBtn.style.top = centerY + "px";
+          }
+        }
       }
 
       highlightCenter(false);
@@ -416,8 +433,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     window["nav_" + opts.containerId] = handleNavClick;
-    if (prevBtn) prevBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(-1); });
-    if (nextBtn) nextBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(1); });
+    if (prevBtn) {
+      prevBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(-1); });
+      prevBtn.addEventListener("pointerup", (e) => { if (e.pointerType === "touch") prevBtn.blur(); });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", (e) => { e.preventDefault(); handleNavClick(1); });
+      nextBtn.addEventListener("pointerup", (e) => { if (e.pointerType === "touch") nextBtn.blur(); });
+    }
     if (dots.length) {
       dots.forEach(function (dot) {
         dot.addEventListener("click", function (e) {

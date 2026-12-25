@@ -846,76 +846,121 @@ h6 {
 }
 
 /* ── 7. Navigation arrows (unified frosted circular pills) ───────── */
-.bi-car-arrow {
+.bi-car-arrow,
+.bi-adv-nav {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 30;
   width: 42px;
   height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, .95) !important;
-  background-image: none !important;
-  border: 1px solid rgba(166, 42, 96, .12);
+  background: rgba(255, 255, 255, 0.90);
+  background-image: none;
+  border: 1px solid rgba(166, 42, 96, 0.16);
   border-radius: 50%;
   color: var(--bi-hibiscus, #a62a60);
   font-size: 1.05rem;
+  line-height: 1;
   cursor: pointer;
-  box-shadow: 0 2px 14px rgba(24, 8, 16, .14);
-  opacity: .88;
-  transition: opacity .22s ease,
-              transform .28s var(--bi-spring),
-              background-color .18s ease,
-              color .18s ease,
-              border-color .18s ease,
-              box-shadow .22s ease;
+  box-shadow: 0 4px 16px rgba(24, 8, 16, 0.14);
+  opacity: 0.92;
   padding: 0;
+  transition: opacity 0.2s ease,
+              transform 0.26s var(--bi-spring),
+              background-color 0.18s ease,
+              color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
+.bi-car-arrow {
+  z-index: 30;
+}
+
+/* Expanded invisible touch target (WCAG / Apple 44px+ minimum) */
+.bi-car-arrow::before,
+.bi-adv-nav::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.bi-car-arrow i,
+.bi-adv-nav i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
 .bi-car-prev {
-  left: 1rem;
+  left: 14px;
 }
 
 .bi-car-next {
-  right: 1rem;
+  right: 14px;
 }
 
-.bi-carousel-wrap:hover .bi-car-arrow {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .bi-carousel-wrap:hover .bi-car-arrow,
+  .bi-carousel-wrap:focus-within .bi-car-arrow {
+    opacity: 1;
+  }
+
+  .bi-car-arrow:hover {
+    opacity: 1;
+    background: var(--bi-hibiscus, #a62a60);
+    border-color: var(--bi-hibiscus, #a62a60);
+    color: #fff;
+    transform: translateY(-50%) scale(1.06);
+    box-shadow: 0 6px 20px rgba(166, 42, 96, 0.28);
+  }
 }
 
-.bi-car-arrow:hover,
 .bi-car-arrow:focus-visible {
-  opacity: 1 !important;
-  background: var(--bi-hibiscus, #a62a60) !important;
-  border-color: var(--bi-hibiscus, #a62a60);
-  color: #fff;
-  transform: translateY(-50%) scale(1.07);
-  box-shadow: 0 4px 18px rgba(166, 42, 96, .28);
+  opacity: 1;
+  color: var(--bi-hibiscus, #a62a60);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.28), 0 4px 16px rgba(24, 8, 16, 0.14);
 }
 
 .bi-car-arrow:active {
-  transform: translateY(-50%) scale(0.93);
+  transform: translateY(-50%) scale(0.92);
+  background: rgba(255, 240, 246, 0.96);
+  color: var(--bi-hibiscus, #a62a60);
+  border-color: rgba(166, 42, 96, 0.26);
 }
 
-/* Always clear & ergonomic on touch screens */
-@media (hover: none) {
-  .bi-car-arrow {
-    opacity: .90;
+@media (max-width: 991.98px) {
+  .bi-car-arrow,
+  .bi-adv-nav {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    opacity: 0.94;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .bi-car-arrow,
+  .bi-adv-nav {
     width: 36px;
     height: 36px;
-    font-size: .95rem;
+    font-size: 0.94rem;
+    opacity: 0.96;
   }
 
   .bi-car-prev {
-    left: .5rem;
+    left: 10px;
   }
 
   .bi-car-next {
-    right: .5rem;
+    right: 10px;
   }
 }
 
@@ -1020,17 +1065,11 @@ h6 {
   }
 
   .bi-car-prev {
-    left: .5rem;
+    left: 10px;
   }
 
   .bi-car-next {
-    right: .5rem;
-  }
-
-  .bi-car-arrow {
-    width: 34px;
-    height: 34px;
-    font-size: .9rem;
+    right: 10px;
   }
 }
 
@@ -1136,114 +1175,53 @@ h6 {
 }
 
 .bi-adv-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(166, 42, 96, 0.12);
-  box-shadow: 0 2px 14px rgba(24, 8, 16, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--bi-hibiscus, #a62a60);
-  font-size: 1.05rem;
-  cursor: pointer;
   z-index: 12;
-  padding: 0;
-  transition: opacity 0.22s ease,
-              transform 0.28s var(--bi-spring),
-              background-color 0.18s ease,
-              color 0.18s ease,
-              border-color 0.18s ease,
-              box-shadow 0.22s ease;
-  opacity: 0.88;
-  -webkit-tap-highlight-color: transparent;
 }
 
-/* Invisible expanded touch target on coarse/mobile pointers (WCAG 44px min) */
-.bi-adv-nav::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
+@media (hover: hover) and (pointer: fine) {
+  .bi-adv-carousel-container:hover .bi-adv-nav,
+  .bi-adv-carousel-container:focus-within .bi-adv-nav {
+    opacity: 1;
+  }
+
+  .bi-adv-nav:hover {
+    opacity: 1;
+    background: var(--bi-hibiscus, #a62a60);
+    border-color: var(--bi-hibiscus, #a62a60);
+    color: #fff;
+    transform: translateY(-50%) scale(1.06);
+    box-shadow: 0 6px 20px rgba(166, 42, 96, 0.28);
+  }
 }
 
-.bi-adv-carousel-container:hover .bi-adv-nav,
-.bi-adv-carousel-container:focus-within .bi-adv-nav {
-  opacity: 1;
-}
-
-.bi-adv-nav:hover,
 .bi-adv-nav:focus-visible {
-  background: var(--bi-hibiscus, #a62a60);
-  color: #fff;
-  border-color: var(--bi-hibiscus, #a62a60);
-  transform: translateY(-50%) scale(1.07);
-  box-shadow: 0 4px 18px rgba(166, 42, 96, 0.28);
+  opacity: 1;
+  color: var(--bi-hibiscus, #a62a60);
   outline: none;
+  box-shadow: 0 0 0 3px rgba(166, 42, 96, 0.28), 0 4px 16px rgba(24, 8, 16, 0.14);
 }
 
 .bi-adv-nav:active {
-  background: var(--bi-hibiscus, #a62a60);
-  color: #fff;
-  border-color: var(--bi-hibiscus, #a62a60);
-  transform: translateY(-50%) scale(0.93);
+  transform: translateY(-50%) scale(0.92);
+  background: rgba(255, 240, 246, 0.96);
+  color: var(--bi-hibiscus, #a62a60);
+  border-color: rgba(166, 42, 96, 0.26);
 }
 
-.bi-adv-prev { left: 8px; }
-.bi-adv-next { right: 8px; }
+/* Unified symmetrical inset inside card boundaries across all viewports */
+.bi-adv-prev { left: 14px; }
+.bi-adv-next { right: 14px; }
 
-@media (min-width: 1280px) {
-  .bi-adv-prev { left: -14px; }
-  .bi-adv-next { right: -14px; }
-}
-
-@media (max-width: 767px) {
-  .bi-adv-nav {
-    display: flex;
-    width: 36px;
-    height: 36px;
-    font-size: .95rem;
-    opacity: 0.90;
-    background: rgba(255, 255, 255, 0.90);
-    border: 1px solid rgba(166, 42, 96, 0.12);
-    box-shadow: 0 2px 12px rgba(24, 8, 16, 0.14);
-  }
-  .bi-adv-prev { left: 8px; }
-  .bi-adv-next { right: 8px; }
-  .bi-adv-carousel-container--cards .bi-adv-nav {
-    top: 96px;
-  }
-  .bi-adv-carousel-container--cards .bi-adv-prev {
-    left: 16px;
-  }
-  .bi-adv-carousel-container--cards .bi-adv-next {
-    right: 16px;
-  }
-}
-
-/* Keep card carousel arrows positioned over top media image on all screens so titles/buttons are never overlapped */
+/* Sensible initial vertical anchor for card carousels; carousels.js refines to exact media midpoint */
 .bi-adv-carousel-container--cards .bi-adv-nav {
   top: 108px;
 }
 
-@media (max-width: 767px) {
-  .bi-featured-carousel-wrap .bi-adv-nav {
-    top: 92px;
-  }
-}
-
-@media (max-width: 390px) {
-  .bi-adv-nav {
-    width: 34px;
-    height: 34px;
-    font-size: .9rem;
-  }
-  .bi-featured-carousel-wrap .bi-adv-nav {
-    top: 86px;
+@media (max-width: 767.98px) {
+  .bi-adv-prev { left: 18px; }
+  .bi-adv-next { right: 18px; }
+  .bi-adv-carousel-container--cards .bi-adv-nav {
+    top: 96px;
   }
 }
 

@@ -221,14 +221,31 @@
 /* ── 6. Floating Carousel Pills & Popup Close Button ──────────────────────── */
 .bi-car-arrow,
 .bi-adv-nav {
-  background: var(--lg-tint-pill);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--bi-hibiscus, #a62a60);
   -webkit-backdrop-filter: blur(12px) saturate(165%);
   backdrop-filter: blur(12px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(166, 42, 96, 0.14);
   border-radius: var(--lg-r-capsule);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 6px 18px rgba(24, 8, 16, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 18px rgba(24, 8, 16, 0.14);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-car-arrow:hover,
+  .bi-adv-nav:hover {
+    background: var(--bi-hibiscus, #a62a60);
+    color: #fff;
+    border-color: var(--bi-hibiscus, #a62a60);
+  }
+}
+
+.bi-car-arrow:active,
+.bi-adv-nav:active {
+  background: rgba(255, 240, 246, 0.96);
+  color: var(--bi-hibiscus, #a62a60);
+  border-color: rgba(166, 42, 96, 0.28);
 }
 
 .bi-promo-close-btn {

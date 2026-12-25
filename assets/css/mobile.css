@@ -1222,8 +1222,7 @@
 
     .bi-featured-section .bi-carousel-nav,
     .bi-featured-carousel-wrap .bi-adv-nav {
-        display: flex !important;
-        opacity: 0.94 !important;
+        display: flex;
     }
 
     .bi-carousel-prev { left: 2px !important; }
@@ -1275,43 +1274,18 @@
         transform: none !important;
     }
 
-    /* Frosted circular nav arrows matching Hero Ad Carousel */
+    /* Universal carousel arrow geometry & contrast inherited from style.css + liquid-glass.css */
     .bi-adv-nav {
-        display: flex !important;
-        width: 36px !important;
-        height: 36px !important;
-        font-size: .95rem !important;
-        opacity: 0.94 !important;
-        background: rgba(255, 255, 255, 0.95) !important;
-        border: 1px solid rgba(166, 42, 96, 0.12) !important;
-        box-shadow: 0 2px 12px rgba(24, 8, 16, 0.14) !important;
+        display: flex;
     }
-
-    .bi-adv-prev { left: 8px !important; }
-    .bi-adv-next { right: 8px !important; }
-
-    .bi-adv-carousel-container--cards .bi-adv-nav {
-        top: 96px !important;
-    }
-    .bi-featured-carousel-wrap .bi-adv-nav {
-        top: 92px !important;
-    }
-    .bi-adv-carousel-container--cards .bi-adv-prev { left: 16px !important; }
-    .bi-adv-carousel-container--cards .bi-adv-next { right: 16px !important; }
 }
 
 @media (max-width: 390px) {
     .bi-adv-item {
         padding: 0 8px;
     }
-    .bi-adv-nav {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: .9rem !important;
-    }
-    .bi-featured-carousel-wrap .bi-adv-nav {
-        top: 86px !important;
-    }
+    .bi-adv-prev { left: 16px; }
+    .bi-adv-next { right: 16px; }
 }
 
 /* ── Tablets 576–767px: exactly 2 full items ────────────────── */
@@ -1345,12 +1319,8 @@
     }
 
     .bi-adv-nav {
-        display: flex !important;
-        opacity: 0.90 !important;
+        display: flex;
     }
-
-    .bi-adv-prev { left: 6px !important; }
-    .bi-adv-next { right: 6px !important; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
