@@ -145,3 +145,90 @@ function uploadFile(
 
     return ['ok' => true, 'path' => $cleanFolder . '/' . $filename, 'error' => null];
 }
+
+/**
+ * Safely parses & bounds-checks latitude/longitude inputs.
+ * Prevents invalid strings from becoming 0.0 coordinates.
+ *
+ * @return array{lat:?float, lng:?float}
+ */
+function parseListingCoordinates(mixed $rawLat, mixed $rawLng, array &$errors): array {
+    $latStr = trim((string)($rawLat ?? ''));
+    $lngStr = trim((string)($rawLng ?? ''));
+    $lat    = null;
+    $lng    = null;
+
+    if ($latStr !== '') {
+        if (!is_numeric($latStr) || (float)$latStr < -90 || (float)$latStr > 90) {
+            $errors[] = 'Latitude must be a valid number between -90 and 90.';
+        } else {
+            $lat = (float)$latStr;
+        }
+    }
+    if ($lngStr !== '') {
+        if (!is_numeric($lngStr) || (float)$lngStr < -180 || (float)$lngStr > 180) {
+            $errors[] = 'Longitude must be a valid number between -180 and 180.';
+        } else {
+            $lng = (float)$lngStr;
+        }
+    }
+
+    return ['lat' => $lat, 'lng' => $lng];
+}
+
+/**
+ * Processes incremental gallery removals + new uploads up to $maxPhotos.
+ * Tracks newly saved paths and valid removal paths separately so callers can
+ * roll back failed saves cleanly and defer old-file deletion until commit.
+ *
+ * @return string[] Updated ordered list of relative gallery file paths
+ */
+function processListingGallery(
+    array  $currentGallery,
+    mixed  $removeList,
+    ?array $filesEntry,
+    int    $maxPhotos,
+    array  &$errors,
+    array  &$newlyUploaded,
+    array  &$validRemovals
+): array {
+    $gallery = array_values(array_filter($currentGallery, static fn($v) => is_string($v) && trim($v) !== ''));
+
+    if (!empty($removeList) && is_array($removeList)) {
+        $validRemovals = array_values(array_intersect($removeList, $gallery));
+        $gallery       = array_values(array_diff($gallery, $validRemovals));
+    }
+
+    if (!empty($filesEntry['name'][0])) {
+        $remaining = max(0, $maxPhotos - count($gallery));
+        $count     = count((array)$filesEntry['name']);
+        $added     = 0;
+        for ($i = 0; $i < $count; $i++) {
+            $errCode = $filesEntry['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+            if ($errCode === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            if ($added >= $remaining) {
+                $errors[] = 'You can have at most ' . $maxPhotos . ' work photos total.';
+                break;
+            }
+            $single = [
+                'name'     => $filesEntry['name'][$i],
+                'type'     => $filesEntry['type'][$i] ?? '',
+                'tmp_name' => $filesEntry['tmp_name'][$i] ?? '',
+                'error'    => $errCode,
+                'size'     => $filesEntry['size'][$i] ?? 0,
+            ];
+            $res = uploadFile($single, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
+            if ($res['ok']) {
+                $gallery[]       = $res['path'];
+                $newlyUploaded[] = $res['path'];
+                $added++;
+            } else {
+                $errors[] = 'Work photo ' . ($i + 1) . ': ' . $res['error'];
+            }
+        }
+    }
+
+    return array_values($gallery);
+}

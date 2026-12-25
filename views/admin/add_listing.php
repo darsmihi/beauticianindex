@@ -38,17 +38,33 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
               <label class="form-label fw-600">Business Name <span class="text-danger">*</span></label>
               <input type="text" name="listing_name" class="form-control bi-form-input" required>
             </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Display Name on Site</label>
+              <input type="text" name="display_name" class="form-control bi-form-input" placeholder="Shown as profile title">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Owner / Applicant Name</label>
+              <input type="text" name="applicant_name" class="form-control bi-form-input" placeholder="Owner full name">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Specialization</label>
+              <input type="text" name="specialization" class="form-control bi-form-input" placeholder="e.g. Bridal, Skin, Retail">
+            </div>
             <div class="col-12">
               <label class="form-label fw-600">Description</label>
               <textarea name="description" class="form-control bi-form-input" rows="3"></textarea>
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-600">Phone</label>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Public Phone</label>
               <input type="tel" name="phone" class="form-control bi-form-input">
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label fw-600">WhatsApp</label>
               <input type="tel" name="whatsapp" class="form-control bi-form-input">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Owner Mobile</label>
+              <input type="tel" name="owner_phone" class="form-control bi-form-input">
             </div>
             <div class="col-12">
               <label class="form-label fw-600">Address</label>
@@ -138,12 +154,41 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
                      placeholder="https://youtube.com/@channel">
             </div>
 
-            <div class="col-12">
+            <div class="col-md-6">
               <hr class="my-1">
               <label class="form-label fw-600">Cover Image</label>
               <input type="file" name="listing_image" id="coverImageInput" class="form-control" accept="image/*">
               <div class="form-text">Recommended: 16:9 landscape · Posters/logos auto-fit safely · JPG/PNG/WebP · Max 5 MB</div>
               <div id="coverPreview" class="mt-2"></div>
+            </div>
+
+            <div class="col-md-6">
+              <hr class="my-1">
+              <label class="form-label fw-600">Logo / Square Photo</label>
+              <input type="file" name="logo_image" id="logoImageInput" class="form-control" accept="image/*">
+              <div class="form-text">Square image · JPG/PNG/WebP · Max 5 MB</div>
+              <div id="logoPreview" class="mt-2"></div>
+            </div>
+
+            <?php $maxPhotos = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8; ?>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Work Gallery <span class="text-muted fw-400">(Max <?= $maxPhotos ?>)</span></label>
+              <input type="file" name="work_photos[]" id="workPhotosInput"
+                     accept="image/*" multiple data-max-files="<?= $maxPhotos ?>"
+                     style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+              <button type="button" id="workPhotosBtn"
+                      onclick="document.getElementById('workPhotosInput').click()"
+                      class="btn btn-outline-secondary btn-sm d-block">
+                <i class="bi bi-plus-circle me-2"></i>Add Photos
+              </button>
+              <div class="form-text mt-1">JPG/PNG/WebP · Max 3 MB each · Up to <span id="galleryLimitLabel"><?= $maxPhotos ?></span> photos</div>
+              <div id="photoPreviewWrap" class="d-flex flex-wrap mt-2" style="gap:6px"></div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">Work Video</label>
+              <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/x-msvideo,video/mpeg,video/webm,.mp4,.mov,.avi,.mpeg,.webm">
+              <div class="form-text">MP4/MOV/AVI/WebM · Max 20 MB</div>
             </div>
 
             <!-- Services -->
@@ -176,5 +221,6 @@ $formErrors = $_SESSION['form_errors'] ?? []; unset($_SESSION['form_errors']);
 
 <?php
 $extraFooter = '<script src="' . APP_URL . 'assets/js/city_state.js?v=' . (@filemtime(BASE_PATH . 'assets/js/city_state.js') ?: APP_VERSION) . '"></script>' .
-               '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>';
+               '<script src="' . APP_URL . 'assets/js/listing_form.js?v=' . (@filemtime(BASE_PATH . 'assets/js/listing_form.js') ?: APP_VERSION) . '"></script>' .
+               '<script src="' . APP_URL . 'assets/js/upload-validate.js?v=' . (@filemtime(BASE_PATH . 'assets/js/upload-validate.js') ?: APP_VERSION) . '"></script>';
 include BASE_PATH . 'views/partials/footer.php'; ?>

@@ -49,6 +49,16 @@
       <p class="fw-600 mb-0"><?= h($pending['email']) ?></p>
     </div>
     <?php endif; ?>
+    <?php if (!empty($pending['website'])): ?>
+    <div class="col-md-6">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Website</label>
+      <p class="fw-600 mb-0">
+        <a href="<?= safeUrl($pending['website']) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--bi-hibiscus)">
+          <?= h($pending['website']) ?>
+        </a>
+      </p>
+    </div>
+    <?php endif; ?>
     <?php if (!empty($pending['map_url'])): ?>
     <div class="col-md-6">
       <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Google Maps</label>
@@ -59,10 +69,16 @@
       </p>
     </div>
     <?php endif; ?>
-    <?php if ($catSlug === 'beauty-parlour' && !empty($pending['services'])): ?>
+    <?php if (!empty($pending['description'])): ?>
+    <div class="col-12">
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">About</label>
+      <p class="fw-600 mb-0 text-break"><?= h(mb_strimwidth((string)$pending['description'], 0, 180, '…')) ?></p>
+    </div>
+    <?php endif; ?>
+    <?php if (!empty($pending['services'])): ?>
     <div class="col-md-6">
-      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Services</label>
-      <p class="fw-600 mb-0"><?= count($pending['services']) ?> service(s) listed</p>
+      <label class="small fw-700 text-uppercase" style="color:var(--bi-muted)">Services / Packages</label>
+      <p class="fw-600 mb-0"><?= count($pending['services']) ?> item(s) listed</p>
     </div>
     <?php endif; ?>
     <div class="col-md-6">

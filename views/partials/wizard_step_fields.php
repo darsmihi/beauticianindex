@@ -230,6 +230,12 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
       <div class="form-text" id="locationStatus">Paste a Google Maps link or click "My Location"</div>
     </div>
 
+    <div class="col-12">
+      <label class="form-label fw-600">About Your Business <span class="text-muted fw-400 small">(Optional)</span></label>
+      <textarea name="description" class="form-control bi-form-input" rows="3"
+                placeholder="Tell customers about your studio, expertise, brands used, or academy courses…"><?= h($pending['description'] ?? '') ?></textarea>
+    </div>
+
   </div>
 
   <div class="d-flex justify-content-between mt-4">
@@ -325,6 +331,12 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
     </div>
 
     <div class="col-md-6">
+      <label class="form-label fw-600"><i class="bi bi-globe me-1" style="color:var(--bi-hibiscus)"></i>Website URL <span class="text-muted fw-400 small">(Optional)</span></label>
+      <input type="url" name="website" class="form-control bi-form-input"
+             value="<?= h($pending['website'] ?? '') ?>" placeholder="https://yourwebsite.com">
+    </div>
+
+    <div class="col-md-6">
       <label class="form-label fw-600">
         <?= $catSlug === 'beauty-parlour' ? 'Parlour Working Time' : ($catSlug === 'makeup-artist' ? 'Availability / Working Hours' : 'Academy Office Time') ?>
       </label>
@@ -359,25 +371,50 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
       enctype="multipart/form-data" novalidate>
   <?= csrfField() ?>
 
-  <?php $maxPhotos = ($catSlug === 'beauty-academy') ? 3 : 5; ?>
+  <?php $maxPhotos = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8; ?>
 
   <div class="row g-4">
 
-    <!-- Services – Parlour only (names only, no price) -->
-    <?php if ($catSlug === 'beauty-parlour'): ?>
+    <!-- Services / Packages / Courses (Parlour required; optional for Artist & Academy) -->
+    <?php
+      $svcRequired = ($catSlug === 'beauty-parlour');
+      $svcTitle = $catSlug === 'beauty-parlour'
+          ? 'Providing Services'
+          : ($catSlug === 'makeup-artist' ? 'Services &amp; Packages' : 'Courses &amp; Programs');
+      $svcPlaceholder = $catSlug === 'beauty-academy'
+          ? 'e.g. Bridal Course, Hair Styling Diploma…'
+          : 'e.g. Bridal Makeup, Hair Colour…';
+    ?>
     <div class="col-12">
-      <label class="form-label fw-600">Providing Services <span class="text-danger">*</span></label>
-      <p class="text-muted small mt-n2 mb-2">List each service you offer. Pricing is shown on-site separately.</p>
-      <div id="servicesContainer">
+      <label class="form-label fw-600">
+        <?= $svcTitle ?>
+        <?= $svcRequired ? '<span class="text-danger">*</span>' : '<span class="text-muted fw-400 small">(Optional)</span>' ?>
+      </label>
+      <p class="text-muted small mt-n2 mb-2">List each service/package and optional starting price (₹).</p>
+      <div id="servicesContainer" data-services-required="<?= $svcRequired ? '1' : '0' ?>">
         <?php
-        $existingSvcs = $pending['services'] ?? [['name'=>''],['name'=>'']];
-        foreach ($existingSvcs as $svc): ?>
-          <div class="d-flex gap-2 mb-2 service-row">
-            <input type="text" name="service_name[]" class="form-control bi-form-input"
-                   value="<?= h($svc['name']) ?>" placeholder="e.g. Bridal Makeup, Hair Colour…">
-            <button type="button" class="btn btn-outline-danger btn-sm remove-service" title="Remove">
-              <i class="bi bi-trash"></i>
-            </button>
+        $existingSvcs = !empty($pending['services']) ? $pending['services'] : [['name' => '', 'price' => '']];
+        foreach ($existingSvcs as $svc):
+          $sName  = $svc['name'] ?? ($svc['service_name'] ?? '');
+          $sPrice = $svc['price'] ?? '';
+        ?>
+          <div class="row g-2 mb-2 service-row">
+            <div class="col-8">
+              <input type="text" name="service_name[]" class="form-control bi-form-input"
+                     value="<?= h($sName) ?>" placeholder="<?= h($svcPlaceholder) ?>">
+            </div>
+            <div class="col-3">
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="number" name="service_price[]" class="form-control bi-form-input"
+                       value="<?= h((string)$sPrice) ?>" placeholder="Price">
+              </div>
+            </div>
+            <div class="col-1">
+              <button type="button" class="btn btn-outline-danger btn-sm remove-service" title="Remove">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
           </div>
         <?php endforeach; ?>
       </div>
@@ -385,7 +422,6 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
         <i class="bi bi-plus-circle me-1"></i>Add Service
       </button>
     </div>
-    <?php endif; ?>
 
     <!-- Work Photos -->
     <div class="col-12">
@@ -433,7 +469,7 @@ $step4NextLabel = $step4NextLabel ?? 'Review & Pay';
     <div class="col-12">
       <label class="form-label fw-600">Work-Related Video <span class="text-muted fw-400">(1 video only)</span></label>
       <input type="file" name="work_video" id="workVideoInput"
-             class="form-control bi-form-input" accept="video/*">
+             class="form-control bi-form-input" accept="video/mp4,video/quicktime,video/x-msvideo,video/mpeg,video/webm,.mp4,.mov,.avi,.mpeg,.webm">
       <div class="form-text">MP4/MOV/AVI/WebM · Max 20 MB</div>
       <?php if (!empty($pending['video_path'])): ?>
         <div class="d-flex align-items-center flex-wrap gap-3 mt-1">

@@ -554,7 +554,7 @@
   var updateBadgeRef = null;
 
   if (photosInput && photoPreview) {
-    var maxFiles = parseInt(photosInput.getAttribute('data-max-files') || '5', 10);
+    var maxFiles = parseInt(photosInput.getAttribute('data-max-files') || '8', 10);
     var photoFiles = [];   // plain JS array – cross-browser
     var allowedPhotoExts = ['jpg', 'jpeg', 'png', 'webp'];
     var maxPhotoBytes = 3 * 1024 * 1024; // matches UploadHelper::MAX_PHOTO_BYTES
@@ -646,6 +646,14 @@
     }
     updateBadgeRef = updateBadge;
     window.biUpdateGalleryBadge = updateBadge;
+    window.biGetGalleryStats = function () {
+      return {
+        newCount: photoFiles.length,
+        keptExisting: countKeptExisting(),
+        total: photoFiles.length + countKeptExisting(),
+        maxFiles: maxFiles
+      };
+    };
 
     /* ── Render new-file previews ── */
     function renderPreviews() {
@@ -740,6 +748,13 @@
             hiddenForm.appendChild(inp);
           }
         } else {
+          if (typeof window.biGetGalleryStats === 'function') {
+            var gs = window.biGetGalleryStats();
+            if (gs.total >= gs.maxFiles) {
+              showToast('Maximum ' + gs.maxFiles + ' photos allowed. Remove a newly selected photo before restoring this one.', 'warning');
+              return;
+            }
+          }
           card.removeAttribute('data-marked-remove');
           card.style.opacity = '1';
           card.style.outline = 'none';
@@ -757,6 +772,16 @@
       });
     });
   }
+
+  /* If picking a replacement video, clear any checked remove-video box */
+  document.querySelectorAll('input[name="work_video"], input[name="listing_video"]').forEach(function (vidInp) {
+    vidInp.addEventListener('change', function () {
+      if (this.files && this.files.length > 0) {
+        var rm = document.getElementById('removePendingVideo') || document.getElementById('removeListingVideo');
+        if (rm) rm.checked = false;
+      }
+    });
+  });
 
 
 
@@ -849,19 +874,23 @@
         missing.push(logoLabel);
       }
 
-      // Services: at least one non-empty service name (parlour only)
-      var svcInputs = mediaForm.querySelectorAll('input[name="service_name[]"]');
-      if (svcInputs.length > 0) {
+      // Services: require at least one non-empty service name ONLY when container requires it (e.g. Beauty Parlour)
+      var svcBox = document.getElementById('servicesContainer');
+      var svcReq = svcBox && svcBox.getAttribute('data-services-required') === '1';
+      if (svcReq) {
+        var svcInputs = mediaForm.querySelectorAll('input[name="service_name[]"]');
         var hasService = Array.from(svcInputs).some(function (inp) { return inp.value.trim() !== ''; });
         if (!hasService) missing.push('Please add at least one service.');
       }
 
-      // Work Photos Limit Enforcer at submission time
+      // Work Photos Limit Enforcer at submission time (new + kept existing)
       var photosInput = document.getElementById('workPhotosInput');
-      if (photosInput && photosInput.files.length > 0) {
-        var maxFiles = parseInt(photosInput.getAttribute('data-max-files') || '5', 10);
-        if (photosInput.files.length > maxFiles) {
-          missing.push('Maximum ' + maxFiles + ' work photos allowed. You selected ' + photosInput.files.length + '.');
+      if (photosInput) {
+        var maxFiles = parseInt(photosInput.getAttribute('data-max-files') || '8', 10);
+        var gsSubmit = typeof window.biGetGalleryStats === 'function' ? window.biGetGalleryStats() : null;
+        var totalSubmit = gsSubmit ? gsSubmit.total : photosInput.files.length;
+        if (totalSubmit > maxFiles) {
+          missing.push('Maximum ' + maxFiles + ' work photos allowed. You have ' + totalSubmit + ' selected.');
         }
       }
 

@@ -130,28 +130,13 @@ class AddListingController {
         $display = trim((string)($post['display_name']   ?? ''));
         $appName = trim((string)($post['applicant_name'] ?? ''));
         $spec    = trim((string)($post['specialization'] ?? ''));
+        $desc    = trim((string)($post['description']    ?? ''));
         $email   = trim((string)($post['business_email'] ?? ''));
         $mapUrl  = trim((string)($post['map_url']        ?? ''));
-        $rawLat  = trim((string)($post['lat'] ?? ''));
-        $rawLng  = trim((string)($post['lng'] ?? ''));
 
-        // Validate coordinates safely (never turn invalid text into 0.0)
-        $lat = null;
-        $lng = null;
-        if ($rawLat !== '') {
-            if (!is_numeric($rawLat) || (float)$rawLat < -90 || (float)$rawLat > 90) {
-                $errors[] = 'Latitude must be a valid number between -90 and 90.';
-            } else {
-                $lat = (float)$rawLat;
-            }
-        }
-        if ($rawLng !== '') {
-            if (!is_numeric($rawLng) || (float)$rawLng < -180 || (float)$rawLng > 180) {
-                $errors[] = 'Longitude must be a valid number between -180 and 180.';
-            } else {
-                $lng = (float)$rawLng;
-            }
-        }
+        $coords = parseListingCoordinates($post['lat'] ?? '', $post['lng'] ?? '', $errors);
+        $lat    = $coords['lat'];
+        $lng    = $coords['lng'];
 
         // Common validations
         if (empty($display))  $errors[] = 'Display name is required.';
@@ -180,6 +165,7 @@ class AddListingController {
             'display_name'   => $display,
             'applicant_name' => $appName,
             'specialization' => $spec,
+            'description'    => $desc,
             'address'        => $address,
             'city'           => $city,
             'state'          => $state,
@@ -214,10 +200,14 @@ class AddListingController {
         $facebook      = ltrim(trim((string)($post['facebook']  ?? '')), '@');
         $telegram      = ltrim(trim((string)($post['telegram']  ?? '')), '@');
         $youtube       = trim((string)($post['youtube']         ?? ''));
+        $website       = trim((string)($post['website']         ?? ''));
         $working_hours = trim((string)($post['working_hours']   ?? ''));
 
         if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) {
             $errors[] = 'YouTube URL must start with http:// or https://.';
+        }
+        if ($website !== '' && !preg_match('#^https?://#i', $website)) {
+            $errors[] = 'Website URL must start with http:// or https://.';
         }
 
         // Always persist entered values so users never lose typed data on validation errors
@@ -228,6 +218,7 @@ class AddListingController {
             'facebook'      => $facebook,
             'telegram'      => $telegram,
             'youtube'       => $youtube,
+            'website'       => $website,
             'working_hours' => $working_hours,
         ]);
         return ['pending' => $updated, 'errors' => $errors];
@@ -237,19 +228,25 @@ class AddListingController {
     private static function buildStep4(array $existing, array $post, array $files): array {
         $errors  = [];
         $slug    = $existing['cat_slug'] ?? '';
-        $maxPics = ($slug === 'beauty-academy') ? 3 : 5;
+        $maxPics = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8;
         $deferDeleteOld = !empty($existing['_draft_id']);
 
-        /* ── Services (Parlour only) ── */
-        if ($slug === 'beauty-parlour') {
-            $svcNames = $post['service_name'] ?? [];
-            $services = [];
-            foreach ($svcNames as $n) {
+        /* ── Services (Parlour required; optional Packages/Courses for MUA & Academy) ── */
+        $svcNames  = $post['service_name']  ?? [];
+        $svcPrices = $post['service_price'] ?? [];
+        $services  = [];
+        if (is_array($svcNames)) {
+            foreach ($svcNames as $idx => $n) {
                 $n = trim((string)$n);
-                if ($n !== '') $services[] = ['name' => $n, 'price' => null];
+                if ($n === '') continue;
+                $rawPrice = is_array($svcPrices) ? trim((string)($svcPrices[$idx] ?? '')) : '';
+                $price    = ($rawPrice !== '' && is_numeric($rawPrice) && (float)$rawPrice >= 0) ? (float)$rawPrice : null;
+                $services[] = ['name' => $n, 'price' => $price];
             }
-            $existing['services'] = $services;
-            if (empty($services)) $errors[] = 'Please add at least one service.';
+        }
+        $existing['services'] = $services;
+        if ($slug === 'beauty-parlour' && empty($services)) {
+            $errors[] = 'Please add at least one service.';
         }
 
         /* ── Cover Image (required if not already uploaded) ── */
@@ -278,43 +275,22 @@ class AddListingController {
             $errors[] = ($slug === 'makeup-artist' ? 'Artist square photo' : 'Logo') . ' is required.';
         }
 
-        /* ── Work Photos: remove marked pending photos first, then append up to $maxPics ── */
-        $workPhotos = $existing['work_photos'] ?? [];
-        if (!is_array($workPhotos)) $workPhotos = [];
-
-        $removePending = $post['remove_pending_photos'] ?? [];
-        if (!empty($removePending) && is_array($removePending)) {
-            $validRemovals = array_values(array_intersect($removePending, $workPhotos));
-            $workPhotos    = array_values(array_diff($workPhotos, $validRemovals));
-            if (!$deferDeleteOld) {
-                foreach ($validRemovals as $rp) {
-                    deleteUploadFile($rp);
-                }
-            }
-        }
-
-        if (!empty($files['work_photos']['name'][0])) {
-            $remaining = max(0, $maxPics - count($workPhotos));
-            $count = count($files['work_photos']['name']);
-            $added = 0;
-            for ($i = 0; $i < $count; $i++) {
-                $errCode = $files['work_photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE;
-                if ($errCode === UPLOAD_ERR_NO_FILE) continue;
-                if ($added >= $remaining) break;
-                $file = [
-                    'name'     => $files['work_photos']['name'][$i],
-                    'type'     => $files['work_photos']['type'][$i],
-                    'tmp_name' => $files['work_photos']['tmp_name'][$i],
-                    'size'     => $files['work_photos']['size'][$i],
-                    'error'    => $errCode,
-                ];
-                $res = uploadFile($file, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
-                if (!$res['ok']) {
-                    $errors[] = 'Photo ' . ($i + 1) . ': ' . $res['error'];
-                } else {
-                    $workPhotos[] = $res['path'];
-                    $added++;
-                }
+        /* ── Work Photos: remove marked pending photos first, then append up to MAX_WORK_PHOTOS ── */
+        $currentPhotos  = is_array($existing['work_photos'] ?? null) ? $existing['work_photos'] : [];
+        $newlyUploaded  = [];
+        $validRemovals  = [];
+        $workPhotos     = processListingGallery(
+            $currentPhotos,
+            $post['remove_pending_photos'] ?? [],
+            $files['work_photos'] ?? null,
+            $maxPics,
+            $errors,
+            $newlyUploaded,
+            $validRemovals
+        );
+        if (!$deferDeleteOld && !empty($validRemovals)) {
+            foreach ($validRemovals as $rp) {
+                deleteUploadFile($rp);
             }
         }
 

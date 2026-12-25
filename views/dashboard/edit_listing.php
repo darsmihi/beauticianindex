@@ -78,7 +78,7 @@ $indianStates = INDIAN_STATES;
               <h5 class="fw-700 mb-3"><i class="bi bi-telephone me-2 text-warning"></i>Contact Details</h5>
               <div class="row g-3">
                 <div class="col-md-6">
-                  <label class="form-label fw-600">Phone <span class="text-danger">*</span></label>
+                  <label class="form-label fw-600">Public Phone <span class="text-danger">*</span></label>
                   <input type="tel" name="phone" class="form-control bi-form-input"
                          value="<?= h($l['phone'] ?? '') ?>" required>
                 </div>
@@ -86,6 +86,11 @@ $indianStates = INDIAN_STATES;
                   <label class="form-label fw-600">WhatsApp</label>
                   <input type="tel" name="whatsapp" class="form-control bi-form-input"
                          value="<?= h($l['whatsapp'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-600">Owner Mobile <span class="text-muted fw-400 small">(Account)</span></label>
+                  <input type="tel" name="owner_phone" class="form-control bi-form-input"
+                         value="<?= h($l['owner_phone'] ?? '') ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-600">Email</label>
@@ -321,10 +326,11 @@ $indianStates = INDIAN_STATES;
                   <?php endforeach; ?>
                 </div>
               <?php endif; ?>
+              <?php $maxPhotos = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8; ?>
               <label class="form-label fw-600 small mb-1">Add new photos</label>
               <!-- Hidden real file input -->
               <input type="file" name="work_photos[]" id="workPhotosInput"
-                     accept="image/*" multiple data-max-files="5"
+                     accept="image/*" multiple data-max-files="<?= $maxPhotos ?>"
                      style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
               <!-- Styled trigger button -->
               <button type="button" id="workPhotosBtn"
@@ -332,7 +338,7 @@ $indianStates = INDIAN_STATES;
                       class="btn btn-outline-secondary btn-sm d-block">
                 <i class="bi bi-plus-circle me-2"></i>Add Photos
               </button>
-              <div class="form-text mt-1">JPG/PNG/WebP · Max 3 MB · Up to <span id="galleryLimitLabel">5</span> total</div>
+              <div class="form-text mt-1">JPG/PNG/WebP · Max 3 MB · Up to <span id="galleryLimitLabel"><?= $maxPhotos ?></span> total</div>
               <!-- New-file preview strip rendered by listing_form.js -->
               <div id="photoPreviewWrap" class="d-flex flex-wrap mt-2" style="gap:6px"></div>
 
@@ -349,10 +355,16 @@ $indianStates = INDIAN_STATES;
                     <source src="<?= UPLOAD_URL . h($l['video_path']) ?>">
                   </video>
                 </div>
-                <small class="text-muted d-block mb-2">Upload new video below to <strong>replace</strong>.</small>
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                  <small class="text-muted">Upload new video below to <strong>replace</strong>.</small>
+                  <div class="form-check form-check-inline mb-0">
+                    <input class="form-check-input" type="checkbox" name="remove_video" id="removeListingVideo" value="1">
+                    <label class="form-check-label small text-danger" for="removeListingVideo">Remove video</label>
+                  </div>
+                </div>
               <?php endif; ?>
-              <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/webm">
-              <div class="form-text">MP4/MOV/WebM · Max 20 MB</div>
+              <input type="file" name="listing_video" class="form-control" accept="video/mp4,video/quicktime,video/x-msvideo,video/mpeg,video/webm,.mp4,.mov,.avi,.mpeg,.webm">
+              <div class="form-text">MP4/MOV/AVI/WebM · Max 20 MB</div>
             </div>
           </div>
 

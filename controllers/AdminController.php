@@ -149,21 +149,27 @@ class AdminController {
         requireAdmin();
         verifyCsrf();
 
-        $name    = trim($_POST['name']         ?? '');
-        $catId   = (int)($_POST['category_id'] ?? 0);
-        $email   = trim($_POST['email']        ?? '');
-        $phone   = trim($_POST['phone']        ?? '');
-        $website = trim($_POST['website']      ?? '');
-        $youtube = trim($_POST['youtube']      ?? '');
-        $mapUrl  = trim($_POST['map_url']      ?? '');
-        $errors  = [];
+        $name       = trim($_POST['name']        ?? '');
+        $catId      = (int)($_POST['category_id'] ?? 0);
+        $email      = trim($_POST['email']       ?? '');
+        $phone      = trim($_POST['phone']       ?? '');
+        $ownerPhone = trim($_POST['owner_phone'] ?? '');
+        $whatsapp   = trim($_POST['whatsapp']    ?? '');
+        $website    = trim($_POST['website']     ?? '');
+        $youtube    = trim($_POST['youtube']     ?? '');
+        $mapUrl     = trim($_POST['map_url']     ?? '');
+        $errors     = [];
         if (strlen($name) < 2) $errors[] = 'Name is required.';
         if ($catId === 0)      $errors[] = 'Please select a category.';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email address.';
         if ($phone !== '' && !preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
+        if ($ownerPhone !== '' && !preg_match('/^[\d\+\-\s]+$/', $ownerPhone)) $errors[] = 'Invalid owner mobile format.';
+        if ($whatsapp !== '' && !preg_match('/^[\d\+\-\s]+$/', $whatsapp)) $errors[] = 'Invalid WhatsApp number format.';
         if ($website !== '' && !preg_match('#^https?://#i', $website)) $errors[] = 'Website URL must start with http:// or https://.';
         if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) $errors[] = 'YouTube URL must start with http:// or https://.';
         if ($mapUrl !== '' && !preg_match('#^https?://#i', $mapUrl))   $errors[] = 'Map URL must start with http:// or https://.';
+
+        $coords = parseListingCoordinates($_POST['lat'] ?? '', $_POST['lng'] ?? '', $errors);
 
         $existing = (new ListingModel())->getById($id);
         if (!$existing) {
@@ -172,53 +178,73 @@ class AdminController {
             return;
         }
 
+        $newlyUploaded      = [];
+        $filesToDeleteAfter = [];
+
         // ── Cover image ─────────────────────────────────────
         $imagePath = $existing['image'] ?? null;
         if (!empty($_FILES['listing_image']['name']) && $_FILES['listing_image']['error'] !== UPLOAD_ERR_NO_FILE) {
             $r = uploadFile($_FILES['listing_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
-            if (!$r['ok']) { $errors[] = 'Cover image: ' . $r['error']; }
-            else { $imagePath = $r['path']; }
+            if (!$r['ok']) {
+                $errors[] = 'Cover image: ' . $r['error'];
+            } else {
+                if (!empty($imagePath) && $imagePath !== $r['path']) $filesToDeleteAfter[] = $imagePath;
+                $imagePath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            }
         }
 
         // ── Logo ────────────────────────────────────────────
         $logoPath = $existing['logo'] ?? null;
         if (!empty($_FILES['logo_image']['name']) && $_FILES['logo_image']['error'] !== UPLOAD_ERR_NO_FILE) {
             $r = uploadFile($_FILES['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
-            if (!$r['ok']) { $errors[] = 'Logo: ' . $r['error']; }
-            else { $logoPath = $r['path']; }
+            if (!$r['ok']) {
+                $errors[] = 'Logo: ' . $r['error'];
+            } else {
+                if (!empty($logoPath) && $logoPath !== $r['path']) $filesToDeleteAfter[] = $logoPath;
+                $logoPath        = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            }
         }
 
-        // ── Video ───────────────────────────────────────────
+        // ── Video (remove or replace) ───────────────────────
         $videoPath = $existing['video_path'] ?? null;
+        if (!empty($_POST['remove_video']) && $_POST['remove_video'] === '1') {
+            if (!empty($videoPath)) $filesToDeleteAfter[] = $videoPath;
+            $videoPath = null;
+        }
         if (!empty($_FILES['listing_video']['name']) && $_FILES['listing_video']['error'] !== UPLOAD_ERR_NO_FILE) {
             $r = uploadFile($_FILES['listing_video'], 'videos', MIME_VIDEOS, EXT_VIDEOS, MAX_VIDEO_BYTES, 'vid_');
-            if (!$r['ok']) { $errors[] = 'Video: ' . $r['error']; }
-            else { $videoPath = $r['path']; }
+            if (!$r['ok']) {
+                $errors[] = 'Video: ' . $r['error'];
+            } else {
+                if (!empty($videoPath) && $videoPath !== $r['path']) $filesToDeleteAfter[] = $videoPath;
+                $videoPath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            }
         }
 
-        // ── Work photos ─────────────────────────────────────
-        $galleryJson = $existing['gallery'] ?? '[]';
-        if (!empty($_FILES['work_photos']['name'][0]) && $_FILES['work_photos']['error'][0] !== UPLOAD_ERR_NO_FILE) {
-            $newPhotos = [];
-            $files     = $_FILES['work_photos'];
-            $count     = count($files['name']);
-            for ($i = 0; $i < min($count, 8); $i++) {
-                if ($files['error'][$i] !== UPLOAD_ERR_OK) continue;
-                $single = [
-                    'name'     => $files['name'][$i],
-                    'type'     => $files['type'][$i],
-                    'tmp_name' => $files['tmp_name'][$i],
-                    'error'    => $files['error'][$i],
-                    'size'     => $files['size'][$i],
-                ];
-                $r = uploadFile($single, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
-                if ($r['ok']) { $newPhotos[] = $r['path']; }
-                else { $errors[] = 'Work photo ' . ($i + 1) . ': ' . $r['error']; }
-            }
-            if (!empty($newPhotos)) $galleryJson = json_encode($newPhotos);
-        }
+        // ── Work photos (incremental add/remove up to MAX_WORK_PHOTOS) ─
+        $existingGallery = json_decode($existing['gallery'] ?? '[]', true);
+        if (!is_array($existingGallery)) $existingGallery = [];
+        $validDeletions = [];
+        $maxPhotos      = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8;
+        $gallery        = processListingGallery(
+            $existingGallery,
+            $_POST['remove_photos'] ?? [],
+            $_FILES['work_photos'] ?? null,
+            $maxPhotos,
+            $errors,
+            $newlyUploaded,
+            $validDeletions
+        );
+        $filesToDeleteAfter = array_merge($filesToDeleteAfter, $validDeletions);
+        $galleryJson        = json_encode(array_values($gallery));
 
         if (!empty($errors)) {
+            foreach ($newlyUploaded as $tmpFile) {
+                deleteUploadFile($tmpFile);
+            }
             $_SESSION['form_errors'] = $errors;
             redirect(APP_URL . 'index.php?page=admin_edit_listing&id=' . $id);
             return;
@@ -227,15 +253,16 @@ class AdminController {
         $updateData = [
             'category_id'    => $catId,
             'name'           => $name,
-            'display_name'   => trim($_POST['display_name']   ?? ''),
-            'applicant_name' => trim($_POST['applicant_name'] ?? ''),
-            'specialization' => trim($_POST['specialization'] ?? ''),
+            'display_name'   => array_key_exists('display_name', $_POST) ? trim((string)$_POST['display_name']) : ($existing['display_name'] ?? ''),
+            'applicant_name' => array_key_exists('applicant_name', $_POST) ? trim((string)$_POST['applicant_name']) : ($existing['applicant_name'] ?? ''),
+            'specialization' => array_key_exists('specialization', $_POST) ? trim((string)$_POST['specialization']) : ($existing['specialization'] ?? ''),
             'description'    => trim($_POST['description']    ?? ''),
             'address'        => trim($_POST['address']        ?? ''),
             'city'           => trim($_POST['city']           ?? ''),
             'state'          => trim($_POST['state']          ?? ''),
             'phone'          => $phone,
-            'whatsapp'       => trim($_POST['whatsapp']       ?? ''),
+            'owner_phone'    => array_key_exists('owner_phone', $_POST) ? $ownerPhone : ($existing['owner_phone'] ?? ''),
+            'whatsapp'       => $whatsapp,
             'email'          => $email,
             'website'        => $website,
             'instagram'      => ltrim(trim($_POST['instagram'] ?? ''), '@'),
@@ -244,8 +271,8 @@ class AdminController {
             'youtube'        => $youtube,
             'working_hours'  => trim($_POST['working_hours']  ?? ''),
             'map_url'        => $mapUrl,
-            'lat'            => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
-            'lng'            => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
+            'lat'            => $coords['lat'],
+            'lng'            => $coords['lng'],
             'status'         => in_array($_POST['status'] ?? '', ['active','pending','disabled']) ? $_POST['status'] : 'active',
             'is_featured'    => isset($_POST['is_featured']) ? 1 : 0,
             'image'          => $imagePath,
@@ -262,12 +289,24 @@ class AdminController {
         }
         (new ListingModel())->update($id, $updateData);
 
+        foreach (array_unique($filesToDeleteAfter) as $oldFile) {
+            if (is_string($oldFile) && $oldFile !== '') {
+                deleteUploadFile($oldFile);
+            }
+        }
+
         // Re-sync services
         $names  = $_POST['service_name']  ?? [];
         $prices = $_POST['service_price'] ?? [];
         $svcs   = [];
         foreach ($names as $i => $sn) {
-            if (trim($sn) !== '') $svcs[] = ['name' => trim($sn), 'price' => $prices[$i] ?? ''];
+            if (trim($sn) !== '') {
+                $rawPrice = trim((string)($prices[$i] ?? ''));
+                $svcs[] = [
+                    'name'  => trim($sn),
+                    'price' => ($rawPrice !== '' && is_numeric($rawPrice) && (float)$rawPrice >= 0) ? (float)$rawPrice : null,
+                ];
+            }
         }
         (new ServiceModel())->saveForListing($id, $svcs);
 
@@ -290,16 +329,34 @@ class AdminController {
         requireDeveloper();
         verifyCsrf();
 
-        $name    = trim($_POST['listing_name'] ?? '');
-        $catId   = (int)($_POST['category_id'] ?? 0);
-        $desc    = trim($_POST['description']  ?? '');
-        $phone   = trim($_POST['phone']        ?? '');
-        $address = trim($_POST['address']      ?? '');
-        $city    = trim($_POST['city']         ?? '');
-        $errors  = [];
+        $name       = trim($_POST['listing_name']   ?? '');
+        $display    = trim($_POST['display_name']   ?? '');
+        $appName    = trim($_POST['applicant_name'] ?? '');
+        $spec       = trim($_POST['specialization'] ?? '');
+        $catId      = (int)($_POST['category_id']   ?? 0);
+        $desc       = trim($_POST['description']    ?? '');
+        $phone      = trim($_POST['phone']          ?? '');
+        $ownerPhone = trim($_POST['owner_phone']    ?? '');
+        $whatsapp   = trim($_POST['whatsapp']       ?? $phone);
+        $address    = trim($_POST['address']        ?? '');
+        $city       = trim($_POST['city']           ?? '');
+        $email      = trim($_POST['business_email'] ?? '');
+        $website    = trim($_POST['website']        ?? '');
+        $youtube    = trim($_POST['youtube']        ?? '');
+        $mapUrl     = trim($_POST['map_url']        ?? '');
+        $errors     = [];
 
         if (strlen($name) < 3) $errors[] = 'Name too short.';
         if ($catId === 0)      $errors[] = 'Select a category.';
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email address.';
+        if ($phone !== '' && !preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
+        if ($ownerPhone !== '' && !preg_match('/^[\d\+\-\s]+$/', $ownerPhone)) $errors[] = 'Invalid owner mobile format.';
+        if ($whatsapp !== '' && !preg_match('/^[\d\+\-\s]+$/', $whatsapp)) $errors[] = 'Invalid WhatsApp format.';
+        if ($website !== '' && !preg_match('#^https?://#i', $website)) $errors[] = 'Website URL must start with http:// or https://.';
+        if ($youtube !== '' && !preg_match('#^https?://#i', $youtube)) $errors[] = 'YouTube URL must start with http:// or https://.';
+        if ($mapUrl !== '' && !preg_match('#^https?://#i', $mapUrl))   $errors[] = 'Map URL must start with http:// or https://.';
+
+        $coords = parseListingCoordinates($_POST['lat'] ?? '', $_POST['lng'] ?? '', $errors);
 
         if (!empty($errors)) {
             $_SESSION['form_errors'] = $errors;
@@ -307,37 +364,95 @@ class AdminController {
             return;
         }
 
-        // Image upload via secure UploadHelper
+        $newlyUploaded = [];
+
+        // Cover image upload
         $imagePath = null;
         if (!empty($_FILES['listing_image']['name']) && $_FILES['listing_image']['error'] !== UPLOAD_ERR_NO_FILE) {
             $r = uploadFile($_FILES['listing_image'], 'listings', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'img_');
             if ($r['ok']) {
-                $imagePath = $r['path'];
+                $imagePath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            } else {
+                $errors[] = 'Cover image: ' . $r['error'];
             }
+        }
+
+        // Logo upload
+        $logoPath = null;
+        if (!empty($_FILES['logo_image']['name']) && $_FILES['logo_image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['logo_image'], 'logos', MIME_IMAGES, EXT_IMAGES, MAX_IMAGE_BYTES, 'logo_');
+            if ($r['ok']) {
+                $logoPath        = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            } else {
+                $errors[] = 'Logo: ' . $r['error'];
+            }
+        }
+
+        // Video upload
+        $videoPath = null;
+        if (!empty($_FILES['listing_video']['name']) && $_FILES['listing_video']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $r = uploadFile($_FILES['listing_video'], 'videos', MIME_VIDEOS, EXT_VIDEOS, MAX_VIDEO_BYTES, 'vid_');
+            if ($r['ok']) {
+                $videoPath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
+            } else {
+                $errors[] = 'Video: ' . $r['error'];
+            }
+        }
+
+        // Work photos up to MAX_WORK_PHOTOS
+        $validRemovals = [];
+        $maxPhotos     = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8;
+        $gallery       = processListingGallery(
+            [],
+            [],
+            $_FILES['work_photos'] ?? null,
+            $maxPhotos,
+            $errors,
+            $newlyUploaded,
+            $validRemovals
+        );
+
+        if (!empty($errors)) {
+            foreach ($newlyUploaded as $tmpFile) {
+                deleteUploadFile($tmpFile);
+            }
+            $_SESSION['form_errors'] = $errors;
+            redirect(APP_URL . 'index.php?page=admin_add_listing');
+            return;
         }
 
         $lm        = new ListingModel();
         $listingId = $lm->create([
-            'user_id'      => null,
-            'category_id'  => $catId,
-            'name'         => $name,
-            'description'  => $desc,
-            'phone'        => $phone,
-            'whatsapp'     => trim($_POST['whatsapp']     ?? $phone),
-            'address'      => $address,
-            'city'         => $city,
-            'state'        => trim($_POST['state']          ?? ''),
-            'map_url'      => trim($_POST['map_url']        ?? ''),
-            'lat'          => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
-            'lng'          => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
-            'email'        => trim($_POST['business_email'] ?? ''),
-            'website'      => trim($_POST['website']        ?? ''),
-            'working_hours'=> trim($_POST['working_hours']  ?? ''),
-            'instagram'    => ltrim(trim($_POST['instagram'] ?? ''), '@'),
-            'facebook'     => ltrim(trim($_POST['facebook']  ?? ''), '@'),
-            'telegram'     => ltrim(trim($_POST['telegram']  ?? ''), '@'),
-            'youtube'      => trim($_POST['youtube']         ?? ''),
-            'image'        => $imagePath,
+            'user_id'       => null,
+            'category_id'   => $catId,
+            'name'          => $name,
+            'display_name'  => $display !== '' ? $display : $name,
+            'applicant_name'=> $appName,
+            'specialization'=> $spec,
+            'description'   => $desc,
+            'phone'         => $phone,
+            'owner_phone'   => $ownerPhone !== '' ? $ownerPhone : $phone,
+            'whatsapp'      => $whatsapp,
+            'address'       => $address,
+            'city'          => $city,
+            'state'         => trim($_POST['state']          ?? ''),
+            'map_url'       => $mapUrl,
+            'lat'           => $coords['lat'],
+            'lng'           => $coords['lng'],
+            'email'         => $email,
+            'website'       => $website,
+            'working_hours' => trim($_POST['working_hours']  ?? ''),
+            'instagram'     => ltrim(trim($_POST['instagram'] ?? ''), '@'),
+            'facebook'      => ltrim(trim($_POST['facebook']  ?? ''), '@'),
+            'telegram'      => ltrim(trim($_POST['telegram']  ?? ''), '@'),
+            'youtube'       => $youtube,
+            'image'         => $imagePath,
+            'logo'          => $logoPath,
+            'video_path'    => $videoPath,
+            'gallery'       => $gallery,
         ]);
 
         // Services
@@ -345,7 +460,13 @@ class AdminController {
         $prices = $_POST['service_price'] ?? [];
         $svcs   = [];
         foreach ($names as $i => $sn) {
-            if (trim($sn) !== '') $svcs[] = ['name' => trim($sn), 'price' => $prices[$i] ?? ''];
+            if (trim($sn) !== '') {
+                $rawPrice = trim((string)($prices[$i] ?? ''));
+                $svcs[] = [
+                    'name'  => trim($sn),
+                    'price' => ($rawPrice !== '' && is_numeric($rawPrice) && (float)$rawPrice >= 0) ? (float)$rawPrice : null,
+                ];
+            }
         }
         if (!empty($svcs)) (new ServiceModel())->saveForListing($listingId, $svcs);
 

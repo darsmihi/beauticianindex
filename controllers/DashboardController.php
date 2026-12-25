@@ -51,20 +51,22 @@ class DashboardController {
         verifyCsrf();
         $listing = $this->ownedListing($listingId);
 
-        $errors   = [];
-        $name     = trim($_POST['name']     ?? '');
-        $phone    = trim($_POST['phone']    ?? '');
-        $whatsapp = trim($_POST['whatsapp'] ?? '');
-        $email    = trim($_POST['email']    ?? '');
-        $website  = trim($_POST['website']  ?? '');
-        $youtube  = trim($_POST['youtube']  ?? '');
-        $mapUrl   = trim($_POST['map_url']  ?? '');
-        $address  = trim($_POST['address']  ?? '');
-        $city     = trim($_POST['city']     ?? '');
+        $errors     = [];
+        $name       = trim($_POST['name']        ?? '');
+        $phone      = trim($_POST['phone']       ?? '');
+        $ownerPhone = trim($_POST['owner_phone'] ?? '');
+        $whatsapp   = trim($_POST['whatsapp']    ?? '');
+        $email      = trim($_POST['email']       ?? '');
+        $website    = trim($_POST['website']     ?? '');
+        $youtube    = trim($_POST['youtube']     ?? '');
+        $mapUrl     = trim($_POST['map_url']     ?? '');
+        $address    = trim($_POST['address']     ?? '');
+        $city       = trim($_POST['city']        ?? '');
 
         if (strlen($name) < 2)  $errors[] = 'Business name must be at least 2 characters.';
         if (empty($phone))      $errors[] = 'Phone number is required.';
         elseif (!preg_match('/^[\d\+\-\s]+$/', $phone)) $errors[] = 'Invalid phone number format.';
+        if ($ownerPhone !== '' && !preg_match('/^[\d\+\-\s]+$/', $ownerPhone)) $errors[] = 'Invalid owner mobile number format.';
         if ($whatsapp !== '' && !preg_match('/^[\d\+\-\s]+$/', $whatsapp)) $errors[] = 'Invalid WhatsApp number format.';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email address.';
         if ($website !== '' && !preg_match('#^https?://#i', $website)) $errors[] = 'Website URL must start with http:// or https://.';
@@ -73,11 +75,16 @@ class DashboardController {
         if (empty($address))    $errors[] = 'Address is required.';
         if (empty($city))       $errors[] = 'City is required.';
 
+        $coords = parseListingCoordinates($_POST['lat'] ?? '', $_POST['lng'] ?? '', $errors);
+
         if (!empty($errors)) {
             $_SESSION['form_errors'] = $errors;
             redirect(APP_URL . 'index.php?page=edit_listing&id=' . $listingId);
             return;
         }
+
+        $newlyUploaded      = [];
+        $filesToDeleteAfter = [];
 
         // ── Cover image ──────────────────────────────────────
         $imagePath = $listing['image'];
@@ -86,7 +93,11 @@ class DashboardController {
             if (!$r['ok']) {
                 $errors[] = 'Cover image: ' . $r['error'];
             } else {
-                $imagePath = $r['path'];
+                if (!empty($imagePath) && $imagePath !== $r['path']) {
+                    $filesToDeleteAfter[] = $imagePath;
+                }
+                $imagePath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
             }
         }
 
@@ -97,64 +108,57 @@ class DashboardController {
             if (!$r['ok']) {
                 $errors[] = 'Logo: ' . $r['error'];
             } else {
-                $logoPath = $r['path'];
+                if (!empty($logoPath) && $logoPath !== $r['path']) {
+                    $filesToDeleteAfter[] = $logoPath;
+                }
+                $logoPath        = $r['path'];
+                $newlyUploaded[] = $r['path'];
             }
         }
 
-        // ── Video ────────────────────────────────────────────
+        // ── Video (remove or replace) ────────────────────────
         $videoPath = $listing['video_path'] ?? null;
+        if (!empty($_POST['remove_video']) && $_POST['remove_video'] === '1') {
+            if (!empty($videoPath)) {
+                $filesToDeleteAfter[] = $videoPath;
+            }
+            $videoPath = null;
+        }
         if (!empty($_FILES['listing_video']['name']) && $_FILES['listing_video']['error'] !== UPLOAD_ERR_NO_FILE) {
             $r = uploadFile($_FILES['listing_video'], 'videos', MIME_VIDEOS, EXT_VIDEOS, MAX_VIDEO_BYTES, 'vid_');
             if (!$r['ok']) {
                 $errors[] = 'Video: ' . $r['error'];
             } else {
-                $videoPath = $r['path'];
+                if (!empty($videoPath) && $videoPath !== $r['path']) {
+                    $filesToDeleteAfter[] = $videoPath;
+                }
+                $videoPath       = $r['path'];
+                $newlyUploaded[] = $r['path'];
             }
         }
 
-        // ── Work photos ──────────────────────────────────────
-        // Start from the existing gallery, then apply removes, then append new uploads.
+        // ── Work photos (same MAX_WORK_PHOTOS cap as Add Listing) ──
         $existingGallery = json_decode($listing['gallery'] ?? '[]', true);
         if (!is_array($existingGallery)) $existingGallery = [];
 
-        // 1. Queue photos marked for deletion (validate strictly against THIS listing's gallery)
-        // Actual disk deletion happens ONLY AFTER all validations & DB update succeed.
         $validDeletions = [];
-        $toRemove = $_POST['remove_photos'] ?? [];
-        if (!empty($toRemove) && is_array($toRemove)) {
-            $validDeletions = array_values(array_intersect($toRemove, $existingGallery));
-            $gallery = array_values(array_diff($existingGallery, $validDeletions));
-        } else {
-            $gallery = $existingGallery;
-        }
-
-        // 2. Append new uploaded photos
-        if (!empty($_FILES['work_photos']['name'][0]) && $_FILES['work_photos']['error'][0] !== UPLOAD_ERR_NO_FILE) {
-            $files = $_FILES['work_photos'];
-            $count = count($files['name']);
-            $slots = max(0, 5 - count($gallery)); // respect total cap of 5
-            for ($i = 0; $i < min($count, $slots); $i++) {
-                if ($files['error'][$i] !== UPLOAD_ERR_OK) continue;
-                $single = [
-                    'name'     => $files['name'][$i],
-                    'type'     => $files['type'][$i],
-                    'tmp_name' => $files['tmp_name'][$i],
-                    'error'    => $files['error'][$i],
-                    'size'     => $files['size'][$i],
-                ];
-                $r = uploadFile($single, 'gallery', MIME_IMAGES, EXT_IMAGES, MAX_PHOTO_BYTES, 'wp_');
-                if ($r['ok']) {
-                    $gallery[] = $r['path'];
-                } else {
-                    $errors[] = 'Work photo ' . ($i + 1) . ': ' . $r['error'];
-                }
-            }
-        }
-
-        $galleryJson = json_encode(array_values($gallery));
-
+        $maxPhotos      = defined('MAX_WORK_PHOTOS') ? MAX_WORK_PHOTOS : 8;
+        $gallery        = processListingGallery(
+            $existingGallery,
+            $_POST['remove_photos'] ?? [],
+            $_FILES['work_photos'] ?? null,
+            $maxPhotos,
+            $errors,
+            $newlyUploaded,
+            $validDeletions
+        );
+        $filesToDeleteAfter = array_merge($filesToDeleteAfter, $validDeletions);
+        $galleryJson        = json_encode(array_values($gallery));
 
         if (!empty($errors)) {
+            foreach ($newlyUploaded as $tmpFile) {
+                deleteUploadFile($tmpFile);
+            }
             $_SESSION['form_errors'] = $errors;
             redirect(APP_URL . 'index.php?page=edit_listing&id=' . $listingId);
             return;
@@ -167,6 +171,7 @@ class DashboardController {
             'specialization' => trim($_POST['specialization'] ?? ''),
             'description'    => trim($_POST['description']    ?? ''),
             'phone'          => $phone,
+            'owner_phone'    => $ownerPhone !== '' ? $ownerPhone : ($listing['owner_phone'] ?? ''),
             'whatsapp'       => $whatsapp,
             'address'        => $address,
             'city'           => $city,
@@ -178,8 +183,8 @@ class DashboardController {
             'telegram'       => ltrim(trim($_POST['telegram']  ?? ''), '@'),
             'youtube'        => $youtube,
             'working_hours'  => trim($_POST['working_hours']  ?? ''),
-            'lat'            => (isset($_POST['lat']) && $_POST['lat'] !== '') ? (float)$_POST['lat'] : null,
-            'lng'            => (isset($_POST['lng']) && $_POST['lng'] !== '') ? (float)$_POST['lng'] : null,
+            'lat'            => $coords['lat'],
+            'lng'            => $coords['lng'],
             'map_url'        => $mapUrl,
             'image'          => $imagePath,
             'logo'           => $logoPath,
@@ -187,8 +192,8 @@ class DashboardController {
             'gallery'        => $galleryJson,
         ]);
 
-        // Now that DB update succeeded, safely delete removed gallery files from disk
-        foreach ($validDeletions as $rPath) {
+        // Now that DB update succeeded, safely delete removed/replaced files from disk
+        foreach (array_unique($filesToDeleteAfter) as $rPath) {
             if (is_string($rPath) && $rPath !== '') {
                 deleteUploadFile($rPath);
             }
@@ -201,7 +206,11 @@ class DashboardController {
         foreach ($names as $i => $sName) {
             $sName = trim($sName);
             if ($sName !== '') {
-                $services[] = ['name' => $sName, 'price' => $prices[$i] ?? ''];
+                $rawPrice = trim((string)($prices[$i] ?? ''));
+                $services[] = [
+                    'name'  => $sName,
+                    'price' => ($rawPrice !== '' && is_numeric($rawPrice) && (float)$rawPrice >= 0) ? (float)$rawPrice : null,
+                ];
             }
         }
         (new ServiceModel())->saveForListing($listingId, $services);

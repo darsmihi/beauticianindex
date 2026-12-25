@@ -22,6 +22,9 @@ define('STATUS_PENDING',  'pending');
 define('STATUS_ACTIVE',   'active');
 define('STATUS_DISABLED', 'disabled');
 
+// ── Listing feature & media limits (Single Source of Truth) ────
+define('MAX_WORK_PHOTOS', 8);
+
 // ── Pagination ───────────────────────────────────────────────
 define('PER_PAGE', 12);
 

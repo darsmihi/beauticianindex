@@ -74,7 +74,7 @@ include BASE_PATH . 'views/partials/header.php';
         <h5 class="fw-700 mt-4">What's Included in Your Listing</h5>
         <ul class="list-group list-group-flush">
           <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Business name, description, and contact details</li>
-          <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Up to 5 work-related photos</li>
+          <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Up to <?= defined('MAX_WORK_PHOTOS') ? (int)MAX_WORK_PHOTOS : 8 ?> work-related photos</li>
           <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Service menu with prices</li>
           <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Social media links</li>
           <li class="list-group-item"><i class="bi bi-check-circle text-success me-2"></i>Google Maps location</li>
