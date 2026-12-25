@@ -12,9 +12,10 @@ define('APP_VERSION', '1.0.0');
 // APP_URL  must be defined before this file is loaded
 
 // ── Roles ────────────────────────────────────────────────────
-define('ROLE_ADMIN',    'admin');
-define('ROLE_BUSINESS', 'business');
-define('ROLE_END',      'end');
+define('ROLE_ADMIN',     'admin');
+define('ROLE_BUSINESS',  'business');
+define('ROLE_END',       'end');
+define('DEVELOPER_EMAIL', strtolower(trim((string)(getenv('BI_DEVELOPER_EMAIL') ?: 'darshannair1117@gmail.com'))));
 
 // ── Listing Status ───────────────────────────────────────────
 define('STATUS_PENDING',  'pending');

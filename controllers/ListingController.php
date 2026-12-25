@@ -60,7 +60,7 @@ class ListingController {
         $revCount    = $reviewStats['count'];
         $avgRating   = $reviewStats['avg'];
         $engagement  = $leadModel->getListingEngagement($listingId);
-        $isListingOwner = isLoggedIn() && !empty($listing['user_id']) && (int)(currentUser()['user_id'] ?? 0) === (int)$listing['user_id'];
+        $isListingOwner = isLoggedIn() && !empty($listing['user_id']) && ((int)effectiveUserId() === (int)$listing['user_id']);
         $services    = (new ServiceModel())->getByListing($listingId);
 
         include BASE_PATH . 'views/listing_detail.php';
@@ -174,7 +174,7 @@ class ListingController {
         verifyCsrf();
         requireLogin();
 
-        $userId   = (int)(currentUser()['user_id'] ?? 0);
+        $userId   = effectiveUserId();
         $reviewId = (int)($_POST['review_id'] ?? 0);
         $reply    = (string)($_POST['owner_reply'] ?? '');
         $returnTo = (string)($_POST['return_to'] ?? 'listing');
@@ -210,7 +210,7 @@ class ListingController {
         verifyCsrf();
         requireLogin();
 
-        $userId   = (int)(currentUser()['user_id'] ?? 0);
+        $userId   = effectiveUserId();
         $reviewId = (int)($_POST['review_id'] ?? 0);
         $returnTo = (string)($_POST['return_to'] ?? 'listing');
 

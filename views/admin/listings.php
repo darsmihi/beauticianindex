@@ -19,9 +19,11 @@ include BASE_PATH . 'views/partials/header.php';
           <a href="<?= APP_URL ?>index.php?page=admin_listings&status=disabled" class="btn <?= $activeFilter === 'disabled' ? 'btn-secondary' : 'btn-outline-secondary' ?>">Disabled</a>
         </div>
       </div>
-      <a href="<?= APP_URL ?>index.php?page=admin_add_listing" class="btn btn-warning fw-600">
-        <i class="bi bi-plus-circle me-1"></i>Add Listing
-      </a>
+      <?php if (function_exists('isDeveloper') && isDeveloper()): ?>
+        <a href="<?= APP_URL ?>index.php?page=admin_add_listing" class="btn btn-warning fw-600">
+          <i class="bi bi-plus-circle me-1"></i>Add Listing
+        </a>
+      <?php endif; ?>
     </div>
 
     <div class="card border-0 shadow-sm">
@@ -75,6 +77,15 @@ include BASE_PATH . 'views/partials/header.php';
                   </form>
                 </td>
                 <td class="text-center">
+                  <?php if (function_exists('isDeveloper') && isDeveloper() && !empty($l['user_id'])): ?>
+                    <form action="<?= APP_URL ?>index.php?page=dev_switch_user" method="POST" class="d-inline me-1">
+                      <?= csrfField() ?>
+                      <input type="hidden" name="target_user_id" value="<?= (int)$l['user_id'] ?>">
+                      <button type="submit" class="btn btn-sm btn-outline-dark" title="Preview Owner Dashboard">
+                        <i class="bi bi-person-workspace"></i>
+                      </button>
+                    </form>
+                  <?php endif; ?>
                   <a href="<?= APP_URL ?>index.php?page=admin_edit_listing&id=<?= (int)$l['listing_id'] ?>"
                      class="btn btn-sm btn-outline-warning me-1" title="Edit">
                     <i class="bi bi-pencil"></i>

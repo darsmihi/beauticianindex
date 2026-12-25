@@ -70,16 +70,25 @@ class UserModel {
         return $this->db->query('SELECT * FROM users_tbl ORDER BY created_at DESC')->fetchAll();
     }
 
-    public function getAllWithStatus(): array {
+    public function getAllWithStatus(bool $includeDeveloper = false): array {
+        $where  = '';
+        $params = [];
+        if (!$includeDeveloper && defined('DEVELOPER_EMAIL') && DEVELOPER_EMAIL !== '') {
+            $where    = 'WHERE LOWER(u.email) <> ?';
+            $params[] = DEVELOPER_EMAIL;
+        }
         $sql = "
             SELECT 
                 u.user_id, u.name, u.email, u.phone, u.created_at, u.role, u.is_active,
                 (SELECT COUNT(*) FROM payments_tbl p WHERE p.user_id = u.user_id AND p.status='paid') as paid_count,
                 (SELECT COUNT(*) FROM listings_tbl l WHERE l.user_id = u.user_id AND l.status='active') as listing_count
             FROM users_tbl u
+            {$where}
             ORDER BY u.created_at DESC
         ";
-        return $this->db->query($sql)->fetchAll();
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     public function emailExists(string $email, int $excludeId = 0): bool {

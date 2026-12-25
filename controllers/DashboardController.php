@@ -13,12 +13,24 @@ class DashboardController {
     // ── Dashboard index ──────────────────────────────────────
     public function index(): void {
         requireBusiness();
-        $userId      = (int)currentUser()['user_id'];
+        $userId      = effectiveUserId();
         $listings    = (new ListingModel())->getByUser($userId);
         require_once BASE_PATH . 'models/LeadModel.php';
         $leadSummary = (new LeadModel())->getSummaryForUser($userId);
         require_once BASE_PATH . 'models/ReviewModel.php';
         $ownerReviews = (new ReviewModel())->getByOwner($userId, 40);
+
+        $devPreviewUser = null;
+        $devSwitchUsers = [];
+        if (isDeveloper()) {
+            require_once BASE_PATH . 'models/UserModel.php';
+            $um = new UserModel();
+            if ($userId !== (int)(currentUser()['user_id'] ?? 0)) {
+                $devPreviewUser = $um->findById($userId);
+            }
+            $devSwitchUsers = $um->getAllWithStatus(false);
+        }
+
         include BASE_PATH . 'views/dashboard/index.php';
     }
 
@@ -224,7 +236,8 @@ class DashboardController {
     private function ownedListing(int $listingId): array {
         $lm      = new ListingModel();
         $listing = $lm->getById($listingId);
-        if (!$listing || (int)$listing['user_id'] !== (int)currentUser()['user_id']) {
+        $actUid  = effectiveUserId();
+        if (!$listing || ((int)$listing['user_id'] !== $actUid && !isDeveloper())) {
             flash('Listing not found or access denied.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=dashboard');
             exit;

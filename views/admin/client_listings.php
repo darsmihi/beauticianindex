@@ -33,9 +33,11 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
             <i class="bi bi-plus-lg me-1"></i>Start Fresh Draft
           </a>
         <?php endif; ?>
-        <a href="<?= APP_URL ?>index.php?page=admin_add_listing" class="btn btn-outline-dark btn-sm">
-          <i class="bi bi-lightning me-1"></i>Quick Free / Shop Entry
-        </a>
+        <?php if (function_exists('isDeveloper') && isDeveloper()): ?>
+          <a href="<?= APP_URL ?>index.php?page=admin_add_listing" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-lightning me-1"></i>Quick Free / Shop Entry
+          </a>
+        <?php endif; ?>
       </div>
     </div>
 

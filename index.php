@@ -480,6 +480,11 @@ switch ($page) {
         (new AdminController())->users();
         break;
 
+    case 'dev_switch_user':
+        require_once BASE_PATH . 'controllers/AdminController.php';
+        (new AdminController())->devSwitchUser();
+        break;
+
     case 'admin_listings':
         require_once BASE_PATH . 'controllers/AdminController.php';
         (new AdminController())->listings();

@@ -14,6 +14,10 @@ class AuthController {
         $this->users = new UserModel();
     }
 
+    private function isDeveloperEmail(string $email): bool {
+        return defined('DEVELOPER_EMAIL') && DEVELOPER_EMAIL !== '' && hash_equals(DEVELOPER_EMAIL, strtolower(trim($email)));
+    }
+
     // ── Handle signup (called after payment) ─────────────────
     public function handleSignup(): void {
         verifyCsrf();
@@ -45,7 +49,9 @@ class AuthController {
             if (strlen($name)     < 2)  $errors[] = 'Name is too short.';
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email.';
             if (strlen($password) < 8)  $errors[] = 'Password must be at least 8 characters.';
-            if ($this->users->emailExists($email)) $errors[] = 'Email already registered. Please log in.';
+            if ($this->isDeveloperEmail($email) || $this->users->emailExists($email)) {
+                $errors[] = 'Email already registered. Please log in.';
+            }
 
             if (!empty($errors)) {
                 $_SESSION['signup_errors'] = $errors;
@@ -111,7 +117,9 @@ class AuthController {
         if (strlen($phone) < 6) $errors[] = 'Please provide a valid phone number.';
         if (strlen($password) < 8)  $errors[] = 'Password must be at least 8 characters.';
         if ($password !== $confirm) $errors[] = 'Passwords do not match.';
-        if ($this->users->emailExists($email)) $errors[] = 'Email already registered. Please log in.';
+        if ($this->isDeveloperEmail($email) || $this->users->emailExists($email)) {
+            $errors[] = 'Unable to register with this email address. Please try a different email or log in.';
+        }
 
         if (!empty($errors)) {
             $_SESSION['register_errors'] = $errors;
@@ -162,6 +170,17 @@ class AuthController {
                 Logger::security('WARNING', 'Login rate-limited', ['email' => strtolower($email)]);
             }
             flash('Too many failed login attempts. Please try again in 15 minutes.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=login');
+            return;
+        }
+
+        // Developer account enforces Google-only sign-in; reject password login silently with generic message
+        if ($this->isDeveloperEmail($email)) {
+            RateLimiter::hit('login');
+            if (class_exists('Logger')) {
+                Logger::security('WARNING', 'Blocked password login probe on Google-only developer email');
+            }
+            flash('Invalid email or password.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=login');
             return;
         }
@@ -254,7 +273,7 @@ class AuthController {
         }
 
         $user = $this->users->findByEmail($email);
-        if ($user) {
+        if ($user && !$this->isDeveloperEmail($email)) {
             $resetModel = new PasswordResetModel();
             $token = $resetModel->createToken($email);
             $resetLink = APP_URL . 'index.php?page=reset_password&token=' . urlencode($token);
@@ -262,6 +281,8 @@ class AuthController {
             if (class_exists('Logger')) {
                 Logger::auth('INFO', 'Password reset requested', ['uid' => $user['user_id'] ?? null, 'email' => strtolower($email)]);
             }
+        } elseif ($this->isDeveloperEmail($email) && class_exists('Logger')) {
+            Logger::security('WARNING', 'Blocked password reset probe on Google-only developer email');
         }
 
         // Always show the same friendly message to avoid user email enumeration
@@ -511,50 +532,103 @@ class AuthController {
         }
 
         // Find or create user
-        $user = $this->users->findByGoogleId($googleId);
-        if ($user && ($user['role'] ?? '') === ROLE_ADMIN) {
-            // Admin Google login is permitted ONLY when explicitly pre-linked and unique in DB
-            if ($this->users->countByGoogleId($googleId) !== 1) {
+        if ($this->isDeveloperEmail($email)) {
+            // Verified Google-only Developer authentication (zero password fallback)
+            $devByGoogle = $this->users->findByGoogleId($googleId);
+            if ($devByGoogle && !$this->isDeveloperEmail((string)($devByGoogle['email'] ?? ''))) {
                 if (class_exists('Logger')) {
-                    Logger::security('CRITICAL', 'Admin Google login blocked: duplicate google_id detected', ['uid' => $user['user_id'] ?? null]);
+                    Logger::security('CRITICAL', 'Developer OAuth blocked: Google ID attached to another record');
                 }
-                flash('Google sign-in is unavailable for this administrator account. Please use your password.', FLASH_ERROR);
+                flash('Authentication could not be completed.', FLASH_ERROR);
                 redirect(APP_URL . 'index.php?page=login');
                 return;
             }
-            if (class_exists('Logger')) {
-                Logger::security('INFO', 'Admin signed in via pre-approved linked Google account', ['uid' => $user['user_id'], 'google_email' => $email]);
-            }
-        }
-        if (!$user) {
-            $user = $this->users->findByEmail($email);
+            $user = $devByGoogle ?: $this->users->findByEmail(DEVELOPER_EMAIL);
             if ($user) {
-                // Strictly block passwordless Google OAuth auto-linking onto admin accounts
-                if (($user['role'] ?? '') === ROLE_ADMIN) {
+                if (!empty($user['google_id']) && !hash_equals((string)$user['google_id'], $googleId)) {
                     if (class_exists('Logger')) {
-                        Logger::security('WARNING', 'Blocked unapproved Google OAuth login attempt on admin account', ['uid' => $user['user_id'], 'email' => $email]);
+                        Logger::security('CRITICAL', 'Developer OAuth blocked: Google sub mismatch');
                     }
-                    flash('Admin Google sign-in requires approval first. Log in with your password and attach your Google account under Security.', FLASH_ERROR);
+                    flash('Google account verification mismatch.', FLASH_ERROR);
                     redirect(APP_URL . 'index.php?page=login');
                     return;
                 }
-                if (!(int)($user['is_active'] ?? 0)) {
-                    flash('Your account has been disabled. Contact support.', FLASH_ERROR);
+                if ($this->users->countByGoogleId($googleId) > 1) {
+                    if (class_exists('Logger')) {
+                        Logger::security('CRITICAL', 'Developer OAuth blocked: duplicate google_id');
+                    }
+                    flash('Account verification failed.', FLASH_ERROR);
                     redirect(APP_URL . 'index.php?page=login');
                     return;
                 }
-                // Link Google ID to existing non-admin account
-                $this->users->update($user['user_id'], ['google_id' => $googleId, 'avatar' => $avatar]);
-                $user = $this->users->findById($user['user_id']);
-            } else {
-                $userId = $this->users->create([
-                    'name'      => $name,
-                    'email'     => $email,
-                    'google_id' => $googleId,
-                    'avatar'    => $avatar,
-                    'role'      => ROLE_BUSINESS,
+                $this->users->update((int)$user['user_id'], [
+                    'google_id'     => $googleId,
+                    'avatar'        => $avatar,
+                    'role'          => ROLE_ADMIN,
+                    'password_hash' => null,
+                    'is_active'     => 1,
                 ]);
-                $user = $this->users->findById($userId);
+                $user = $this->users->findById((int)$user['user_id']);
+            } else {
+                $devUid = $this->users->create([
+                    'name'          => $name ?: 'Developer',
+                    'email'         => DEVELOPER_EMAIL,
+                    'password_hash' => null,
+                    'role'          => ROLE_ADMIN,
+                    'google_id'     => $googleId,
+                    'avatar'        => $avatar,
+                ]);
+                $user = $this->users->findById($devUid);
+            }
+            if (class_exists('Logger')) {
+                Logger::security('INFO', 'Developer authenticated via verified Google OAuth', ['uid' => $user['user_id'] ?? null]);
+            }
+        } else {
+            $user = $this->users->findByGoogleId($googleId);
+            if ($user && ($user['role'] ?? '') === ROLE_ADMIN) {
+                // Admin Google login is permitted ONLY when explicitly pre-linked and unique in DB
+                if ($this->users->countByGoogleId($googleId) !== 1) {
+                    if (class_exists('Logger')) {
+                        Logger::security('CRITICAL', 'Admin Google login blocked: duplicate google_id detected', ['uid' => $user['user_id'] ?? null]);
+                    }
+                    flash('Google sign-in is unavailable for this administrator account. Please use your password.', FLASH_ERROR);
+                    redirect(APP_URL . 'index.php?page=login');
+                    return;
+                }
+                if (class_exists('Logger')) {
+                    Logger::security('INFO', 'Admin signed in via pre-approved linked Google account', ['uid' => $user['user_id'], 'google_email' => $email]);
+                }
+            }
+            if (!$user) {
+                $user = $this->users->findByEmail($email);
+                if ($user) {
+                    // Strictly block passwordless Google OAuth auto-linking onto admin accounts
+                    if (($user['role'] ?? '') === ROLE_ADMIN) {
+                        if (class_exists('Logger')) {
+                            Logger::security('WARNING', 'Blocked unapproved Google OAuth login attempt on admin account', ['uid' => $user['user_id'], 'email' => $email]);
+                        }
+                        flash('Admin Google sign-in requires approval first. Log in with your password and attach your Google account under Security.', FLASH_ERROR);
+                        redirect(APP_URL . 'index.php?page=login');
+                        return;
+                    }
+                    if (!(int)($user['is_active'] ?? 0)) {
+                        flash('Your account has been disabled. Contact support.', FLASH_ERROR);
+                        redirect(APP_URL . 'index.php?page=login');
+                        return;
+                    }
+                    // Link Google ID to existing non-admin account
+                    $this->users->update($user['user_id'], ['google_id' => $googleId, 'avatar' => $avatar]);
+                    $user = $this->users->findById($user['user_id']);
+                } else {
+                    $userId = $this->users->create([
+                        'name'      => $name,
+                        'email'     => $email,
+                        'google_id' => $googleId,
+                        'avatar'    => $avatar,
+                        'role'      => ROLE_BUSINESS,
+                    ]);
+                    $user = $this->users->findById($userId);
+                }
             }
         }
 
@@ -570,12 +644,12 @@ class AuthController {
         unset($_SESSION['oauth_order_id']);
 
         $linkedListing = false;
-        if ($orderId !== '' && $sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
+        if (!$this->isDeveloperEmail($email) && $orderId !== '' && $sessionOrderId !== '' && hash_equals($sessionOrderId, $orderId)) {
             $linkedListing = $this->finalizePendingListing((int)$user['user_id'], $sessionOrderId);
             unset($_SESSION['pending_order_id']);
         }
 
-        loginUser($user);
+        loginUser($user, 'google');
         if (class_exists('Logger')) {
             Logger::auth('INFO', 'Google OAuth login success', ['uid' => $user['user_id'] ?? null, 'email' => $email, 'linked_listing' => $linkedListing]);
         }
@@ -664,10 +738,14 @@ class AuthController {
         $byGoogle = $this->users->findByGoogleId($googleId);
         $byEmail  = $this->users->findByEmail($googleEmail);
 
-        // Strictly forbid linking client listings onto Administrator accounts
-        if (($byGoogle && ($byGoogle['role'] ?? '') === ROLE_ADMIN) || ($byEmail && ($byEmail['role'] ?? '') === ROLE_ADMIN)) {
+        // Strictly forbid linking client listings onto Administrator or Developer accounts
+        if (
+            $this->isDeveloperEmail($googleEmail) ||
+            ($byGoogle && ($byGoogle['role'] ?? '') === ROLE_ADMIN) ||
+            ($byEmail && ($byEmail['role'] ?? '') === ROLE_ADMIN)
+        ) {
             if (class_exists('Logger')) {
-                Logger::security('WARNING', 'Blocked client onboarding Google approval onto admin account', ['draft_id' => $draftId, 'email' => $googleEmail]);
+                Logger::security('WARNING', 'Blocked client onboarding Google approval onto admin/developer account', ['draft_id' => $draftId, 'email' => $googleEmail]);
             }
             flash('Administrator Google accounts cannot be used for client business listings.', FLASH_ERROR);
             redirect($backUrl);

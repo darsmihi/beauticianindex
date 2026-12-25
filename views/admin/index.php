@@ -65,10 +65,15 @@ include BASE_PATH . 'views/partials/header.php';
         ['page'=>'admin_pricing',       'icon'=>'bi-tags',           'label'=>'Pricing & Offers'],
         ['page'=>'admin_coupon_sales',  'icon'=>'bi-receipt-cutoff', 'label'=>'Coupon Sales Tracker'],
         ['page'=>'admin_products',      'icon'=>'bi-cart',           'label'=>'Shop Items'],
-        ['page'=>'admin_add_listing',   'icon'=>'bi-plus-circle',    'label'=>'Add Listing'],
         ['page'=>'admin_client_listings','icon'=>'bi-person-plus',   'label'=>'Client Onboarding'],
         ['page'=>'admin_change_password','icon'=>'bi-shield-lock',   'label'=>'Security'],
       ];
+      if (function_exists('isDeveloper') && isDeveloper()) {
+        array_splice($quickItems, count($quickItems) - 1, 0, [
+          ['page'=>'admin_add_listing', 'icon'=>'bi-plus-circle', 'label'=>'Add Listing (Dev)'],
+          ['page'=>'dashboard',         'icon'=>'bi-person-workspace', 'label'=>'User Dashboard Preview'],
+        ]);
+      }
       foreach ($quickItems as $nav): ?>
         <div class="col-6 col-md-4">
           <a href="<?= APP_URL ?>index.php?page=<?= $nav['page'] ?>"

@@ -14,7 +14,7 @@ class PaymentController {
         require_once BASE_PATH . 'models/PricingModel.php';
 
         $listing = (new ListingModel())->getById($listingId);
-        if (!$listing || (int)$listing['user_id'] !== (int)currentUser()['user_id']) {
+        if (!$listing || ((int)$listing['user_id'] !== effectiveUserId() && !isDeveloper())) {
             flash('Listing not found or access denied.', FLASH_ERROR);
             redirect(APP_URL . 'index.php?page=dashboard');
             return;

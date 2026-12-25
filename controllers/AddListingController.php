@@ -23,9 +23,9 @@ class AddListingController {
     public function show(int $step = 1): void {
         requireLogin('index.php?page=add_listing');
 
-        // 1-listing-per-user guard (role upgrades from ROLE_END -> ROLE_BUSINESS only after listing activates)
-        $userId = currentUser()['user_id'];
-        if ((new ListingModel())->hasListingForUser($userId)) {
+        // 1-listing-per-user guard (Developers bypass when inspecting the public wizard cleanly)
+        $userId = effectiveUserId();
+        if (!isDeveloper() && (new ListingModel())->hasListingForUser($userId)) {
             flash('You already have an active listing. You can edit it from your dashboard.', FLASH_INFO);
             redirect(APP_URL . 'index.php?page=dashboard');
             return;
@@ -51,8 +51,8 @@ class AddListingController {
         requireLogin('index.php?page=add_listing');
 
         // Block submission if listing already exists
-        $userId = currentUser()['user_id'];
-        if ((new ListingModel())->hasListingForUser($userId)) {
+        $userId = effectiveUserId();
+        if (!isDeveloper() && (new ListingModel())->hasListingForUser($userId)) {
             flash('You already have an active listing.', FLASH_INFO);
             redirect(APP_URL . 'index.php?page=dashboard');
             return;

@@ -11,6 +11,28 @@ $sec = $adminSecurity ?? ['email' => '', 'google_linked' => false, 'google_ready
     <!-- Admin Top Nav -->
     <?php include BASE_PATH . 'views/partials/admin_nav.php'; ?>
 
+    <?php if (!empty($sec['is_developer'])): ?>
+      <div class="card border-0 shadow-sm mx-auto" style="max-width:680px;border-radius:var(--bi-r-lg)">
+        <div class="card-body p-4 p-md-5 text-center">
+          <div class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center rounded-circle border shadow-sm"
+               style="width:64px;height:64px;background:#e8f8f0;color:#198754;font-size:1.8rem;">
+            <i class="bi bi-shield-lock-fill"></i>
+          </div>
+          <h2 class="fw-800 fs-4 mb-2">Google-Only Authentication Active</h2>
+          <p class="text-muted small mb-3">
+            Signed in as Developer (<strong class="text-dark"><?= h($sec['email']) ?></strong>). Password login, password resets, and Google account unlinking are permanently disabled for maximum security.
+          </p>
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 mb-4">
+            <i class="bi bi-google me-1"></i>Verified Google OAuth Only
+          </span>
+          <div>
+            <a href="<?= APP_URL ?>index.php?page=admin" class="btn btn-outline-dark fw-600 px-4">
+              <i class="bi bi-arrow-left me-1"></i>Back to Admin Overview
+            </a>
+          </div>
+        </div>
+      </div>
+    <?php else: ?>
     <div class="row g-4 justify-content-center">
       <!-- Card 1: Change Password -->
       <div class="col-lg-6">
@@ -140,6 +162,7 @@ $sec = $adminSecurity ?? ['email' => '', 'google_linked' => false, 'google_ready
         </div>
       </div>
     </div>
+    <?php endif; ?>
 
   </div>
 </section>

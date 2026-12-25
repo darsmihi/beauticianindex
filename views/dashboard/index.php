@@ -3,18 +3,77 @@
 $pageTitle = 'My Dashboard';
 include BASE_PATH . 'views/partials/header.php';
 $u = currentUser();
+$isDevMode = function_exists('isDeveloper') && isDeveloper();
+$dashUser  = !empty($devPreviewUser) ? $devPreviewUser : $u;
 ?>
 
 <section class="bi-section py-5">
   <div class="container-xl">
 
+    <?php if ($isDevMode): ?>
+      <!-- Developer-Only User Dashboard Switcher & Workbench -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4" id="biDevPreviewBar" style="background:linear-gradient(135deg,#fdf4f8 0%,#f7f6fb 100%);border:1px solid rgba(166,42,96,0.18) !important;">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+              <span class="badge rounded-pill mb-1" style="background:var(--bi-hibiscus);color:#fff;">
+                <i class="bi bi-terminal-fill me-1"></i>Developer Mode (Google Verified)
+              </span>
+              <div class="small text-dark fw-600">
+                <?php if (!empty($devPreviewUser)): ?>
+                  Inspecting User Dashboard: <strong><?= h($devPreviewUser['name']) ?></strong> (<?= h($devPreviewUser['email']) ?>)
+                <?php else: ?>
+                  Viewing your own Dashboard view. Select any listing owner below to inspect what they see.
+                <?php endif; ?>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <form action="<?= APP_URL ?>index.php?page=dev_switch_user" method="POST" class="d-flex align-items-center gap-2 m-0">
+                <?= csrfField() ?>
+                <select name="target_user_id" class="form-select form-select-sm" style="min-width:220px;" onchange="this.form.submit()" aria-label="Switch user dashboard view">
+                  <option value="0">— My Developer View —</option>
+                  <?php foreach (($devSwitchUsers ?? []) as $du):
+                    if (($du['role'] ?? '') === ROLE_ADMIN) continue;
+                    $sel = (!empty($devPreviewUser) && (int)$devPreviewUser['user_id'] === (int)$du['user_id']) ? 'selected' : '';
+                  ?>
+                    <option value="<?= (int)$du['user_id'] ?>" <?= $sel ?>>
+                      <?= h($du['name']) ?> (<?= (int)$du['listing_count'] ?> listing<?= (int)$du['listing_count'] !== 1 ? 's' : '' ?>)
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </form>
+
+              <?php if (!empty($devPreviewUser)): ?>
+                <form action="<?= APP_URL ?>index.php?page=dev_switch_user" method="POST" class="m-0">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="target_user_id" value="0">
+                  <button type="submit" class="btn btn-sm btn-outline-danger fw-600">Exit User View</button>
+                </form>
+              <?php endif; ?>
+
+              <a href="<?= APP_URL ?>index.php?page=admin" class="btn btn-sm btn-outline-dark fw-600">
+                <i class="bi bi-shield-lock me-1"></i>Admin Panel
+              </a>
+              <a href="<?= APP_URL ?>index.php?page=admin_add_listing" class="btn btn-sm btn-warning fw-700">
+                <i class="bi bi-plus-circle me-1"></i>Add Listing (Dev)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    <?php endif; ?>
+
     <!-- Dashboard header -->
     <div class="row align-items-center g-2 mb-4">
       <div class="col-12 col-sm">
         <h1 class="fw-800 mb-1">
-          <i class="bi bi-grid me-2" style="color:var(--bi-hibiscus)"></i>My Dashboard
+          <i class="bi bi-grid me-2" style="color:var(--bi-hibiscus)"></i><?= !empty($devPreviewUser) ? 'User Dashboard (Preview)' : 'My Dashboard' ?>
         </h1>
-        <p class="text-muted mb-0">Welcome back, <strong><?= h($u['name']) ?></strong>!</p>
+        <p class="text-muted mb-0">
+          <?= !empty($devPreviewUser) ? 'Viewing as' : 'Welcome back,' ?>
+          <strong><?= h($dashUser['name'] ?? '') ?></strong>!
+        </p>
       </div>
       <div class="col-12 col-sm-auto">
         <?php if (empty($listings)): ?>

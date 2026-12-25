@@ -40,8 +40,41 @@ class AdminController {
     // ── Users Management ──────────────────────────────────────
     public function users(): void {
         requireAdmin();
-        $users = (new UserModel())->getAllWithStatus();
+        $users = (new UserModel())->getAllWithStatus(isDeveloper());
         include BASE_PATH . 'views/admin/users.php';
+    }
+
+    // ── Developer-Only: Switch User Dashboard Preview ─────────
+    public function devSwitchUser(): void {
+        requireAdmin();
+        requireDeveloper();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            redirect(APP_URL . 'index.php?page=admin');
+            return;
+        }
+        verifyCsrf();
+
+        $targetUid = (int)($_POST['target_user_id'] ?? 0);
+        $returnTo  = (string)($_POST['return_to'] ?? 'dashboard');
+
+        if ($targetUid <= 0) {
+            unset($_SESSION['dev_view_as_uid']);
+            flash('Returned to your own account view.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=' . ($returnTo === 'admin' ? 'admin' : 'dashboard'));
+            return;
+        }
+
+        $target = (new UserModel())->findById($targetUid);
+        if (!$target || ($target['role'] ?? '') === ROLE_ADMIN) {
+            flash('Selected user cannot be previewed.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_users');
+            return;
+        }
+
+        $_SESSION['dev_view_as_uid'] = $targetUid;
+        $this->auditLog('Developer previewed user dashboard', ['target_uid' => $targetUid]);
+        flash('Developer Preview: Viewing dashboard as ' . h($target['name'] ?? 'User') . ' (' . h($target['email'] ?? '') . ').', FLASH_INFO);
+        redirect(APP_URL . 'index.php?page=dashboard');
     }
 
     // ── Listings management ───────────────────────────────────
@@ -244,15 +277,17 @@ class AdminController {
         redirect(APP_URL . 'index.php?page=admin_listings');
     }
 
-    // ── Admin: Add Listing (Shops / Events) ───────────────────
+    // ── Developer Only: Add Listing (Shops / Events / Direct) ───
     public function showAddListing(): void {
         requireAdmin();
+        requireDeveloper();
         $categories = (new CategoryModel())->getAll();
         include BASE_PATH . 'views/admin/add_listing.php';
     }
 
     public function addListing(): void {
         requireAdmin();
+        requireDeveloper();
         verifyCsrf();
 
         $name    = trim($_POST['listing_name'] ?? '');
@@ -1533,6 +1568,7 @@ class AdminController {
             'google_linked' => !empty($admin['google_id']),
             'google_ready'  => (defined('GOOGLE_CLIENT_ID') && GOOGLE_CLIENT_ID !== '' && defined('GOOGLE_CLIENT_SECRET') && GOOGLE_CLIENT_SECRET !== ''),
             'has_password'  => !empty($admin['password_hash']),
+            'is_developer'  => isDeveloper(),
         ];
         include BASE_PATH . 'views/admin/change_password.php';
     }
@@ -1540,6 +1576,11 @@ class AdminController {
     public function linkGoogle(): void {
         requireAdmin();
         verifyCsrf();
+        if (isDeveloper()) {
+            flash('Developer account is locked to verified Google-only authentication.', FLASH_INFO);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
 
         if (!RateLimiter::check('admin_google_link', 5, 900)) {
             if (class_exists('Logger')) {
@@ -1590,6 +1631,11 @@ class AdminController {
     public function unlinkGoogle(): void {
         requireAdmin();
         verifyCsrf();
+        if (isDeveloper()) {
+            flash('Google Sign-In cannot be disconnected on the Developer account.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
 
         if (!RateLimiter::check('admin_google_link', 5, 900)) {
             flash('Too many attempts. Please wait 15 minutes and try again.', FLASH_ERROR);
@@ -1621,6 +1667,11 @@ class AdminController {
     public function updatePassword(): void {
         requireAdmin();
         verifyCsrf();
+        if (isDeveloper()) {
+            flash('Password login is permanently disabled on the Developer account (Google Sign-In only).', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_change_password');
+            return;
+        }
 
         $current     = $_POST['current_password'] ?? '';
         $newPass     = $_POST['new_password']     ?? '';

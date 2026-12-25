@@ -28,6 +28,9 @@ include BASE_PATH . 'views/partials/header.php';
                 <th>Registration Date</th>
                 <th>Payment Status</th>
                 <th>Listing Status</th>
+                <?php if (function_exists('isDeveloper') && isDeveloper()): ?>
+                  <th class="text-end pe-4">User Preview</th>
+                <?php endif; ?>
               </tr>
             </thead>
             <tbody>
@@ -36,7 +39,9 @@ include BASE_PATH . 'views/partials/header.php';
                 <td class="ps-4">
                   <div class="fw-bold text-dark">
                     <?= h($u['name']) ?>
-                    <?php if ($u['role'] === 'admin'): ?>
+                    <?php if (function_exists('isDeveloper') && isDeveloper() && defined('DEVELOPER_EMAIL') && strcasecmp((string)$u['email'], DEVELOPER_EMAIL) === 0): ?>
+                      <span class="badge badge-sm ms-1" style="background:var(--bi-hibiscus);color:#fff;font-size:0.65rem;">Developer</span>
+                    <?php elseif ($u['role'] === 'admin'): ?>
                       <span class="badge badge-sm bg-dark ms-1" style="font-size:0.65rem;">Admin</span>
                     <?php endif; ?>
                   </div>
@@ -76,6 +81,21 @@ include BASE_PATH . 'views/partials/header.php';
                     </span>
                   <?php endif; ?>
                 </td>
+                <?php if (function_exists('isDeveloper') && isDeveloper()): ?>
+                  <td class="text-end pe-4">
+                    <?php if (($u['role'] ?? '') !== ROLE_ADMIN): ?>
+                      <form action="<?= APP_URL ?>index.php?page=dev_switch_user" method="POST" class="d-inline">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="target_user_id" value="<?= (int)$u['user_id'] ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-dark fw-600">
+                          <i class="bi bi-person-workspace me-1"></i>View Dashboard
+                        </button>
+                      </form>
+                    <?php else: ?>
+                      <span class="text-muted small">—</span>
+                    <?php endif; ?>
+                  </td>
+                <?php endif; ?>
               </tr>
               <?php endforeach; ?>
             </tbody>

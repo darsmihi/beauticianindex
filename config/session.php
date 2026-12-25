@@ -128,6 +128,24 @@ function isAdmin(): bool {
     return (currentUser()['role'] ?? '') === ROLE_ADMIN;
 }
 
+function isDeveloper(): bool {
+    if (!isLoggedIn() || DEVELOPER_EMAIL === '') {
+        return false;
+    }
+    $u = currentUser();
+    $email = strtolower(trim((string)($u['email'] ?? '')));
+    return hash_equals(DEVELOPER_EMAIL, $email)
+        && ($u['auth_method'] ?? '') === 'google'
+        && ($u['role'] ?? '') === ROLE_ADMIN;
+}
+
+function effectiveUserId(): int {
+    if (isDeveloper() && !empty($_SESSION['dev_view_as_uid'])) {
+        return (int)$_SESSION['dev_view_as_uid'];
+    }
+    return (int)(currentUser()['user_id'] ?? 0);
+}
+
 function isBusiness(): bool {
     return (currentUser()['role'] ?? '') === ROLE_BUSINESS;
 }
@@ -136,19 +154,21 @@ function passwordFingerprint(?string $passwordHash): string {
     return substr(hash('sha256', (string)($passwordHash ?? '')), 0, 16);
 }
 
-function loginUser(array $user): void {
+function loginUser(array $user, string $authMethod = 'password'): void {
     session_regenerate_id(true);
     rotateCsrfToken();
     $now = time();
     $_SESSION['_session_created_at'] = $now;
     $_SESSION['_last_activity']      = $now;
+    unset($_SESSION['dev_view_as_uid']);
     $_SESSION['user'] = [
-        'user_id' => $user['user_id'],
-        'name'    => $user['name'],
-        'email'   => $user['email'],
-        'role'    => $user['role'],
-        'avatar'  => $user['avatar'] ?? null,
-        'pw_fp'   => passwordFingerprint($user['password_hash'] ?? ''),
+        'user_id'     => $user['user_id'],
+        'name'        => $user['name'],
+        'email'       => $user['email'],
+        'role'        => $user['role'],
+        'avatar'      => $user['avatar'] ?? null,
+        'auth_method' => $authMethod,
+        'pw_fp'       => passwordFingerprint($user['password_hash'] ?? ''),
     ];
 }
 
@@ -202,11 +222,32 @@ function requireLogin(string $intendedUrl = ''): void {
                     flash('Your session is no longer valid. Please log in again.', FLASH_WARNING);
                     redirect(APP_URL . 'index.php?page=login');
                 }
-                // Sync latest role/name/avatar in session
+                // Developer account strict security invariant: verified Google-only session, passwordless, ROLE_ADMIN
+                $freshEmail = strtolower(trim((string)($fresh['email'] ?? '')));
+                if (DEVELOPER_EMAIL !== '' && hash_equals(DEVELOPER_EMAIL, $freshEmail)) {
+                    $devInvalid = empty($fresh['google_id'])
+                        || ($fresh['role'] ?? '') !== ROLE_ADMIN
+                        || !empty($fresh['password_hash'])
+                        || ($sessionUser['auth_method'] ?? '') !== 'google';
+                    if ($devInvalid) {
+                        if (class_exists('Logger')) {
+                            Logger::security('CRITICAL', 'Developer session invalidated: Google-only invariant failed', ['uid' => $uid]);
+                        }
+                        logoutUser();
+                        flash('Your session is no longer valid. Please sign in with Google.', FLASH_WARNING);
+                        redirect(APP_URL . 'index.php?page=login');
+                    }
+                }
+
+                // Sync latest role/name/avatar in session while preserving auth_method
                 $_SESSION['user']['role']   = $fresh['role'];
                 $_SESSION['user']['name']   = $fresh['name'];
+                $_SESSION['user']['email']  = $fresh['email'];
                 $_SESSION['user']['avatar'] = $fresh['avatar'] ?? null;
                 $_SESSION['user']['pw_fp']  = passwordFingerprint($fresh['password_hash'] ?? '');
+                if (!isDeveloper()) {
+                    unset($_SESSION['dev_view_as_uid']);
+                }
             } catch (\Throwable $e) {
                 error_log('Session revalidation failed: ' . $e->getMessage());
             }
@@ -222,6 +263,17 @@ function requireAdmin(): void {
         }
         flash('Access denied.', FLASH_ERROR);
         redirect(APP_URL);
+    }
+}
+
+function requireDeveloper(): void {
+    requireAdmin();
+    if (!isDeveloper()) {
+        if (class_exists('Logger')) {
+            Logger::security('WARNING', 'Non-developer admin blocked from developer route', ['uid' => currentUser()['user_id'] ?? null]);
+        }
+        flash('Access denied.', FLASH_ERROR);
+        redirect(APP_URL . 'index.php?page=admin');
     }
 }
 

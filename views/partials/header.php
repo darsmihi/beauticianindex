@@ -216,9 +216,19 @@
               <?= h($u['name'] ?? '') ?>
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow">
+              <?php if (isAdmin()): ?>
+                <li><a class="dropdown-item" href="<?= APP_URL ?>index.php?page=admin">
+                  <i class="bi bi-shield-lock me-2" style="color:var(--bi-hibiscus)"></i>Admin Panel
+                </a></li>
+              <?php endif; ?>
               <li><a class="dropdown-item" href="<?= APP_URL ?>index.php?page=dashboard">
-                <i class="bi bi-grid me-2"></i>My Dashboard
+                <i class="bi bi-grid me-2"></i><?= isDeveloper() ? 'User Dashboard View' : 'My Dashboard' ?>
               </a></li>
+              <?php if (isDeveloper()): ?>
+                <li><a class="dropdown-item" href="<?= APP_URL ?>index.php?page=admin_add_listing">
+                  <i class="bi bi-plus-square me-2"></i>Add Listing (Dev)
+                </a></li>
+              <?php endif; ?>
               <li><a class="dropdown-item" href="<?= APP_URL ?>index.php?page=add_listing">
                 <i class="bi bi-plus-circle me-2"></i>Add Listing
               </a></li>
@@ -244,13 +254,18 @@
               <?php endif; ?>
               <div class="bi-mobile-user-meta">
                 <span class="bi-mobile-user-name"><?= h($u['name'] ?? 'Account') ?></span>
-                <span class="bi-mobile-user-role"><?= isAdmin() ? 'Administrator' : 'Business Account' ?></span>
+                <span class="bi-mobile-user-role"><?= isDeveloper() ? 'Developer' : (isAdmin() ? 'Administrator' : 'Business Account') ?></span>
               </div>
             </div>
             <div class="bi-mobile-account-links">
               <a class="nav-link bi-nav-link <?= $navCurPage === 'dashboard' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=dashboard">
-                <i class="bi bi-grid bi-nav-mob-icon" aria-hidden="true"></i><span>My Dashboard</span>
+                <i class="bi bi-grid bi-nav-mob-icon" aria-hidden="true"></i><span><?= isDeveloper() ? 'User Dashboard View' : 'My Dashboard' ?></span>
               </a>
+              <?php if (isDeveloper()): ?>
+                <a class="nav-link bi-nav-link <?= $navCurPage === 'admin_add_listing' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=admin_add_listing">
+                  <i class="bi bi-plus-square bi-nav-mob-icon" aria-hidden="true"></i><span>Add Listing (Dev)</span>
+                </a>
+              <?php endif; ?>
               <a class="nav-link bi-nav-link <?= $navCurPage === 'add_listing' ? 'active' : '' ?>" href="<?= APP_URL ?>index.php?page=add_listing">
                 <i class="bi bi-plus-circle bi-nav-mob-icon" aria-hidden="true"></i><span>Add Listing</span>
               </a>
