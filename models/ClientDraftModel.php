@@ -263,7 +263,8 @@ class ClientDraftModel {
                 google_approved_at = NOW(),
                 status = CASE WHEN status IN ('draft','awaiting_client') THEN 'awaiting_payment' ELSE status END,
                 razorpay_order_id = CASE WHEN status = 'completed' THEN razorpay_order_id ELSE NULL END,
-                claim_allowed = CASE WHEN status = 'completed' THEN 0 ELSE claim_allowed END
+                claim_allowed = CASE WHEN status = 'completed' THEN 0 ELSE claim_allowed END,
+                token_expires_at = CASE WHEN status = 'completed' THEN NOW() ELSE token_expires_at END
             WHERE draft_id = ?
         ");
         return $stmt->execute([$userId, strtolower(trim($email)), $draftId]);
@@ -310,6 +311,10 @@ class ClientDraftModel {
                 claim_allowed = CASE
                     WHEN login_mode = 'google_approval' AND google_approved_at IS NULL THEN 1
                     ELSE 0
+                END,
+                token_expires_at = CASE
+                    WHEN login_mode <> 'google_approval' OR google_approved_at IS NOT NULL THEN NOW()
+                    ELSE token_expires_at
                 END
             WHERE draft_id = ?
         ");

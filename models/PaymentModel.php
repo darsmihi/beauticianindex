@@ -370,7 +370,8 @@ class PaymentModel {
             $roleStmt->execute([ROLE_BUSINESS, $userId, ROLE_END]);
 
             // Sync linked Admin Client Onboarding draft atomically (keeps claim_allowed = 1
-            // in Scenario 2 if login_mode is google_approval and Google isn't linked yet)
+            // in Scenario 2 if login_mode is google_approval and Google isn't linked yet;
+            // expires the handoff token immediately once payment & login setup are complete)
             if ($clientDraftId > 0 && $hasDraftTable) {
                 $draftUpd = $this->db->prepare("
                     UPDATE admin_client_drafts_tbl
@@ -381,6 +382,10 @@ class PaymentModel {
                         claim_allowed = CASE
                             WHEN login_mode = 'google_approval' AND google_approved_at IS NULL THEN 1
                             ELSE 0
+                        END,
+                        token_expires_at = CASE
+                            WHEN login_mode <> 'google_approval' OR google_approved_at IS NOT NULL THEN NOW()
+                            ELSE token_expires_at
                         END
                     WHERE draft_id = ?
                 ");

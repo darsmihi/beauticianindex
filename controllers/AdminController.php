@@ -2194,6 +2194,12 @@ class AdminController {
             return;
         }
 
+        if (($draft['status'] ?? '') === 'completed' || ($draft['payment_status'] ?? '') === 'paid') {
+            flash('Paid onboarding records cannot be deleted here. Manage active listings from Admin -> Listings.', FLASH_ERROR);
+            redirect(APP_URL . 'index.php?page=admin_client_listings');
+            return;
+        }
+
         $mediaPaths       = $draftMdl->extractPayloadMediaPaths($draft['listing_payload'] ?? '');
         $deletedListingId = null;
 

@@ -362,24 +362,26 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                   <th>Client</th>
                   <th>Google Login</th>
                   <th>Coupon / Status</th>
-                  <th>Expires</th>
+                  <th>Link Status</th>
                   <th class="text-end pe-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 <?php foreach ($drafts as $d):
                   $st = (string)($d['status'] ?? 'draft');
-                  $expired = !empty($d['is_token_expired']) && $st !== 'completed';
+                  $payStatus = (string)($d['payment_status'] ?? '');
+                  $isPaid = ($payStatus === 'paid' || $st === 'completed');
+                  $expired = !empty($d['is_token_expired']) && !$isPaid;
                   $badgeCls = 'bg-secondary';
                   $badgeLbl = ucfirst($st);
-                  if ($st === 'completed') { $badgeCls = 'bg-success'; $badgeLbl = 'Paid & Live'; }
+                  if ($isPaid) { $badgeCls = 'bg-success'; $badgeLbl = 'Paid & Live'; }
                   elseif ($st === 'revoked') { $badgeCls = 'bg-dark'; $badgeLbl = 'Revoked'; }
                   elseif ($expired) { $badgeCls = 'bg-danger'; $badgeLbl = 'Expired'; }
                   elseif ($st === 'awaiting_payment') { $badgeCls = 'bg-info text-dark'; $badgeLbl = 'Ready to Pay'; }
                   elseif ($st === 'awaiting_client') { $badgeCls = 'bg-warning text-dark'; $badgeLbl = 'Link Sent'; }
 
                   $googleConnected = !empty($d['google_approved_at']) || !empty($d['user_google_id']);
-                  $needsGoogleClaim = ($st === 'completed' && ($d['login_mode'] ?? '') === 'google_approval' && !$googleConnected);
+                  $needsGoogleClaim = ($isPaid && ($d['login_mode'] ?? '') === 'google_approval' && !$googleConnected);
                 ?>
                   <tr>
                     <td class="ps-3 text-muted fw-600">#<?= (int)$d['draft_id'] ?></td>
@@ -407,8 +409,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                     </td>
                     <td>
                       <?php
-                        $payStatus = (string)($d['payment_status'] ?? '');
-                        $payAmtRs  = isset($d['payment_amount']) && $d['payment_amount'] !== null
+                        $payAmtRs = isset($d['payment_amount']) && $d['payment_amount'] !== null
                             ? number_format(((int)$d['payment_amount']) / 100)
                             : null;
                       ?>
@@ -444,15 +445,33 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                       <?php endif; ?>
                     </td>
                     <td>
-                      <?php if (!empty($d['token_expires_at'])): ?>
-                        <span class="<?= $expired ? 'text-danger fw-600' : 'text-muted' ?>"><?= date('d M Y', strtotime($d['token_expires_at'])) ?></span>
+                      <?php if ($isPaid && !$needsGoogleClaim): ?>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                          <i class="bi bi-lock-fill me-1"></i>Completed · Link Closed
+                        </span>
+                      <?php elseif ($needsGoogleClaim): ?>
+                        <?php if (!empty($d['token_expires_at']) && empty($d['is_token_expired'])): ?>
+                          <span class="badge bg-info-subtle text-dark border border-info-subtle">
+                            Claim link ends <?= date('d M Y', strtotime($d['token_expires_at'])) ?>
+                          </span>
+                        <?php else: ?>
+                          <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                            Claim Link Expired
+                          </span>
+                        <?php endif; ?>
+                      <?php elseif ($st === 'revoked'): ?>
+                        <span class="text-muted">Revoked</span>
+                      <?php elseif (!empty($d['token_expires_at'])): ?>
+                        <span class="<?= $expired ? 'text-danger fw-600' : 'text-muted' ?>">
+                          <?= $expired ? 'Expired ' : 'Link expires ' ?><?= date('d M Y', strtotime($d['token_expires_at'])) ?>
+                        </span>
                       <?php else: ?>
                         <span class="text-muted">—</span>
                       <?php endif; ?>
                     </td>
                     <td class="text-end pe-3">
                       <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
-                        <?php if ($st !== 'completed'): ?>
+                        <?php if (!$isPaid): ?>
                           <?php if (!empty($d['razorpay_order_id'])): ?>
                             <form action="<?= APP_URL ?>index.php?page=admin_client_sync_payment" method="POST" class="d-inline">
                               <?= csrfField() ?>
@@ -518,6 +537,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                             <?php endif; ?>
                           <?php endif; ?>
                         <?php endif; ?>
+                        <?php if (!$isPaid): ?>
                         <button type="button"
                                 class="btn btn-sm btn-outline-danger bi-delete-draft-btn"
                                 title="Delete Client Onboarding Record"
@@ -527,6 +547,7 @@ $stepLabels = ['Basic Details', 'Contact & Social', 'Services & Media', 'Login &
                                 data-is-live="<?= !empty($d['listing_id']) ? '1' : '0' ?>">
                           <i class="bi bi-trash"></i>
                         </button>
+                        <?php endif; ?>
                       </div>
                     </td>
                   </tr>
