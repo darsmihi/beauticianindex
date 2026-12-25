@@ -140,11 +140,11 @@ include BASE_PATH . 'views/partials/header.php';
           <h1 class="fw-800 mb-2 bi-detail-title"><?= h($listing['name']) ?></h1>
 
           <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap mb-3 bi-detail-meta">
-            <div class="d-flex align-items-center justify-content-center gap-1">
+            <a href="#biReviewsSection" class="bi-detail-rating-link d-inline-flex align-items-center justify-content-center gap-1 text-decoration-none text-dark" title="Jump to reviews">
               <?= $stars ?>
               <span class="fw-700 ms-1"><?= number_format($avgRating, 1) ?></span>
               <span class="text-muted small">(<?= $revCount ?> review<?= $revCount !== 1 ? 's' : '' ?>)</span>
-            </div>
+            </a>
             <?php if ($listing['city']): ?>
               <span class="text-muted small d-inline-flex align-items-center">
                 <i class="bi bi-geo-alt text-danger me-1"></i><?= h(trim((string)$listing['city'])) ?><?= !empty($listing['state']) ? ', ' . h(trim((string)$listing['state'])) : '' ?>
@@ -197,102 +197,233 @@ include BASE_PATH . 'views/partials/header.php';
             <?php endif; ?>
           </div>
 
-          <!-- Social Links -->
+          <!-- Social Links (logo-only, neatly aligned) -->
           <?php if (!empty($listing['instagram']) || !empty($listing['facebook']) || !empty($listing['telegram']) || !empty($listing['youtube'])): ?>
-          <div class="bi-detail-socials mt-3 pt-3">
+          <div class="bi-detail-socials mt-3 pt-3" aria-label="Social media profiles">
             <?php if (!empty($listing['instagram'])): ?>
               <a href="https://instagram.com/<?= rawurlencode(ltrim($listing['instagram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-                 class="btn btn-outline-secondary btn-sm fw-600">
-                <i class="bi bi-instagram me-1" style="color:#E1306C"></i>@<?= h($listing['instagram']) ?>
+                 class="bi-social-icon-btn bi-social-ig" aria-label="Instagram" title="Instagram">
+                <i class="bi bi-instagram" aria-hidden="true"></i>
               </a>
             <?php endif; ?>
             <?php if (!empty($listing['facebook'])): ?>
               <a href="https://facebook.com/<?= rawurlencode(ltrim($listing['facebook'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-                 class="btn btn-outline-secondary btn-sm fw-600">
-                <i class="bi bi-facebook me-1" style="color:#1877F2"></i>@<?= h($listing['facebook']) ?>
+                 class="bi-social-icon-btn bi-social-fb" aria-label="Facebook" title="Facebook">
+                <i class="bi bi-facebook" aria-hidden="true"></i>
               </a>
             <?php endif; ?>
             <?php if (!empty($listing['telegram'])): ?>
               <a href="https://t.me/<?= rawurlencode(ltrim($listing['telegram'], '@')) ?>" target="_blank" rel="noopener noreferrer"
-                 class="btn btn-outline-secondary btn-sm fw-600">
-                <i class="bi bi-telegram me-1" style="color:#229ED9"></i>@<?= h($listing['telegram']) ?>
+                 class="bi-social-icon-btn bi-social-tg" aria-label="Telegram" title="Telegram">
+                <i class="bi bi-telegram" aria-hidden="true"></i>
               </a>
             <?php endif; ?>
             <?php if (!empty($listing['youtube'])): ?>
               <a href="<?= safeUrl($listing['youtube']) ?>" target="_blank" rel="noopener noreferrer"
-                 class="btn btn-outline-secondary btn-sm fw-600">
-                <i class="bi bi-youtube me-1" style="color:#FF0000"></i>YouTube
+                 class="bi-social-icon-btn bi-social-yt" aria-label="YouTube" title="YouTube">
+                <i class="bi bi-youtube" aria-hidden="true"></i>
               </a>
             <?php endif; ?>
           </div>
           <?php endif; ?>
         </div>
 
-        <!-- Description -->
-        <?php if (!empty($listing['description'])): ?>
-        <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-journal-text me-2" style="color:var(--bi-hibiscus)"></i>About</h4>
-          <p class="text-muted"><?= nl2br(h($listing['description'])) ?></p>
-        </div>
-        <?php endif; ?>
+        <!-- Scrollable Apple Toggle Showcase: Photos -> Videos -> Services -> Details -->
+        <?php
+          $hasPhotos   = !empty($gallery);
+          $hasVideo    = !empty($listing['video_path']);
+          $hasServices = !empty($services);
+          $hasDetails  = !empty($listing['description']) || !empty($listing['address']) || !empty($listing['working_hours']) || !empty($listing['phone']) || !empty($listing['email']);
+        ?>
+        <div class="bi-detail-section bi-detail-showcase-card mb-4" id="biShowcaseTabsRoot">
+          <div class="bi-detail-tabs-shell">
+            <div class="bi-detail-tabs-track" role="tablist" aria-label="Listing showcase sections">
+              <span class="bi-detail-tab-indicator" aria-hidden="true"></span>
 
-        <!-- Services -->
-        <?php if (!empty($services)): ?>
-        <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-list-check me-2" style="color:var(--bi-hibiscus)"></i>Services Offered</h4>
-          <div class="table-responsive">
-            <table class="table table-hover align-middle">
-              <thead class="table-light">
-                <tr><th>Service</th><th class="text-end">Price</th></tr>
-              </thead>
-              <tbody>
-                <?php foreach ($services as $svc): ?>
-                  <tr>
-                    <td class="fw-500"><?= h($svc['service_name']) ?></td>
-                    <td class="text-end fw-600 text-success">
-                      <?= $svc['price'] ? '₹' . number_format((float)$svc['price'], 0) : '—' ?>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
+              <button type="button"
+                      class="bi-detail-tab is-active"
+                      id="biTabBtnPhotos"
+                      role="tab"
+                      aria-selected="true"
+                      aria-controls="biPanelPhotos"
+                      data-tab-target="photos">
+                <i class="bi bi-images" aria-hidden="true"></i>
+                <span>Work Photos</span>
+                <?php if ($hasPhotos): ?><span class="bi-tab-count"><?= count($gallery) ?></span><?php endif; ?>
+              </button>
+
+              <button type="button"
+                      class="bi-detail-tab"
+                      id="biTabBtnVideos"
+                      role="tab"
+                      aria-selected="false"
+                      aria-controls="biPanelVideos"
+                      data-tab-target="videos">
+                <i class="bi bi-play-circle" aria-hidden="true"></i>
+                <span>Videos</span>
+                <?php if ($hasVideo): ?><span class="bi-tab-count">1</span><?php endif; ?>
+              </button>
+
+              <button type="button"
+                      class="bi-detail-tab"
+                      id="biTabBtnServices"
+                      role="tab"
+                      aria-selected="false"
+                      aria-controls="biPanelServices"
+                      data-tab-target="services">
+                <i class="bi bi-list-check" aria-hidden="true"></i>
+                <span>Services</span>
+                <?php if ($hasServices): ?><span class="bi-tab-count"><?= count($services) ?></span><?php endif; ?>
+              </button>
+
+              <button type="button"
+                      class="bi-detail-tab"
+                      id="biTabBtnDetails"
+                      role="tab"
+                      aria-selected="false"
+                      aria-controls="biPanelDetails"
+                      data-tab-target="details">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>Details</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bi-tab-panels pt-3">
+
+            <!-- Panel 1: Work Photos (Default Active) -->
+            <div class="bi-tab-panel is-active" id="biPanelPhotos" role="tabpanel" aria-labelledby="biTabBtnPhotos" data-tab-panel="photos">
+              <?php if ($hasPhotos): ?>
+                <div class="row g-2 g-sm-3">
+                  <?php foreach ($gallery as $gIdx => $gImg): ?>
+                    <div class="col-6 col-sm-4 col-md-3">
+                      <a href="<?= UPLOAD_URL . h($gImg) ?>" class="glightbox bi-gallery-tile" data-gallery="work-gallery" data-title="Work by <?= h($listing['name']) ?> – Photo <?= $gIdx + 1 ?>">
+                        <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" width="300" height="225" loading="lazy" decoding="async"
+                             class="bi-gallery-thumb">
+                      </a>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              <?php else: ?>
+                <div class="bi-tab-empty">
+                  <i class="bi bi-images" aria-hidden="true"></i>
+                  <p class="mb-0">No work photos shared yet.</p>
+                </div>
+              <?php endif; ?>
+            </div>
+
+            <!-- Panel 2: Videos -->
+            <div class="bi-tab-panel" id="biPanelVideos" role="tabpanel" aria-labelledby="biTabBtnVideos" data-tab-panel="videos" hidden>
+              <?php if ($hasVideo): ?>
+                <div class="bi-video-wrap" id="videoWrap">
+                  <video controls playsinline preload="metadata" class="bi-video-player rounded" id="workVideo">
+                    <source src="<?= UPLOAD_URL . h($listing['video_path']) ?>">
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+              <?php else: ?>
+                <div class="bi-tab-empty">
+                  <i class="bi bi-camera-video" aria-hidden="true"></i>
+                  <p class="mb-0">No work video uploaded yet.</p>
+                </div>
+              <?php endif; ?>
+            </div>
+
+            <!-- Panel 3: Services -->
+            <div class="bi-tab-panel" id="biPanelServices" role="tabpanel" aria-labelledby="biTabBtnServices" data-tab-panel="services" hidden>
+              <?php if ($hasServices): ?>
+                <div class="bi-services-list">
+                  <?php foreach ($services as $svc): ?>
+                    <div class="bi-service-row">
+                      <span class="bi-service-name"><?= h($svc['service_name']) ?></span>
+                      <span class="bi-service-price">
+                        <?= $svc['price'] ? '₹' . number_format((float)$svc['price'], 0) : '—' ?>
+                      </span>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              <?php else: ?>
+                <div class="bi-tab-empty">
+                  <i class="bi bi-list-check" aria-hidden="true"></i>
+                  <p class="mb-0">No services listed yet.</p>
+                </div>
+              <?php endif; ?>
+            </div>
+
+            <!-- Panel 4: Details -->
+            <div class="bi-tab-panel" id="biPanelDetails" role="tabpanel" aria-labelledby="biTabBtnDetails" data-tab-panel="details" hidden>
+              <?php if (!empty($listing['description'])): ?>
+                <div class="mb-3 pb-3 border-bottom">
+                  <h5 class="fw-700 fs-6 mb-2" style="color:var(--bi-dark);">About <?= h($listing['name']) ?></h5>
+                  <p class="text-muted mb-0"><?= nl2br(h($listing['description'])) ?></p>
+                </div>
+              <?php endif; ?>
+
+              <?php if ($hasDetails): ?>
+                <div class="bi-details-info-grid">
+                  <?php if (!empty($listing['display_name']) && $listing['display_name'] !== $listing['name']): ?>
+                    <div class="bi-detail-info-item">
+                      <span class="bi-detail-info-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                      <div class="min-w-0">
+                        <small class="bi-detail-info-label">Display Name</small>
+                        <div class="bi-detail-info-val"><?= h($listing['display_name']) ?></div>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($listing['address'])): ?>
+                    <div class="bi-detail-info-item">
+                      <span class="bi-detail-info-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                      <div class="min-w-0">
+                        <small class="bi-detail-info-label">Address</small>
+                        <div class="bi-detail-info-val"><?= h($listing['address']) ?><?= !empty($listing['city']) ? ', ' . h($listing['city']) : '' ?><?= !empty($listing['state']) ? ', ' . h($listing['state']) : '' ?></div>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($listing['working_hours'])): ?>
+                    <div class="bi-detail-info-item">
+                      <span class="bi-detail-info-icon"><i class="bi bi-clock" aria-hidden="true"></i></span>
+                      <div class="min-w-0">
+                        <small class="bi-detail-info-label">Working Hours</small>
+                        <div class="bi-detail-info-val"><?= h($listing['working_hours']) ?></div>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($listing['phone'])): ?>
+                    <div class="bi-detail-info-item">
+                      <span class="bi-detail-info-icon"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                      <div class="min-w-0">
+                        <small class="bi-detail-info-label">Phone</small>
+                        <div class="bi-detail-info-val"><a href="tel:<?= h($listing['phone']) ?>" class="text-decoration-none fw-600"><?= h($listing['phone']) ?></a></div>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+
+                  <?php if (!empty($listing['email'])): ?>
+                    <div class="bi-detail-info-item">
+                      <span class="bi-detail-info-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                      <div class="min-w-0">
+                        <small class="bi-detail-info-label">Email</small>
+                        <div class="bi-detail-info-val text-break"><a href="mailto:<?= h($listing['email']) ?>" class="text-decoration-none fw-600"><?= h($listing['email']) ?></a></div>
+                      </div>
+                    </div>
+                  <?php endif; ?>
+                </div>
+              <?php else: ?>
+                <div class="bi-tab-empty">
+                  <i class="bi bi-info-circle" aria-hidden="true"></i>
+                  <p class="mb-0">Additional business details not provided.</p>
+                </div>
+              <?php endif; ?>
+            </div>
+
           </div>
         </div>
-        <?php endif; ?>
-
-        <!-- Work Gallery -->
-        <?php if (!empty($gallery)): ?>
-        <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-images me-2" style="color:var(--bi-hibiscus)"></i>Work Gallery</h4>
-          <div class="row g-2">
-            <?php foreach ($gallery as $gIdx => $gImg): ?>
-              <div class="col-6 col-sm-4 col-md-3">
-                <a href="<?= UPLOAD_URL . h($gImg) ?>" class="glightbox" data-gallery="work-gallery" data-title="Work by <?= h($listing['name']) ?> – Photo <?= $gIdx + 1 ?>">
-                  <img src="<?= UPLOAD_URL . h($gImg) ?>" alt="Work by <?= h($listing['name']) ?> - Photo <?= $gIdx + 1 ?>" width="300" height="225" loading="lazy" decoding="async"
-                       class="img-fluid rounded border" style="aspect-ratio:4/3;width:100%;object-fit:cover;cursor:zoom-in;">
-                </a>
-              </div>
-            <?php endforeach; ?>
-          </div>
-        </div>
-        <?php endif; ?>
-
-        <!-- Work Video -->
-        <?php if (!empty($listing['video_path'])): ?>
-        <div class="bi-detail-section mb-4">
-          <h4 class="fw-700 mb-3"><i class="bi bi-camera-video me-2" style="color:var(--bi-hibiscus)"></i>Work Video</h4>
-          <div class="bi-video-wrap" id="videoWrap">
-            <video controls class="bi-video-player rounded" id="workVideo">
-              <source src="<?= UPLOAD_URL . h($listing['video_path']) ?>">
-              Your browser does not support the video tag.
-            </video>
-          </div>
-        </div>
-
-        <?php endif; ?>
 
         <!-- Reviews -->
-        <div class="bi-detail-section mb-4">
+        <div class="bi-detail-section mb-4" id="biReviewsSection">
           <h4 class="fw-700 mb-3">
             <i class="bi bi-chat-square-quote me-2" style="color:var(--bi-hibiscus)"></i>Reviews
             <span class="badge bg-light text-dark border ms-2"><?= $revCount ?></span>
@@ -517,6 +648,108 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js?v=' . (@fi
                $rcReviewScript .
                '<script>document.addEventListener("DOMContentLoaded", function() {
                   if (typeof GLightbox !== "undefined") { GLightbox({ selector: ".glightbox", touchNavigation: true, loop: true, zoomable: true }); }
+                  var tabsRoot = document.getElementById("biShowcaseTabsRoot");
+                  if (tabsRoot) {
+                    var track = tabsRoot.querySelector(".bi-detail-tabs-track");
+                    var indicator = tabsRoot.querySelector(".bi-detail-tab-indicator");
+                    var tabs = Array.prototype.slice.call(tabsRoot.querySelectorAll(".bi-detail-tab"));
+                    var panels = Array.prototype.slice.call(tabsRoot.querySelectorAll(".bi-tab-panel"));
+                    var workVideo = document.getElementById("workVideo");
+
+                    function positionIndicator(activeBtn, animate) {
+                      if (!indicator || !activeBtn) return;
+                      if (animate === false) indicator.style.transition = "none";
+                      var x = activeBtn.offsetLeft;
+                      var w = activeBtn.offsetWidth;
+                      indicator.style.width = w + "px";
+                      indicator.style.transform = "translate3d(" + x + "px, 0, 0)";
+                      indicator.style.opacity = w > 0 ? "1" : "0";
+                      if (animate === false) {
+                        void indicator.offsetWidth;
+                        indicator.style.transition = "";
+                      }
+                    }
+
+                    function activateTab(key, options) {
+                      options = options || {};
+                      var targetBtn = null;
+                      tabs.forEach(function(btn) {
+                        var match = btn.getAttribute("data-tab-target") === key;
+                        btn.classList.toggle("is-active", match);
+                        btn.setAttribute("aria-selected", match ? "true" : "false");
+                        if (match) targetBtn = btn;
+                      });
+                      if (!targetBtn) return;
+
+                      if (workVideo && key !== "videos" && !workVideo.paused) {
+                        try { workVideo.pause(); } catch (_) {}
+                      }
+
+                      panels.forEach(function(panel) {
+                        var show = panel.getAttribute("data-tab-panel") === key;
+                        if (show) {
+                          panel.hidden = false;
+                          panel.classList.remove("is-active");
+                          void panel.offsetWidth;
+                          panel.classList.add("is-active");
+                        } else {
+                          panel.classList.remove("is-active");
+                          panel.hidden = true;
+                        }
+                      });
+
+                      positionIndicator(targetBtn, options.animate !== false);
+
+                      if (options.scrollIntoView && track && track.scrollWidth > track.clientWidth) {
+                        try {
+                          targetBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                        } catch (_) {}
+                      }
+
+                      if (key === "videos" && workVideo) {
+                        var wrap = workVideo.closest(".bi-video-wrap");
+                        if (wrap && workVideo.videoWidth > 0 && workVideo.videoHeight > 0) {
+                          wrap.classList.toggle("is-portrait", workVideo.videoHeight > workVideo.videoWidth);
+                          wrap.classList.toggle("is-landscape", workVideo.videoWidth >= workVideo.videoHeight);
+                        }
+                      }
+                    }
+
+                    tabs.forEach(function(btn, idx) {
+                      btn.addEventListener("click", function() {
+                        activateTab(btn.getAttribute("data-tab-target"), { scrollIntoView: true, animate: true });
+                      });
+                      btn.addEventListener("keydown", function(e) {
+                        var next = -1;
+                        if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+                        else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+                        else if (e.key === "Home") next = 0;
+                        else if (e.key === "End") next = tabs.length - 1;
+                        if (next >= 0) {
+                          e.preventDefault();
+                          tabs[next].focus();
+                          activateTab(tabs[next].getAttribute("data-tab-target"), { scrollIntoView: true, animate: true });
+                        }
+                      });
+                    });
+
+                    var initActive = tabsRoot.querySelector(".bi-detail-tab.is-active") || tabs[0];
+                    if (initActive) positionIndicator(initActive, false);
+                    if (document.fonts && document.fonts.ready) {
+                      document.fonts.ready.then(function() {
+                        var cur = tabsRoot.querySelector(".bi-detail-tab.is-active");
+                        if (cur) positionIndicator(cur, false);
+                      });
+                    }
+                    var resizeRaf = 0;
+                    window.addEventListener("resize", function() {
+                      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+                      resizeRaf = requestAnimationFrame(function() {
+                        var cur = tabsRoot.querySelector(".bi-detail-tab.is-active");
+                        if (cur) positionIndicator(cur, false);
+                      });
+                    }, { passive: true });
+                  }
                   var starRating = document.getElementById("starRating");
                   var ratingText = document.getElementById("starRatingText");
                   if (starRating && ratingText) {

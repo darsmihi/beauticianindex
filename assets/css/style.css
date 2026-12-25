@@ -2546,17 +2546,351 @@ textarea.bi-form-input {
   }
 }
 
+.bi-detail-rating-link {
+  border-radius: var(--bi-r-pill);
+  padding: 2px 6px;
+  transition: background-color var(--bi-t-fast) var(--bi-ease);
+}
+
+.bi-detail-rating-link:hover {
+  background: rgba(166, 42, 96, 0.06);
+}
+
 .bi-detail-socials {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   border-top: 1px solid var(--bi-hairline);
+}
+
+.bi-social-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #f7f5f8;
+  border: 1px solid rgba(24, 8, 16, 0.09);
+  font-size: 1.22rem;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(24, 8, 16, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bi-social-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.bi-social-ig { color: #E1306C; }
+.bi-social-fb { color: #1877F2; }
+.bi-social-tg { color: #229ED9; }
+.bi-social-yt { color: #FF0000; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-social-icon-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(24, 8, 16, 0.10);
+  }
+  .bi-social-ig:hover { background: rgba(225, 48, 108, 0.10); border-color: rgba(225, 48, 108, 0.28); color: #C13584; }
+  .bi-social-fb:hover { background: rgba(24, 119, 242, 0.10); border-color: rgba(24, 119, 242, 0.28); color: #1877F2; }
+  .bi-social-tg:hover { background: rgba(34, 158, 217, 0.10); border-color: rgba(34, 158, 217, 0.28); color: #1B8DC2; }
+  .bi-social-yt:hover { background: rgba(255, 0, 0, 0.09); border-color: rgba(255, 0, 0, 0.25); color: #CC0000; }
+}
+
+/* ── Apple Scrollable Segmented Toggle Showcase ─────────────── */
+.bi-detail-showcase-card {
+  padding: 1.25rem;
+}
+
+.bi-detail-tabs-shell {
+  position: relative;
+  border-radius: 999px;
+  background: #f3eff4;
+  border: 1px solid rgba(24, 8, 16, 0.06);
+  padding: 4px;
+  box-shadow: inset 0 1px 2px rgba(24, 8, 16, 0.05);
+  overflow: hidden;
+}
+
+.bi-detail-tabs-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  padding: 0;
+}
+
+.bi-detail-tabs-track::-webkit-scrollbar {
+  display: none;
+}
+
+.bi-detail-tab-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  opacity: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(24, 8, 16, 0.10), 0 0 0 0.5px rgba(24, 8, 16, 0.06);
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 160ms ease;
+}
+
+.bi-detail-tab {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bi-muted);
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bi-detail-tab:active {
+  transform: scale(0.97);
+}
+
+.bi-detail-tab.is-active {
+  color: var(--bi-hibiscus-dk);
+  font-weight: 700;
+}
+
+/* Before JS indicator hydrates, give active tab its white pill surface immediately */
+.bi-detail-tab.is-active:focus-visible {
+  outline: 2px solid rgba(166, 42, 96, 0.45);
+  outline-offset: -2px;
+}
+
+.bi-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(24, 8, 16, 0.07);
+  color: var(--bi-muted);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.bi-detail-tab.is-active .bi-tab-count {
+  background: rgba(166, 42, 96, 0.12);
+  color: var(--bi-hibiscus-dk);
+}
+
+@media (min-width: 576px) {
+  .bi-detail-tabs-track {
+    justify-content: space-between;
+  }
+  .bi-detail-tab {
+    flex: 1 1 0;
+    padding: 8px 12px;
+    font-size: .88rem;
+  }
+}
+
+/* Tab panel GPU entrance */
+@keyframes biTabPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bi-tab-panel.is-active {
+  animation: biTabPanelIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gallery tiles inside Work Photos tab */
+.bi-gallery-tile {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f4f1f5;
+  border: 1px solid rgba(24, 8, 16, 0.08);
+  cursor: zoom-in;
+}
+
+.bi-gallery-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-gallery-tile:hover .bi-gallery-thumb {
+    transform: scale(1.04);
+  }
+}
+
+/* Services list inside Services tab */
+.bi-services-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bi-hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fcfbfd;
+}
+
+.bi-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bi-hairline);
+}
+
+.bi-service-row:last-child {
+  border-bottom: none;
+}
+
+.bi-service-name {
+  font-weight: 600;
+  color: var(--bi-dark);
+  font-size: .94rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bi-service-price {
+  font-weight: 700;
+  color: #15803d;
+  font-size: .94rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Details grid inside Details tab */
+.bi-details-info-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 576px) {
+  .bi-details-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bi-detail-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #f9f7fa;
+  border: 1px solid var(--bi-hairline);
+  min-width: 0;
+}
+
+.bi-detail-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(166, 42, 96, 0.09);
+  color: var(--bi-hibiscus);
+  flex-shrink: 0;
+}
+
+.bi-detail-info-label {
+  display: block;
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--bi-muted);
+  margin-bottom: 1px;
+}
+
+.bi-detail-info-val {
+  font-size: .9rem;
+  color: var(--bi-dark);
+  overflow-wrap: anywhere;
+}
+
+/* Empty tab state */
+.bi-tab-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  border-radius: 14px;
+  background: #faf8fb;
+  border: 1px dashed rgba(24, 8, 16, 0.12);
+  color: var(--bi-muted);
+}
+
+.bi-tab-empty i {
+  display: block;
+  font-size: 1.75rem;
+  color: rgba(166, 42, 96, 0.45);
+  margin-bottom: .45rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-detail-tab-indicator,
+  .bi-detail-tab,
+  .bi-tab-panel.is-active,
+  .bi-social-icon-btn,
+  .bi-gallery-thumb {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 @media (max-width: 767px) {
   .bi-detail-section {
     padding: 1.15rem;
+  }
+  .bi-detail-showcase-card {
+    padding: 1rem;
   }
   .bi-detail-section h4 {
     text-align: center;
