@@ -17,6 +17,8 @@ class DashboardController {
         $listings    = (new ListingModel())->getByUser($userId);
         require_once BASE_PATH . 'models/LeadModel.php';
         $leadSummary = (new LeadModel())->getSummaryForUser($userId);
+        require_once BASE_PATH . 'models/ReviewModel.php';
+        $ownerReviews = (new ReviewModel())->getByOwner($userId, 40);
         include BASE_PATH . 'views/dashboard/index.php';
     }
 

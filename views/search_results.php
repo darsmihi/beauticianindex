@@ -96,10 +96,11 @@ $selectedCatId = $categoryId;
           <?php if ($city !== ''): ?><input type="hidden" name="city" value="<?= h($city) ?>"><?php endif; ?>
           <?php if ($selectedCatId > 0): ?><input type="hidden" name="cat" value="<?= (int)$selectedCatId ?>"><?php endif; ?>
           <?php if (!empty($featuredOnly)): ?><input type="hidden" name="featured" value="1"><?php endif; ?>
-          <select name="sort" class="form-select form-select-sm" aria-label="Sort listings" onchange="this.form.submit()" style="min-width:140px;">
-            <option value="featured" <?= $curSort === 'featured' ? 'selected' : '' ?>>Sort: Featured</option>
-            <option value="rating" <?= $curSort === 'rating' ? 'selected' : '' ?>>Sort: Top Rated</option>
-            <option value="newest" <?= $curSort === 'newest' ? 'selected' : '' ?>>Sort: Newest</option>
+          <select name="sort" class="form-select form-select-sm" aria-label="Sort listings" onchange="this.form.submit()" style="min-width:165px;">
+            <option value="featured" <?= $curSort === 'featured' ? 'selected' : '' ?>>Best Match (Rated &amp; Engaged)</option>
+            <option value="rating" <?= $curSort === 'rating' ? 'selected' : '' ?>>Top Rated &amp; Quality</option>
+            <option value="popular" <?= $curSort === 'popular' ? 'selected' : '' ?>>Most Engaged &amp; Viewed</option>
+            <option value="newest" <?= $curSort === 'newest' ? 'selected' : '' ?>>Newest</option>
           </select>
         </form>
         <div class="btn-group btn-group-sm" role="group" aria-label="Results layout switcher">
@@ -179,7 +180,13 @@ $selectedCatId = $categoryId;
               </h5>
               <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                 <?= $starsS ?>
+                <?php if ((float)($l['avg_rating'] ?? 0) > 0): ?>
+                  <span class="fw-700 small text-dark"><?= number_format((float)$l['avg_rating'], 1) ?></span>
+                <?php endif; ?>
                 <span class="text-muted small">(<?= (int)($l['review_count'] ?? 0) ?>)</span>
+                <?php $listEng = (int)($l['engagement_count'] ?? 0); if ($listEng > 0): ?>
+                  <span class="text-muted small">· <i class="bi bi-eye me-1"></i><?= number_format($listEng) ?> engaged</span>
+                <?php endif; ?>
                 <span class="badge bg-light text-dark border small"><?= h($l['category_name']) ?></span>
               </div>
               <?php

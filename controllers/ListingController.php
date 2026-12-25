@@ -7,6 +7,7 @@ require_once BASE_PATH . 'models/ListingModel.php';
 require_once BASE_PATH . 'models/ReviewModel.php';
 require_once BASE_PATH . 'models/ServiceModel.php';
 require_once BASE_PATH . 'models/CategoryModel.php';
+require_once BASE_PATH . 'models/LeadModel.php';
 
 class ListingController {
 
@@ -24,7 +25,8 @@ class ListingController {
 
         // If listing is not active OR subscription has expired, restrict view to admins and listing owner only
         $isExpired = !empty($listing['end_date']) && $listing['end_date'] < date('Y-m-d');
-        if ($listing['status'] !== STATUS_ACTIVE || $isExpired) {
+        $isPublicActive = ($listing['status'] === STATUS_ACTIVE && !$isExpired);
+        if (!$isPublicActive) {
             $currentUserId = currentUser()['user_id'] ?? null;
             $canPreview = isAdmin() || ($currentUserId !== null && (int)$listing['user_id'] === (int)$currentUserId);
             if (!$canPreview) {
@@ -34,18 +36,32 @@ class ListingController {
             }
         }
 
-        $rm        = new ReviewModel();
-        $reviews   = $rm->getByListing((int)$listing['listing_id']);
-        $revCount  = count($reviews);
-        $avgRating = 0.0;
-        if ($revCount > 0) {
-            $ratingSum = 0;
-            foreach ($reviews as $rev) {
-                $ratingSum += max(1, min(5, (int)($rev['rating'] ?? 0)));
+        $listingId = (int)$listing['listing_id'];
+        $leadModel = new LeadModel();
+
+        // Record unique-session customer view for active public listings (ignore bots/admin preview)
+        if ($isPublicActive && empty($_SESSION['bi_viewed_listings'][$listingId])) {
+            $ua = strtolower((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($ua === '' || !preg_match('/bot|crawl|spider|slurp|mediapartners/i', $ua)) {
+                $leadModel->recordView($listingId);
+                if (!isset($_SESSION['bi_viewed_listings']) || !is_array($_SESSION['bi_viewed_listings'])) {
+                    $_SESSION['bi_viewed_listings'] = [];
+                }
+                $_SESSION['bi_viewed_listings'][$listingId] = time();
             }
-            $avgRating = round($ratingSum / $revCount, 1);
         }
-        $services  = (new ServiceModel())->getByListing((int)$listing['listing_id']);
+
+        $rawRevSort = (string)($_GET['rsort'] ?? 'helpful');
+        $reviewSort = in_array($rawRevSort, ['helpful', 'newest', 'highest', 'lowest'], true) ? $rawRevSort : 'helpful';
+
+        $rm          = new ReviewModel();
+        $reviews     = $rm->getByListing($listingId, $reviewSort);
+        $reviewStats = $rm->summarizeListingReviews($reviews);
+        $revCount    = $reviewStats['count'];
+        $avgRating   = $reviewStats['avg'];
+        $engagement  = $leadModel->getListingEngagement($listingId);
+        $isListingOwner = isLoggedIn() && !empty($listing['user_id']) && (int)(currentUser()['user_id'] ?? 0) === (int)$listing['user_id'];
+        $services    = (new ServiceModel())->getByListing($listingId);
 
         include BASE_PATH . 'views/listing_detail.php';
     }
@@ -146,7 +162,133 @@ class ListingController {
             flash(implode(' ', $errors), FLASH_ERROR);
         }
 
-        redirect($backSlugUrl);
+        redirect($backSlugUrl . '#biReviewsSection');
+    }
+
+    // ── Owner public reply to a customer review ──────────────
+    public function replyReview(): void {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            redirect(APP_URL);
+            return;
+        }
+        verifyCsrf();
+        requireLogin();
+
+        $userId   = (int)(currentUser()['user_id'] ?? 0);
+        $reviewId = (int)($_POST['review_id'] ?? 0);
+        $reply    = (string)($_POST['owner_reply'] ?? '');
+        $returnTo = (string)($_POST['return_to'] ?? 'listing');
+
+        if (!RateLimiter::check('owner_reply', 20, 600)) {
+            flash('You are replying too quickly. Please wait a moment.', FLASH_ERROR);
+            redirect($returnTo === 'dashboard' ? APP_URL . 'index.php?page=dashboard#biOwnerReviews' : APP_URL . 'index.php?page=dashboard');
+            return;
+        }
+
+        $res = (new ReviewModel())->saveOwnerReply($reviewId, $userId, $reply);
+        if (!empty($res['ok'])) {
+            flash('Your public reply has been posted.', FLASH_SUCCESS);
+        } else {
+            flash($res['error'] ?? 'Could not save reply.', FLASH_ERROR);
+        }
+
+        if ($returnTo === 'dashboard') {
+            redirect(APP_URL . 'index.php?page=dashboard#biOwnerReviews');
+        } elseif (!empty($res['slug'])) {
+            redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($res['slug']) . '#review-' . $reviewId);
+        } else {
+            redirect(APP_URL . 'index.php?page=dashboard');
+        }
+    }
+
+    // ── Delete owner reply (listing owner or admin) ──────────
+    public function deleteReviewReply(): void {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            redirect(APP_URL);
+            return;
+        }
+        verifyCsrf();
+        requireLogin();
+
+        $userId   = (int)(currentUser()['user_id'] ?? 0);
+        $reviewId = (int)($_POST['review_id'] ?? 0);
+        $returnTo = (string)($_POST['return_to'] ?? 'listing');
+
+        $res = (new ReviewModel())->deleteOwnerReply($reviewId, $userId, isAdmin());
+        flash(!empty($res['ok']) ? 'Reply removed.' : ($res['error'] ?? 'Access denied.'), !empty($res['ok']) ? FLASH_SUCCESS : FLASH_ERROR);
+
+        if ($returnTo === 'dashboard') {
+            redirect(APP_URL . 'index.php?page=dashboard#biOwnerReviews');
+        } elseif (!empty($res['slug'])) {
+            redirect(APP_URL . 'index.php?page=listing&slug=' . urlencode($res['slug']) . '#biReviewsSection');
+        } else {
+            redirect(APP_URL . 'index.php?page=dashboard');
+        }
+    }
+
+    // ── Mark review as helpful (AJAX + standard POST) ────────
+    public function markReviewHelpful(): void {
+        $isAjax = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest')
+            || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(405);
+                echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+                return;
+            }
+            redirect(APP_URL);
+            return;
+        }
+
+        verifyCsrf();
+        $reviewId = (int)($_POST['review_id'] ?? 0);
+        $slug     = trim((string)($_POST['slug'] ?? ''));
+
+        if (!isset($_SESSION['bi_helpful_reviews']) || !is_array($_SESSION['bi_helpful_reviews'])) {
+            $_SESSION['bi_helpful_reviews'] = [];
+        }
+
+        if (!empty($_SESSION['bi_helpful_reviews'][$reviewId])) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['ok' => true, 'already' => true]);
+                return;
+            }
+            redirect($slug !== '' ? APP_URL . 'index.php?page=listing&slug=' . urlencode($slug) . '#review-' . $reviewId : APP_URL);
+            return;
+        }
+
+        if (!RateLimiter::check('review_helpful', 30, 600)) {
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                http_response_code(429);
+                echo json_encode(['ok' => false, 'error' => 'Too many requests']);
+                return;
+            }
+            flash('Please wait a moment before voting again.', FLASH_ERROR);
+            redirect($slug !== '' ? APP_URL . 'index.php?page=listing&slug=' . urlencode($slug) . '#biReviewsSection' : APP_URL);
+            return;
+        }
+
+        $newCount = (new ReviewModel())->markHelpful($reviewId);
+        if ($newCount !== null) {
+            $_SESSION['bi_helpful_reviews'][$reviewId] = true;
+        }
+
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            if ($newCount === null) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'Review unavailable']);
+            } else {
+                echo json_encode(['ok' => true, 'count' => $newCount]);
+            }
+            return;
+        }
+
+        redirect($slug !== '' ? APP_URL . 'index.php?page=listing&slug=' . urlencode($slug) . '#review-' . $reviewId : APP_URL);
     }
 
     // ── Search results ───────────────────────────────────────
@@ -157,7 +299,7 @@ class ListingController {
         $catSlug      = trim($_GET['cat_slug'] ?? '');
         $featuredOnly = !empty($_GET['featured']) && (string)$_GET['featured'] === '1';
         $rawSort      = (string)($_GET['sort'] ?? 'featured');
-        $sort         = in_array($rawSort, ['featured', 'rating', 'newest'], true) ? $rawSort : 'featured';
+        $sort         = in_array($rawSort, ['featured', 'rating', 'popular', 'newest'], true) ? $rawSort : 'featured';
         $page         = max(1, (int)($_GET['p'] ?? 1));
 
         $categories = (new CategoryModel())->getAll();

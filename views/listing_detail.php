@@ -150,6 +150,18 @@ include BASE_PATH . 'views/partials/header.php';
                 <i class="bi bi-geo-alt text-danger me-1"></i><?= h(trim((string)$listing['city'])) ?><?= !empty($listing['state']) ? ', ' . h(trim((string)$listing['state'])) : '' ?>
               </span>
             <?php endif; ?>
+            <?php
+              $engViews = (int)($engagement['views'] ?? 0);
+              $engActs  = (int)($engagement['interactions'] ?? 0);
+              $engTotal = (int)($engagement['total_engagement'] ?? ($engViews + $engActs));
+            ?>
+            <span class="bi-engagement-pill" title="Customers who viewed or interacted with this listing">
+              <i class="bi bi-bar-chart-fill me-1" style="color:var(--bi-hibiscus)"></i>
+              <strong><?= number_format($engTotal) ?></strong> customer<?= $engTotal !== 1 ? 's' : '' ?> engaged
+              <?php if ($engViews > 0): ?>
+                <span class="text-muted">· <?= number_format($engViews) ?> view<?= $engViews !== 1 ? 's' : '' ?></span>
+              <?php endif; ?>
+            </span>
           </div>
 
           <?php if (!empty($listing['specialization'])): ?>
@@ -422,35 +434,232 @@ include BASE_PATH . 'views/partials/header.php';
           </div>
         </div>
 
-        <!-- Reviews -->
+        <!-- Reviews (Google-Reviews Style Rating Breakdown, Highlights, Sortable Reviews & Public Owner Replies) -->
+        <?php
+          if (!isset($reviewStats) || !is_array($reviewStats)) {
+              $breakdownFallback = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+              foreach ($reviews as $rvTmp) {
+                  $st = max(1, min(5, (int)($rvTmp['rating'] ?? 0)));
+                  $breakdownFallback[$st]++;
+              }
+              $reviewStats = [
+                  'count'         => $revCount,
+                  'avg'           => $avgRating,
+                  'breakdown'     => $breakdownFallback,
+                  'most_helpful'  => null,
+                  'highest_rated' => null,
+              ];
+          }
+          $isListingOwner = $isListingOwner ?? (isLoggedIn() && !empty($listing['user_id']) && (int)(currentUser()['user_id'] ?? 0) === (int)$listing['user_id']);
+          $reviewSort     = $reviewSort ?? 'helpful';
+          $breakdown      = $reviewStats['breakdown'] ?? [5=>0,4=>0,3=>0,2=>0,1=>0];
+          $mostHelpfulRev = $reviewStats['most_helpful'] ?? null;
+          $highestRev     = $reviewStats['highest_rated'] ?? null;
+          $helpfulVotedMap = $_SESSION['bi_helpful_reviews'] ?? [];
+        ?>
         <div class="bi-detail-section mb-4" id="biReviewsSection">
-          <h4 class="fw-700 mb-3">
-            <i class="bi bi-chat-square-quote me-2" style="color:var(--bi-hibiscus)"></i>Reviews
-            <span class="badge bg-light text-dark border ms-2"><?= $revCount ?></span>
-          </h4>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="fw-700 mb-0">
+              <i class="bi bi-chat-square-quote me-2" style="color:var(--bi-hibiscus)"></i>Customer Reviews
+              <span class="badge bg-light text-dark border ms-2"><?= $revCount ?></span>
+            </h4>
+          </div>
+
+          <!-- Google-style Rating & Engagement Overview -->
+          <div class="bi-review-summary-card mb-4">
+            <div class="row g-3 align-items-center">
+              <div class="col-12 col-sm-5 text-center text-sm-start">
+                <div class="bi-review-score-num"><?= number_format((float)$avgRating, 1) ?></div>
+                <div class="d-flex justify-content-center justify-content-sm-start gap-1 my-1"><?= $stars ?></div>
+                <div class="small text-muted fw-600">
+                  Based on <?= $revCount ?> review<?= $revCount !== 1 ? 's' : '' ?>
+                </div>
+                <div class="small text-muted mt-1">
+                  <i class="bi bi-people me-1" style="color:var(--bi-hibiscus)"></i><?= number_format($engTotal) ?> engaged · <?= number_format($engViews) ?> views · <?= number_format($engActs) ?> enquiries
+                </div>
+              </div>
+              <div class="col-12 col-sm-7">
+                <?php for ($barStar = 5; $barStar >= 1; $barStar--):
+                  $barCnt = (int)($breakdown[$barStar] ?? 0);
+                  $barPct = $revCount > 0 ? round(($barCnt / $revCount) * 100) : 0;
+                ?>
+                  <div class="bi-rating-bar-row">
+                    <span class="bi-rating-bar-lbl"><?= $barStar ?> <i class="bi bi-star-fill text-warning" style="font-size:.7rem;"></i></span>
+                    <div class="bi-rating-bar-track" aria-label="<?= $barStar ?> stars: <?= $barCnt ?> reviews">
+                      <div class="bi-rating-bar-fill" style="width: <?= $barPct ?>%;"></div>
+                    </div>
+                    <span class="bi-rating-bar-cnt"><?= $barCnt ?></span>
+                  </div>
+                <?php endfor; ?>
+              </div>
+            </div>
+          </div>
 
           <?php if (empty($reviews)): ?>
-            <p class="text-muted">No reviews yet. Be the first!</p>
+            <p class="text-muted">No reviews yet. Be the first to share your experience!</p>
           <?php else: ?>
+            <?php if ($revCount >= 2 && ($mostHelpfulRev || $highestRev)): ?>
+              <div class="mb-4">
+                <div class="small fw-700 text-uppercase text-muted mb-2" style="letter-spacing:.05em;">
+                  <i class="bi bi-award-fill text-warning me-1"></i>Standout Reviews
+                </div>
+                <div class="row g-3">
+                  <?php foreach (array_filter([
+                    $mostHelpfulRev ? ['label' => 'Most Helpful', 'cls' => 'bg-primary-subtle text-primary border-primary-subtle', 'rev' => $mostHelpfulRev] : null,
+                    $highestRev     ? ['label' => 'Highest Rated', 'cls' => 'bg-warning-subtle text-dark border-warning-subtle', 'rev' => $highestRev] : null,
+                  ]) as $hl):
+                    $hRev = $hl['rev'];
+                  ?>
+                    <div class="col-12 col-md-6">
+                      <div class="bi-highlight-rev-card h-100">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                          <span class="badge border rounded-pill <?= $hl['cls'] ?>" style="font-size:.7rem;"><?= h($hl['label']) ?></span>
+                          <span class="small text-muted"><?= date('d M Y', strtotime($hRev['created_at'])) ?></span>
+                        </div>
+                        <div class="fw-700 small mb-1"><?= h($hRev['user_name']) ?></div>
+                        <div class="d-flex gap-1 mb-2">
+                          <?php for ($i=1;$i<=5;$i++): ?>
+                            <i class="bi bi-star<?= $i<=(int)$hRev['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
+                          <?php endfor; ?>
+                        </div>
+                        <p class="small text-muted mb-0"><?= nl2br(h(mb_substr((string)($hRev['comment'] ?? ''), 0, 180))) ?><?= mb_strlen((string)($hRev['comment'] ?? '')) > 180 ? '…' : '' ?></p>
+                      </div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+            <?php endif; ?>
+
+            <!-- Sort Pills -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <span class="small fw-600 text-muted">Sort reviews by:</span>
+              <div class="bi-rev-sort-pills" role="group" aria-label="Sort customer reviews">
+                <?php
+                  $sortBtns = [
+                    'helpful' => 'Most Helpful',
+                    'newest'  => 'Newest',
+                    'highest' => 'Highest Rated',
+                    'lowest'  => 'Lowest Rated',
+                  ];
+                  foreach ($sortBtns as $sk => $sLbl):
+                    $isCur = ($reviewSort === $sk);
+                ?>
+                  <button type="button"
+                          class="bi-rev-sort-btn<?= $isCur ? ' is-active' : '' ?>"
+                          data-rsort="<?= h($sk) ?>"
+                          aria-pressed="<?= $isCur ? 'true' : 'false' ?>"><?= h($sLbl) ?></button>
+                <?php endforeach; ?>
+              </div>
+            </div>
+
             <?php
               $initialReviewCap = 8;
               $extraReviewCount = max(0, count($reviews) - $initialReviewCap);
             ?>
             <div id="biReviewsList">
-              <?php foreach ($reviews as $rIdx => $rev): ?>
-                <div class="bi-review-card mb-3<?= $rIdx >= $initialReviewCap ? ' d-none bi-review-extra' : '' ?>">
-                  <div class="d-flex justify-content-between align-items-start mb-2">
+              <?php foreach ($reviews as $rIdx => $rev):
+                $rid          = (int)$rev['review_id'];
+                $helpfulCnt   = (int)($rev['helpful_count'] ?? 0);
+                $hasOwnerRep  = !empty($rev['owner_reply']);
+                $isHelpfulTop = $mostHelpfulRev && (int)$mostHelpfulRev['review_id'] === $rid;
+                $isHighestTop = $highestRev && (int)$highestRev['review_id'] === $rid;
+                $votedBefore  = !empty($helpfulVotedMap[$rid]);
+                $revTs        = strtotime((string)$rev['created_at']) ?: 0;
+              ?>
+                <div class="bi-review-card mb-3<?= $rIdx >= $initialReviewCap ? ' d-none bi-review-extra' : '' ?>"
+                     id="review-<?= $rid ?>"
+                     data-rating="<?= (int)$rev['rating'] ?>"
+                     data-ts="<?= $revTs ?>"
+                     data-helpful="<?= $helpfulCnt ?>">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <div>
-                      <span class="fw-700"><?= h($rev['user_name']) ?></span>
+                      <div class="d-flex align-items-center flex-wrap gap-2">
+                        <span class="fw-700"><?= h($rev['user_name']) ?></span>
+                        <?php if ($isHelpfulTop): ?>
+                          <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle" style="font-size:.68rem;">Most Helpful</span>
+                        <?php elseif ($isHighestTop): ?>
+                          <span class="badge rounded-pill bg-warning-subtle text-dark border border-warning-subtle" style="font-size:.68rem;">Top Review</span>
+                        <?php endif; ?>
+                      </div>
                       <div class="d-flex gap-1 mt-1">
                         <?php for ($i=1;$i<=5;$i++): ?>
                           <i class="bi bi-star<?= $i<=(int)$rev['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
                         <?php endfor; ?>
                       </div>
                     </div>
-                    <span class="text-muted small"><?= date('d M Y', strtotime($rev['created_at'])) ?></span>
+                    <span class="text-muted small flex-shrink-0"><?= date('d M Y', $revTs ?: time()) ?></span>
                   </div>
-                  <p class="mb-0 text-muted"><?= h($rev['comment'] ?? '') ?></p>
+
+                  <p class="mb-2 text-muted"><?= nl2br(h($rev['comment'] ?? '')) ?></p>
+
+                  <!-- Review Action Row: Helpful + Owner Reply Toggle -->
+                  <div class="d-flex flex-wrap align-items-center gap-2 pt-1">
+                    <form action="<?= APP_URL ?>index.php?page=review_helpful" method="POST" class="d-inline bi-helpful-form" data-review-id="<?= $rid ?>">
+                      <?= csrfField() ?>
+                      <input type="hidden" name="review_id" value="<?= $rid ?>">
+                      <input type="hidden" name="slug" value="<?= h($listing['slug']) ?>">
+                      <button type="submit"
+                              class="btn btn-xs bi-helpful-btn<?= $votedBefore ? ' is-voted' : '' ?>"
+                              <?= $votedBefore ? 'aria-pressed="true"' : 'aria-pressed="false"' ?>>
+                        <i class="bi bi-hand-thumbs-up<?= $votedBefore ? '-fill' : '' ?> me-1"></i>
+                        <span>Helpful</span>
+                        <span class="bi-helpful-count badge rounded-pill bg-light text-dark border ms-1"><?= $helpfulCnt ?></span>
+                      </button>
+                    </form>
+
+                    <?php if ($isListingOwner): ?>
+                      <button type="button"
+                              class="btn btn-xs btn-outline-secondary bi-owner-reply-toggle"
+                              data-reply-target="replyBox_<?= $rid ?>">
+                        <i class="bi bi-reply-fill me-1"></i><?= $hasOwnerRep ? 'Edit Reply' : 'Reply publicly' ?>
+                      </button>
+                      <?php if ($hasOwnerRep): ?>
+                        <form action="<?= APP_URL ?>index.php?page=delete_review_reply" method="POST" class="d-inline"
+                              onsubmit="return confirm('Remove your public reply from this review?');">
+                          <?= csrfField() ?>
+                          <input type="hidden" name="review_id" value="<?= $rid ?>">
+                          <input type="hidden" name="return_to" value="listing">
+                          <button type="submit" class="btn btn-xs btn-link text-danger text-decoration-none p-0 ms-1 small">Remove Reply</button>
+                        </form>
+                      <?php endif; ?>
+                    <?php endif; ?>
+                  </div>
+
+                  <!-- Public Owner Response (Visible to all visitors) -->
+                  <?php if ($hasOwnerRep): ?>
+                    <div class="bi-owner-reply-box mt-3">
+                      <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <span class="fw-700 small" style="color:var(--bi-hibiscus-dk);">
+                          <i class="bi bi-patch-check-fill me-1"></i>Response from <?= h($listing['name']) ?>
+                        </span>
+                        <?php if (!empty($rev['owner_reply_at'])): ?>
+                          <span class="text-muted" style="font-size:.74rem;"><?= date('d M Y', strtotime((string)$rev['owner_reply_at'])) ?></span>
+                        <?php endif; ?>
+                      </div>
+                      <p class="mb-0 small text-dark"><?= nl2br(h((string)$rev['owner_reply'])) ?></p>
+                    </div>
+                  <?php endif; ?>
+
+                  <!-- Owner Inline Reply Form (Strictly owner-only) -->
+                  <?php if ($isListingOwner): ?>
+                    <div id="replyBox_<?= $rid ?>" class="mt-3 pt-2 border-top d-none">
+                      <form action="<?= APP_URL ?>index.php?page=reply_review" method="POST">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="review_id" value="<?= $rid ?>">
+                        <input type="hidden" name="return_to" value="listing">
+                        <label class="form-label small fw-600 mb-1" for="replyInput_<?= $rid ?>">Your Public Response</label>
+                        <textarea id="replyInput_<?= $rid ?>" name="owner_reply" rows="2" maxlength="1000" required
+                                  class="form-control form-control-sm bi-form-input mb-2"
+                                  placeholder="Thank the customer or address their feedback publicly…"><?= h((string)($rev['owner_reply'] ?? '')) ?></textarea>
+                        <div class="d-flex gap-2">
+                          <button type="submit" class="btn btn-sm fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                            <i class="bi bi-send me-1"></i><?= $hasOwnerRep ? 'Update Reply' : 'Post Public Reply' ?>
+                          </button>
+                          <button type="button" class="btn btn-sm btn-light border bi-owner-reply-cancel" data-reply-target="replyBox_<?= $rid ?>">Cancel</button>
+                        </div>
+                      </form>
+                    </div>
+                  <?php endif; ?>
                 </div>
               <?php endforeach; ?>
             </div>
@@ -762,18 +971,101 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js?v=' . (@fi
                     });
                   }
                   var moreRevBtn = document.getElementById("toggleMoreReviewsBtn");
-                  if (moreRevBtn) {
+                  var revListEl = document.getElementById("biReviewsList");
+                  if (moreRevBtn && revListEl) {
                     moreRevBtn.addEventListener("click", function() {
-                      var extras = document.querySelectorAll("#biReviewsList .bi-review-extra");
+                      var extras = revListEl.querySelectorAll(".bi-review-extra");
                       var expanding = moreRevBtn.getAttribute("data-expanded") !== "1";
                       extras.forEach(function(el) { el.classList.toggle("d-none", !expanding); });
                       moreRevBtn.setAttribute("data-expanded", expanding ? "1" : "0");
-                      var rem = moreRevBtn.getAttribute("data-remaining") || "";
+                      var rem = moreRevBtn.getAttribute("data-remaining") || extras.length;
                       moreRevBtn.innerHTML = expanding
                         ? "<i class=\"bi bi-chevron-up me-1\"></i>Show fewer reviews"
                         : "<i class=\"bi bi-chevron-down me-1\"></i>Show remaining " + rem + (rem === "1" ? " review" : " reviews");
                     });
                   }
+                  // Instant Google-Reviews style sorting (Most Helpful / Newest / Highest Rated / Lowest Rated)
+                  var revSortBtns = document.querySelectorAll(".bi-rev-sort-btn");
+                  if (revSortBtns.length && revListEl) {
+                    var sortReviews = function(mode) {
+                      var cards = Array.prototype.slice.call(revListEl.querySelectorAll(".bi-review-card"));
+                      cards.sort(function(a, b) {
+                        var ra = parseInt(a.getAttribute("data-rating") || "0", 10);
+                        var rb = parseInt(b.getAttribute("data-rating") || "0", 10);
+                        var ta = parseInt(a.getAttribute("data-ts") || "0", 10);
+                        var tb = parseInt(b.getAttribute("data-ts") || "0", 10);
+                        var ha = parseInt(a.getAttribute("data-helpful") || "0", 10);
+                        var hb = parseInt(b.getAttribute("data-helpful") || "0", 10);
+                        if (mode === "highest") return (rb - ra) || (hb - ha) || (tb - ta);
+                        if (mode === "lowest")  return (ra - rb) || (tb - ta);
+                        if (mode === "newest")  return (tb - ta) || (rb - ra);
+                        return (hb - ha) || (rb - ra) || (tb - ta);
+                      });
+                      var isExpanded = moreRevBtn && moreRevBtn.getAttribute("data-expanded") === "1";
+                      cards.forEach(function(card, idx) {
+                        card.classList.toggle("bi-review-extra", idx >= 8);
+                        card.classList.toggle("d-none", idx >= 8 && !isExpanded);
+                        revListEl.appendChild(card);
+                      });
+                    };
+                    revSortBtns.forEach(function(btn) {
+                      btn.addEventListener("click", function() {
+                        var mode = btn.getAttribute("data-rsort") || "helpful";
+                        revSortBtns.forEach(function(b) {
+                          var active = (b === btn);
+                          b.classList.toggle("is-active", active);
+                          b.setAttribute("aria-pressed", active ? "true" : "false");
+                        });
+                        sortReviews(mode);
+                      });
+                    });
+                  }
+                  // Owner reply inline expand/cancel
+                  document.querySelectorAll(".bi-owner-reply-toggle, .bi-owner-reply-cancel").forEach(function(btn) {
+                    btn.addEventListener("click", function() {
+                      var tid = btn.getAttribute("data-reply-target");
+                      var box = tid ? document.getElementById(tid) : null;
+                      if (!box) return;
+                      var willShow = box.classList.contains("d-none") && !btn.classList.contains("bi-owner-reply-cancel");
+                      box.classList.toggle("d-none", !willShow);
+                      if (willShow) {
+                        var ta = box.querySelector("textarea");
+                        if (ta) ta.focus();
+                      }
+                    });
+                  });
+                  // Helpful review vote AJAX enhancement (progressive fallback to standard POST)
+                  document.querySelectorAll(".bi-helpful-form").forEach(function(form) {
+                    form.addEventListener("submit", function(e) {
+                      if (!window.fetch || !window.FormData) return;
+                      e.preventDefault();
+                      var btn = form.querySelector(".bi-helpful-btn");
+                      var cntEl = form.querySelector(".bi-helpful-count");
+                      var card = form.closest(".bi-review-card");
+                      if (!btn || btn.disabled) return;
+                      btn.disabled = true;
+                      fetch(form.action, {
+                        method: "POST",
+                        headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+                        body: new FormData(form)
+                      }).then(function(r) { return r.json(); }).then(function(data) {
+                        if (data && data.ok) {
+                          btn.classList.add("is-voted");
+                          btn.setAttribute("aria-pressed", "true");
+                          var icon = btn.querySelector("i");
+                          if (icon) { icon.className = "bi bi-hand-thumbs-up-fill me-1"; }
+                          if (typeof data.count === "number" && cntEl) {
+                            cntEl.textContent = String(data.count);
+                            if (card) card.setAttribute("data-helpful", String(data.count));
+                          }
+                        } else {
+                          btn.disabled = false;
+                        }
+                      }).catch(function() {
+                        btn.disabled = false;
+                      });
+                    });
+                  });
                   var revForm = document.getElementById("reviewForm");
                   var revRcInput = document.getElementById("reviewRecaptchaToken");
                   var revRcKey = ' . json_encode($revRcKey) . ';

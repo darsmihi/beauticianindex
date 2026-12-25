@@ -5,6 +5,7 @@
 
 class ListingModel {
     private PDO $db;
+    private static array $rankCaps = [];
 
     /** Bidirectional Indian city / district / alternate-name groups for location matching */
     private const LOCATION_ALIAS_GROUPS = [
@@ -57,6 +58,106 @@ class ListingModel {
 
     public function __construct() {
         $this->db = getDB();
+    }
+
+    /**
+     * Detects optional engagement & review-quality columns across MySQL and SQLite safely.
+     */
+    private function rankingCapabilities(): array {
+        $id = spl_object_id($this->db);
+        if (isset(self::$rankCaps[$id])) {
+            return self::$rankCaps[$id];
+        }
+
+        $cap = ['leads' => false, 'viewCount' => false, 'comment' => false, 'helpful' => false, 'reply' => false];
+        $driver = (string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+
+        try {
+            if ($driver === 'sqlite') {
+                $cap['leads'] = (bool)$this->db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='listing_leads_daily_tbl' LIMIT 1")->fetchColumn();
+                if ($cap['leads']) {
+                    foreach ($this->db->query("PRAGMA table_info('listing_leads_daily_tbl')")->fetchAll() as $c) {
+                        if (($c['name'] ?? '') === 'view_count') { $cap['viewCount'] = true; break; }
+                    }
+                }
+                foreach ($this->db->query("PRAGMA table_info('reviews_tbl')")->fetchAll() as $c) {
+                    $n = (string)($c['name'] ?? '');
+                    if ($n === 'comment')       $cap['comment'] = true;
+                    if ($n === 'helpful_count') $cap['helpful'] = true;
+                    if ($n === 'owner_reply')   $cap['reply']   = true;
+                }
+            } else {
+                $cap['leads'] = (bool)$this->db->query("SHOW TABLES LIKE 'listing_leads_daily_tbl'")->fetchColumn();
+                if ($cap['leads']) {
+                    $cap['viewCount'] = (bool)$this->db->query("SHOW COLUMNS FROM `listing_leads_daily_tbl` LIKE 'view_count'")->fetchColumn();
+                }
+                $revCols = [];
+                foreach ($this->db->query("SHOW COLUMNS FROM `reviews_tbl`")->fetchAll() as $c) {
+                    $revCols[(string)($c['Field'] ?? '')] = true;
+                }
+                $cap['comment'] = isset($revCols['comment']);
+                $cap['helpful'] = isset($revCols['helpful_count']);
+                $cap['reply']   = isset($revCols['owner_reply']);
+            }
+        } catch (\Throwable $e) {
+            // Keep safe defaults
+        }
+
+        self::$rankCaps[$id] = $cap;
+        return $cap;
+    }
+
+    /**
+     * Builds shared SQL SELECT columns, pre-aggregated engagement JOIN, and quality ranking expressions.
+     */
+    private function buildRankingSqlParts(): array {
+        $cap = $this->rankingCapabilities();
+
+        $engJoin   = '';
+        $viewCol   = '0';
+        $interCol  = '0';
+        if ($cap['leads']) {
+            $innerView = $cap['viewCount'] ? 'COALESCE(SUM(view_count), 0)' : '0';
+            $engJoin = '
+                LEFT JOIN (
+                    SELECT listing_id,
+                           ' . $innerView . ' AS total_views,
+                           COALESCE(SUM(call_clicks + whatsapp_clicks + map_clicks + website_clicks), 0) AS total_interactions
+                    FROM listing_leads_daily_tbl
+                    GROUP BY listing_id
+                ) eng ON eng.listing_id = l.listing_id
+            ';
+            $viewCol  = 'COALESCE(MAX(eng.total_views), 0)';
+            $interCol = 'COALESCE(MAX(eng.total_interactions), 0)';
+        }
+
+        // Portable ANSI SQL review quality + Bayesian rating + engagement ranking formula
+        $bayesianExpr = '((COALESCE(SUM(r.rating), 0) + 11.4) / (COUNT(r.review_id) + 3.0))';
+        $volumeExpr   = '((CASE WHEN COUNT(r.review_id) > 50 THEN 50 ELSE COUNT(r.review_id) END) * 0.04)';
+        $depthExpr    = $cap['comment']
+            ? '((CASE WHEN COALESCE(SUM(CASE WHEN LENGTH(COALESCE(r.comment, \'\')) >= 30 THEN 1 ELSE 0 END), 0) > 25 THEN 25 ELSE COALESCE(SUM(CASE WHEN LENGTH(COALESCE(r.comment, \'\')) >= 30 THEN 1 ELSE 0 END), 0) END) * 0.03)'
+            : '0';
+        $helpfulExpr  = $cap['helpful']
+            ? '((CASE WHEN COALESCE(SUM(COALESCE(r.helpful_count, 0)), 0) > 50 THEN 50 ELSE COALESCE(SUM(COALESCE(r.helpful_count, 0)), 0) END) * 0.02)'
+            : '0';
+        $replyExpr    = $cap['reply']
+            ? '((CASE WHEN COALESCE(SUM(CASE WHEN r.owner_reply IS NOT NULL AND r.owner_reply != \'\' THEN 1 ELSE 0 END), 0) > 25 THEN 25 ELSE COALESCE(SUM(CASE WHEN r.owner_reply IS NOT NULL AND r.owner_reply != \'\' THEN 1 ELSE 0 END), 0) END) * 0.03)'
+            : '0';
+        $engBonusExpr = $cap['leads']
+            ? '(((CASE WHEN ' . $interCol . ' > 250 THEN 250 ELSE ' . $interCol . ' END) * 0.015) + ((CASE WHEN ' . $viewCol . ' > 1000 THEN 1000 ELSE ' . $viewCol . ' END) * 0.002))'
+            : '0';
+
+        $qualityScoreExpr = "({$bayesianExpr} + {$volumeExpr} + {$depthExpr} + {$helpfulExpr} + {$replyExpr} + {$engBonusExpr})";
+        $popularScoreExpr = "(({$interCol} * 3) + {$viewCol})";
+
+        return [
+            'select' => $viewCol . ' AS view_count, ' .
+                        $interCol . ' AS interaction_count, ' .
+                        '(' . $viewCol . ' + ' . $interCol . ') AS engagement_count, ' .
+                        $qualityScoreExpr . ' AS quality_score, ' .
+                        $popularScoreExpr . ' AS popular_score',
+            'join'   => $engJoin,
+        ];
     }
 
     private function escapeLike(string $term): string {
@@ -310,13 +411,16 @@ class ListingModel {
     }
 
     public function getByUser(int $userId): array {
+        $rank = $this->buildRankingSqlParts();
         $stmt = $this->db->prepare('
             SELECT l.*, c.name AS category_name,
                    COALESCE(AVG(r.rating), 0) AS avg_rating,
-                   COUNT(r.review_id) AS review_count
+                   COUNT(r.review_id) AS review_count,
+                   ' . $rank['select'] . '
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
             LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
+            ' . $rank['join'] . '
             WHERE l.user_id = ?
             GROUP BY l.listing_id
             ORDER BY l.created_at DESC
@@ -372,21 +476,25 @@ class ListingModel {
         $criteria = $this->buildSearchCriteria($query, $city, $categoryId, $featuredOnly);
         $where    = $criteria['where'];
         $params   = $criteria['params'];
+        $rank     = $this->buildRankingSqlParts();
 
         $orderBy = match ($sort) {
-            'rating' => 'avg_rating DESC, review_count DESC, l.is_featured DESC',
-            'newest' => 'l.created_at DESC',
-            default  => 'l.is_featured DESC, avg_rating DESC, l.created_at DESC',
+            'rating'  => 'quality_score DESC, avg_rating DESC, review_count DESC, l.is_featured DESC',
+            'popular' => 'popular_score DESC, quality_score DESC, avg_rating DESC',
+            'newest'  => 'l.created_at DESC',
+            default   => 'l.is_featured DESC, quality_score DESC, avg_rating DESC, review_count DESC, l.created_at DESC',
         };
 
         $offset = ($page - 1) * PER_PAGE;
         $sql    = '
             SELECT l.*, c.name AS category_name, c.icon AS category_icon,
                    COALESCE(AVG(r.rating), 0) AS avg_rating,
-                   COUNT(r.review_id) AS review_count
+                   COUNT(r.review_id) AS review_count,
+                   ' . $rank['select'] . '
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
             LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
+            ' . $rank['join'] . '
             WHERE ' . implode(' AND ', $where) . '
             GROUP BY l.listing_id
             ORDER BY ' . $orderBy . '
@@ -452,20 +560,23 @@ class ListingModel {
             }
         }
 
-        // 2. Active Listings (always include category metadata so UI mentions category per item)
+        // 2. Active Listings (always include category metadata & rank by quality + engagement)
         $criteria = $this->buildSearchCriteria($query, $city, 0, false);
+        $rank     = $this->buildRankingSqlParts();
 
         $sql = '
             SELECT l.listing_id, l.name, l.display_name, l.slug, l.city, l.state, l.address, l.image, l.logo,
                    c.name AS category_name,
                    ROUND(COALESCE(AVG(r.rating), 0), 1) AS avg_rating,
-                   COUNT(r.review_id) AS review_count
+                   COUNT(r.review_id) AS review_count,
+                   ' . $rank['select'] . '
             FROM listings_tbl l
             LEFT JOIN categories_tbl c ON l.category_id = c.category_id
             LEFT JOIN reviews_tbl r ON l.listing_id = r.listing_id AND r.is_approved = 1
+            ' . $rank['join'] . '
             WHERE ' . implode(' AND ', $criteria['where']) . '
             GROUP BY l.listing_id
-            ORDER BY l.is_featured DESC, avg_rating DESC, l.name ASC
+            ORDER BY l.is_featured DESC, quality_score DESC, avg_rating DESC, l.name ASC
             LIMIT ' . (int)$limit;
 
         $stmt = $this->db->prepare($sql);

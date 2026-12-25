@@ -36,7 +36,7 @@ include BASE_PATH . 'views/partials/header.php';
               <th>Listing</th>
               <th>Reviewer</th>
               <th>Rating</th>
-              <th>Comment</th>
+              <th>Comment &amp; Reply</th>
               <th>Date</th>
               <th class="text-center">Actions</th>
             </tr>
@@ -58,7 +58,12 @@ include BASE_PATH . 'views/partials/header.php';
                     <i class="bi bi-star<?= $i<=(int)$r['rating']?'-fill text-warning':' text-muted'?> small"></i>
                   <?php endfor; ?>
                 </td>
-                <td class="small" style="max-width:200px"><?= h(mb_substr($r['comment'] ?? '', 0, 100)) ?><?= strlen($r['comment'] ?? '') > 100 ? '…' : '' ?></td>
+                <td class="small" style="max-width:240px">
+                  <?= h(mb_substr($r['comment'] ?? '', 0, 100)) ?><?= strlen($r['comment'] ?? '') > 100 ? '…' : '' ?>
+                  <?php if (!empty($r['owner_reply'])): ?>
+                    <div class="mt-1 text-success" style="font-size:.76rem;"><i class="bi bi-reply-fill me-1"></i>Owner replied: <?= h(mb_substr((string)$r['owner_reply'], 0, 60)) ?></div>
+                  <?php endif; ?>
+                </td>
                 <td class="small text-muted"><?= date('d M Y', strtotime($r['created_at'])) ?></td>
                 <td class="text-center">
                   <div class="d-inline-flex gap-1 align-items-center">

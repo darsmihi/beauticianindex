@@ -43,10 +43,26 @@ $addr   = urlencode(($listing['address'] ?? '') . ' ' . ($listing['city'] ?? '')
         </a>
       </h5>
 
-      <!-- Rating -->
-      <div class="d-flex align-items-center gap-2 mb-2">
-        <div class="bi-stars"><?= $stars ?></div>
-        <span class="text-muted small">(<?= $reviewCount ?> review<?= $reviewCount !== 1 ? 's' : '' ?>)</span>
+      <!-- Rating & Engagement -->
+      <?php
+        $rawAvg = round((float)($listing['avg_rating'] ?? 0), 1);
+        $cardViews = (int)($listing['view_count'] ?? 0);
+        $cardInter = (int)($listing['interaction_count'] ?? 0);
+        $cardEng   = (int)($listing['engagement_count'] ?? ($cardViews + $cardInter));
+      ?>
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+        <div class="d-flex align-items-center gap-1">
+          <div class="bi-stars"><?= $stars ?></div>
+          <?php if ($rawAvg > 0): ?>
+            <span class="fw-700 small text-dark ms-1"><?= number_format($rawAvg, 1) ?></span>
+          <?php endif; ?>
+          <span class="text-muted small">(<?= $reviewCount ?>)</span>
+        </div>
+        <?php if ($cardEng > 0): ?>
+          <span class="text-muted" style="font-size:.75rem;" title="Customer views & interactions">
+            <i class="bi bi-eye me-1"></i><?= number_format($cardEng) ?>
+          </span>
+        <?php endif; ?>
       </div>
 
       <?php if (!empty($listing['city'])): ?>

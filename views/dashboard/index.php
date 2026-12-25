@@ -70,25 +70,27 @@ $u = currentUser();
         $active   = count(array_filter($listings, fn($l) => $l['status'] === 'active'));
         $totalRev = array_sum(array_column($listings, 'review_count'));
         $leadsMap = $leadSummary ?? [];
-        $calls30  = 0; $wa30 = 0; $maps30 = 0; $leads30 = 0;
+        $calls30  = 0; $wa30 = 0; $maps30 = 0; $leads30 = 0; $viewsAll = 0; $engTotal = 0;
         foreach ($leadsMap as $ls) {
-            $calls30 += (int)($ls['calls_30d'] ?? 0);
-            $wa30    += (int)($ls['wa_30d'] ?? 0);
-            $maps30  += (int)($ls['maps_30d'] ?? 0);
-            $leads30 += (int)($ls['total_30d'] ?? 0);
+            $calls30  += (int)($ls['calls_30d'] ?? 0);
+            $wa30     += (int)($ls['wa_30d'] ?? 0);
+            $maps30   += (int)($ls['maps_30d'] ?? 0);
+            $leads30  += (int)($ls['total_30d'] ?? 0);
+            $viewsAll += (int)($ls['views_all'] ?? 0);
+            $engTotal += (int)($ls['total_engagement'] ?? 0);
         }
         ?>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card"><i class="bi bi-cursor"></i><span><?= $leads30 ?></span><small>Leads (30d)</small></div>
+          <div class="bi-stat-card"><i class="bi bi-eye"></i><span><?= number_format($viewsAll) ?></span><small>Listing Views (<?= number_format($engTotal) ?> engaged)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--green"><i class="bi bi-whatsapp"></i><span><?= $wa30 ?></span><small>WhatsApp (30d)</small></div>
+          <div class="bi-stat-card bi-stat-card--green"><i class="bi bi-whatsapp"></i><span><?= $wa30 ?></span><small>WhatsApp (30d · <?= $leads30 ?> leads)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--orange"><i class="bi bi-telephone"></i><span><?= $calls30 ?></span><small>Calls (30d)</small></div>
+          <div class="bi-stat-card bi-stat-card--orange"><i class="bi bi-telephone"></i><span><?= $calls30 ?></span><small>Calls (30d · <?= $maps30 ?> maps)</small></div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="bi-stat-card bi-stat-card--blue"><i class="bi bi-chat-square"></i><span><?= $totalRev ?></span><small>Reviews (<?= $maps30 ?> maps)</small></div>
+          <div class="bi-stat-card bi-stat-card--blue"><i class="bi bi-chat-square-quote"></i><span><?= $totalRev ?></span><small>Customer Reviews</small></div>
         </div>
       </div>
 
@@ -143,9 +145,9 @@ $u = currentUser();
               </div>
 
               <div class="d-flex align-items-center justify-content-between pt-2 border-top mb-3">
-                <?php $lStat = $leadsMap[(int)$l['listing_id']] ?? ['total_30d' => 0, 'wa_30d' => 0, 'calls_30d' => 0]; ?>
+                <?php $lStat = $leadsMap[(int)$l['listing_id']] ?? ['total_30d' => 0, 'views_all' => 0, 'total_engagement' => 0]; ?>
                 <span class="small text-muted">
-                  <i class="bi bi-cursor me-1" style="color:var(--bi-hibiscus)"></i><strong><?= (int)$lStat['total_30d'] ?></strong> leads (30d)
+                  <i class="bi bi-eye me-1" style="color:var(--bi-hibiscus)"></i><strong><?= number_format((int)$lStat['views_all']) ?></strong> views · <strong><?= number_format((int)$lStat['total_engagement']) ?></strong> engaged
                 </span>
                 <div>
                   <span class="fw-700"><?= number_format((float)$l['avg_rating'], 1) ?></span>
@@ -287,6 +289,66 @@ $u = currentUser();
               <?php endforeach; ?>
             </tbody>
           </table>
+        </div>
+      </div>
+      <!-- Owner Reviews & Public Replies -->
+      <div class="card border-0 shadow-sm rounded-4 mb-5" id="biOwnerReviews">
+        <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h4 class="fw-800 mb-0"><i class="bi bi-chat-square-quote me-2" style="color:var(--bi-hibiscus)"></i>Customer Reviews &amp; Replies</h4>
+            <p class="text-muted small mb-0 mt-1">Reply publicly to customer reviews just like Google Business Reviews. Replies appear live on your listing page.</p>
+          </div>
+          <span class="badge bg-light text-dark border fs-6 py-2 px-3"><?= count($ownerReviews ?? []) ?> review<?= count($ownerReviews ?? []) !== 1 ? 's' : '' ?></span>
+        </div>
+        <div class="card-body p-4">
+          <?php if (empty($ownerReviews)): ?>
+            <p class="text-muted mb-0">No customer reviews yet. When customers rate and review your listing, you can read and respond publicly right here.</p>
+          <?php else: ?>
+            <div class="d-flex flex-column gap-3">
+              <?php foreach ($ownerReviews as $orv):
+                $orid = (int)$orv['review_id'];
+                $hasReply = !empty($orv['owner_reply']);
+              ?>
+                <div class="border rounded-4 p-3 bg-light-subtle">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="fw-700"><?= h($orv['user_name']) ?></span>
+                      <span class="text-muted small ms-2">on <a href="<?= APP_URL ?>index.php?page=listing&slug=<?= h($orv['listing_slug']) ?>#review-<?= $orid ?>" class="text-decoration-none fw-600"><?= h($orv['listing_name']) ?></a></span>
+                      <div class="d-flex gap-1 mt-1">
+                        <?php for ($i=1;$i<=5;$i++): ?>
+                          <i class="bi bi-star<?= $i<=(int)$orv['rating'] ? '-fill text-warning' : ' text-muted' ?> small"></i>
+                        <?php endfor; ?>
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <?php if ($hasReply): ?>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle small">Replied</span>
+                      <?php else: ?>
+                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle small">Needs Reply</span>
+                      <?php endif; ?>
+                      <span class="text-muted small"><?= date('d M Y', strtotime($orv['created_at'])) ?></span>
+                    </div>
+                  </div>
+
+                  <p class="mb-3 text-muted small"><?= nl2br(h($orv['comment'] ?? '')) ?></p>
+
+                  <form action="<?= APP_URL ?>index.php?page=reply_review" method="POST">
+                    <?= csrfField() ?>
+                    <input type="hidden" name="review_id" value="<?= $orid ?>">
+                    <input type="hidden" name="return_to" value="dashboard">
+                    <div class="input-group input-group-sm">
+                      <input type="text" name="owner_reply" maxlength="1000" required class="form-control bi-form-input"
+                             value="<?= h((string)($orv['owner_reply'] ?? '')) ?>"
+                             placeholder="Write your public reply to <?= h($orv['user_name']) ?>…">
+                      <button type="submit" class="btn fw-600" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+                        <i class="bi bi-send me-1"></i><?= $hasReply ? 'Update Reply' : 'Post Reply' ?>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
     <?php endif; ?>

@@ -270,6 +270,21 @@ switch ($page) {
         (new ListingController())->submitReview((int)($_POST['listing_id'] ?? 0));
         break;
 
+    case 'reply_review':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->replyReview();
+        break;
+
+    case 'delete_review_reply':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->deleteReviewReply();
+        break;
+
+    case 'review_helpful':
+        require_once BASE_PATH . 'controllers/ListingController.php';
+        (new ListingController())->markReviewHelpful();
+        break;
+
     // ── Anonymized Lead Click Beacon (POST, non-blocking) ────
     case 'track_lead':
         if ($method !== 'POST') {
