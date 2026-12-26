@@ -738,6 +738,13 @@ include BASE_PATH . 'views/partials/header.php';
               <button class="btn fw-700 mt-3 px-4" type="submit" style="background:var(--bi-hibiscus);color:#fff;border:none;">
                 <span class="btn-text-content"><i class="bi bi-send me-2"></i>Submit Review</span>
               </button>
+              <?php if (defined('RECAPTCHA_SITE_KEY') && trim((string)RECAPTCHA_SITE_KEY) !== ''): ?>
+              <p class="text-muted mt-2 mb-0" style="font-size: 0.72rem; line-height: 1.45;">
+                Protected by reCAPTCHA and the Google
+                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="text-muted">Privacy Policy</a> and
+                <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="text-muted">Terms of Service</a> apply.
+              </p>
+              <?php endif; ?>
             </form>
           </div>
         </div>

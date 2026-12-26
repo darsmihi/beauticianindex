@@ -5886,3 +5886,10 @@ body,
 .accordion-button {
   color-scheme: light only;
 }
+
+/* ── Hide Google reCAPTCHA v3 Floating Badge Cleanly (Execution Preserved) ── */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
