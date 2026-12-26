@@ -842,26 +842,26 @@ $stickyMap   = !empty($listing['map_url'])
         ? 'https://www.google.com/maps?q=' . urlencode((string)$listing['lat']) . ',' . urlencode((string)$listing['lng'])
         : MAPS_BASE . $addr);
 if ($stickyPhone !== '' || $stickyWa !== '' || $stickyMap !== ''): ?>
-<!-- Mobile Sticky Bottom CTA Bar -->
-<div class="bi-sticky-cta d-flex d-md-none gap-2 align-items-center" role="region" aria-label="Quick contact actions">
+<!-- Mobile Floating Bottom CTA Pill (matches home screen floating dock) -->
+<nav class="bi-sticky-cta d-flex d-md-none align-items-center" aria-label="Quick contact actions">
   <?php if ($stickyPhone !== ''): ?>
-    <a href="tel:<?= h($stickyPhone) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="call" class="btn fw-700 d-flex align-items-center justify-content-center" style="background:var(--bi-hibiscus);color:#fff;border:none;">
+    <a href="tel:<?= h($stickyPhone) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="call" class="btn bi-sticky-btn bi-sticky-btn--call fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-telephone-fill"></i>Call
     </a>
   <?php endif; ?>
   <?php if ($stickyWa !== ''): ?>
     <a href="<?= formatWhatsAppUrl($stickyWa) ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="whatsapp" target="_blank" rel="noopener noreferrer"
-       class="btn btn-success fw-700 d-flex align-items-center justify-content-center">
+       class="btn bi-sticky-btn bi-sticky-btn--wa fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-whatsapp"></i>WhatsApp
     </a>
   <?php endif; ?>
   <?php if ($stickyMap !== ''): ?>
     <a href="<?= $stickyMap ?>" data-lead-id="<?= (int)$listing['listing_id'] ?>" data-lead-type="map" target="_blank" rel="noopener noreferrer"
-       class="btn btn-light border fw-700 d-flex align-items-center justify-content-center">
+       class="btn bi-sticky-btn bi-sticky-btn--map fw-700 d-flex align-items-center justify-content-center">
       <i class="bi bi-geo-alt-fill" style="color:var(--bi-hibiscus)"></i>Map
     </a>
   <?php endif; ?>
-</div>
+</nav>
 <?php endif; ?>
 
 <?php

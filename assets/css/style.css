@@ -5448,6 +5448,8 @@ body.bi-keyboard-open .bi-dock-top-btn {
 @media (prefers-reduced-motion: reduce) {
   .bi-floating-nav-wrap,
   .bi-floating-dock,
+  .bi-sticky-cta,
+  .bi-sticky-cta .btn,
   .bi-dock-item,
   .bi-dock-item > i,
   .bi-dock-wa-badge,
