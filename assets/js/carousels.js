@@ -51,25 +51,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Match 5s idle resume after touch or manual indicator/arrow interaction
     let heroResumeTimer = null;
-    function pauseHeroThenResume() {
-      if (REDUCED_MOTION || typeof bootstrap === "undefined" || !bootstrap.Carousel) return;
-      const inst = bootstrap.Carousel.getOrCreateInstance(biCar);
-      inst.pause();
-      if (heroResumeTimer) clearTimeout(heroResumeTimer);
-      heroResumeTimer = setTimeout(function () {
-        heroResumeTimer = null;
-        if (!document.hidden) inst.cycle();
-      }, INACTIVITY_RESUME_MS);
-    }
-
-    biCar.addEventListener("touchstart", function () {
-      if (typeof bootstrap !== "undefined" && bootstrap.Carousel) {
-        bootstrap.Carousel.getOrCreateInstance(biCar).pause();
-      }
+    let isHeroVisible = true;
+    function clearHeroTimer() {
       if (heroResumeTimer) {
         clearTimeout(heroResumeTimer);
         heroResumeTimer = null;
       }
+    }
+    function getHeroCarousel() {
+      return (typeof bootstrap !== "undefined" && bootstrap.Carousel)
+        ? bootstrap.Carousel.getOrCreateInstance(biCar)
+        : null;
+    }
+    function pauseHero() {
+      clearHeroTimer();
+      const inst = getHeroCarousel();
+      if (inst) inst.pause();
+    }
+    function pauseHeroThenResume() {
+      if (REDUCED_MOTION) return;
+      const inst = getHeroCarousel();
+      if (!inst) return;
+      inst.pause();
+      clearHeroTimer();
+      if (document.hidden || !isHeroVisible) return;
+      heroResumeTimer = setTimeout(function () {
+        heroResumeTimer = null;
+        if (!document.hidden && isHeroVisible) inst.cycle();
+      }, INACTIVITY_RESUME_MS);
+    }
+
+    biCar.addEventListener("touchstart", function () {
+      const inst = getHeroCarousel();
+      if (inst) inst.pause();
+      clearHeroTimer();
     }, { passive: true });
     biCar.addEventListener("touchend", pauseHeroThenResume, { passive: true });
     biCar.addEventListener("touchcancel", pauseHeroThenResume, { passive: true });
@@ -81,6 +96,35 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     dots.forEach(function (dot) {
       dot.addEventListener("click", pauseHeroThenResume);
+    });
+
+    if ("IntersectionObserver" in window) {
+      const heroObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.target !== biCar) return;
+          isHeroVisible = entry.isIntersecting;
+          if (!isHeroVisible) pauseHero();
+          else pauseHeroThenResume();
+        });
+      }, { threshold: 0.05 });
+      heroObs.observe(biCar);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        pauseHero();
+      } else {
+        const r = biCar.getBoundingClientRect();
+        isHeroVisible = r.bottom > 0 && r.top < (window.innerHeight || 800);
+        if (isHeroVisible) pauseHeroThenResume();
+      }
+    });
+    window.addEventListener("pagehide", pauseHero);
+    window.addEventListener("pageshow", function () {
+      const r = biCar.getBoundingClientRect();
+      isHeroVisible = r.bottom > 0 && r.top < (window.innerHeight || 800);
+      if (isHeroVisible && !document.hidden) pauseHeroThenResume();
+      else pauseHero();
     });
   })();
 
@@ -116,12 +160,14 @@ document.addEventListener("DOMContentLoaded", function () {
     let cardW = 0;
     let oneSetW = 0;
     let firstItemLeft = 0;
+    let cachedCenterPad = 0;
     let currentCenterItem = null;
-    let isInViewport = true;
+    let isInViewport = false;
     let animId = null;
     let autoTimer = null;
     let resumeTimer = null;
     let settleTimer = null;
+    let scrollRaf = null;
     let isPointerDown = false;
     let isHovering = false;
     let isFocusInside = false;
@@ -135,8 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function getCenterPad() {
-      if (!isCenterMode() || !items[0]) return 0;
-      return Math.max(0, Math.round((scroller.clientWidth - items[0].offsetWidth) / 2));
+      return isCenterMode() ? cachedCenterPad : 0;
     }
 
     function getItemLeft(idx) {
@@ -203,6 +248,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const second = items[1];
       if (!first) return;
 
+      cachedCenterPad = (isCenterMode() && first)
+        ? Math.max(0, Math.round((scroller.clientWidth - first.offsetWidth) / 2))
+        : 0;
       firstItemLeft = first.offsetLeft;
       if (second) {
         cardW = Math.round(second.offsetLeft - firstItemLeft);
@@ -478,15 +526,15 @@ document.addEventListener("DOMContentLoaded", function () {
     scroller.addEventListener("touchend", onTouchFinish, { passive: true });
     scroller.addEventListener("touchcancel", onTouchFinish, { passive: true });
 
-    // Pointer hold support (mouse drag / stylus / touch)
+    // Pointer hold support for non-touch stylus (touch already handled above without double timers)
     scroller.addEventListener("pointerdown", function (e) {
-      if (e.pointerType === "touch" || e.pointerType === "pen") {
+      if (e.pointerType === "pen") {
         isPointerDown = true;
         handleUserActivity(true);
       }
     }, { passive: true });
     scroller.addEventListener("pointerup", function (e) {
-      if (e.pointerType === "touch" || e.pointerType === "pen") {
+      if (e.pointerType === "pen") {
         isPointerDown = false;
         scheduleResume();
       }
@@ -512,18 +560,24 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
 
-    // Track manual scrolling & silently wrap after momentum stops
+    // Track manual scrolling & silently wrap after momentum stops (UI updates rAF-throttled)
     scroller.addEventListener("scroll", function () {
-      if (isCenterMode()) {
-        highlightCenter(isSeekingDots);
-      } else if (!isSeekingDots) {
-        syncDotsFromScroll();
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(function () {
+          scrollRaf = null;
+          if (isCenterMode()) {
+            highlightCenter(isSeekingDots);
+          } else if (!isSeekingDots) {
+            syncDotsFromScroll();
+          }
+        });
       }
       if (!isProgrammatic) {
         scheduleResume();
       }
       if (settleTimer) clearTimeout(settleTimer);
       settleTimer = setTimeout(function () {
+        settleTimer = null;
         if (!isPointerDown && animId === null) {
           silentWrapIfNeeded();
           highlightCenter(false);
@@ -531,15 +585,50 @@ document.addEventListener("DOMContentLoaded", function () {
       }, 180);
     }, { passive: true });
 
-    // Pause when browser tab is hidden
+    function checkViewportNow() {
+      const r = scroller.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < (window.innerHeight || 800);
+    }
+
+    function pauseAllOnHide() {
+      cancelAnim();
+      stopAuto();
+      clearResume();
+      if (scrollRaf !== null) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+      if (settleTimer) {
+        clearTimeout(settleTimer);
+        settleTimer = null;
+      }
+      isPointerDown = false;
+      isHovering = false;
+      isProgrammatic = false;
+      scroller.style.scrollSnapType = "";
+    }
+
+    function restoreIfVisible() {
+      isInViewport = checkViewportNow();
+      if (!isInViewport || document.hidden) {
+        pauseAllOnHide();
+        return;
+      }
+      if (cardW <= 0) measure(false);
+      else silentWrapIfNeeded();
+      scheduleResume();
+    }
+
+    // Pause cleanly when tab/app goes to background or closes into bfcache; restore without timer spikes
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) {
-        stopAuto();
-        clearResume();
+        pauseAllOnHide();
       } else {
-        scheduleResume();
+        restoreIfVisible();
       }
     });
+    window.addEventListener("pagehide", pauseAllOnHide);
+    window.addEventListener("pageshow", restoreIfVisible);
 
     // Pause off-screen carousels so they never burn CPU/battery while unread
     if ("IntersectionObserver" in window) {
@@ -549,7 +638,9 @@ document.addEventListener("DOMContentLoaded", function () {
           isInViewport = entry.isIntersecting;
           if (!isInViewport) {
             stopAuto();
+            clearResume();
           } else {
+            if (cardW <= 0) measure(false);
             scheduleResume();
           }
         });
@@ -557,10 +648,13 @@ document.addEventListener("DOMContentLoaded", function () {
       visObserver.observe(scroller);
     }
 
-    // Initialize measurements & start smooth loop
+    // Initialize measurements & start smooth loop only if currently in viewport
     requestAnimationFrame(function () {
       measure(true);
-      startAuto();
+      isInViewport = checkViewportNow();
+      if (isInViewport && !document.hidden) {
+        startAuto();
+      }
     });
 
     let resizeTimer = null;

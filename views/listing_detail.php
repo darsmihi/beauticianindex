@@ -1106,7 +1106,14 @@ $extraFooter = '<script src="' . APP_URL . 'assets/js/video-orient.js?v=' . (@fi
                       });
                     };
                     refreshRevRc();
-                    setInterval(refreshRevRc, 90000);
+                    setInterval(function() {
+                      if (!document.hidden) refreshRevRc();
+                    }, 90000);
+                    document.addEventListener("visibilitychange", function() {
+                      if (!document.hidden && (Date.now() - revRcFetchedAt >= 85000)) {
+                        refreshRevRc();
+                      }
+                    });
                     revForm.addEventListener("submit", function(e) {
                       if (typeof grecaptcha === "undefined") {
                         if (!revRcInput.value) revRcInput.value = "unavailable";

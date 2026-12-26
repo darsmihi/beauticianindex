@@ -219,38 +219,43 @@
     function initScrollFeatures() {
         var backToTopBtn = document.getElementById('biBackToTop');
         var navbar = document.querySelector('.bi-navbar');
-        var ticking = false;
+        var lastTopVisible = null;
+        var lastNavScrolled = null;
 
         function updateOnScroll() {
             var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
 
-            // Back to top visibility (threshold 250px)
+            // Back to top visibility (threshold 250px — update DOM only on state change)
             if (backToTopBtn) {
-                if (scrollY > 250) {
-                    backToTopBtn.classList.add('visible');
-                } else {
-                    backToTopBtn.classList.remove('visible');
+                var wantTop = scrollY > 250;
+                if (wantTop !== lastTopVisible) {
+                    lastTopVisible = wantTop;
+                    backToTopBtn.classList.toggle('visible', wantTop);
                 }
             }
 
-            // Navbar elevation on scroll
+            // Navbar elevation on scroll (update DOM only on state change)
             if (navbar) {
-                if (scrollY > 24) {
-                    navbar.classList.add('scrolled');
-                } else {
-                    navbar.classList.remove('scrolled');
+                var wantScrolled = scrollY > 24;
+                if (wantScrolled !== lastNavScrolled) {
+                    lastNavScrolled = wantScrolled;
+                    navbar.classList.toggle('scrolled', wantScrolled);
                 }
             }
-
-            ticking = false;
         }
 
-        window.addEventListener('scroll', function () {
-            if (!ticking) {
-                window.requestAnimationFrame(updateOnScroll);
-                ticking = true;
-            }
-        }, { passive: true });
+        function syncScrollUi() {
+            lastTopVisible = null;
+            lastNavScrolled = null;
+            updateOnScroll();
+        }
+
+        window.addEventListener('pageshow', syncScrollUi);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) syncScrollUi();
+        });
+
+        window.addEventListener('scroll', updateOnScroll, { passive: true });
 
         // Initial check
         updateOnScroll();
@@ -375,8 +380,9 @@
         }
     }
 
-    /* ── 6. Form Submission Loading States (Double-Submit Prevention) ── */
-    window.addEventListener('pageshow', function () {
+    /* ── 6. Form Submission Loading States & Lifecycle / Close-Reopen Cleanup ── */
+    function resetStalePageStates() {
+        document.body.classList.remove('bi-keyboard-open');
         document.querySelectorAll('.is-loading').forEach(function (btn) {
             btn.classList.remove('is-loading');
             btn.removeAttribute('aria-busy');
@@ -385,7 +391,18 @@
                 btn.removeAttribute('data-bi-loader-disabled');
             }
         });
+        // Reveal any visible below-the-fold sections immediately on bfcache restore / reopen
+        var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        document.querySelectorAll('.bi-reveal-init:not(.bi-revealed)').forEach(function (el) {
+            if (el.getBoundingClientRect().top < vh + 120) {
+                el.classList.add('bi-revealed');
+            }
+        });
+    }
+    window.addEventListener('pagehide', function () {
+        document.body.classList.remove('bi-keyboard-open');
     });
+    window.addEventListener('pageshow', resetStalePageStates);
 
     document.addEventListener('submit', function (e) {
         if (e.defaultPrevented) return;
@@ -644,6 +661,8 @@
         }
 
         function warmLink(e) {
+            // Do not fire network prefetches on mobile touch scroll drags; preserve desktop hover & mouse click prep
+            if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
             if (prefetchCount >= 20 || isSaveDataOrSlow()) return;
             if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
             var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
@@ -697,6 +716,9 @@
 
         window.addEventListener('pagehide', resetNavBar);
         window.addEventListener('pageshow', resetNavBar);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) resetNavBar();
+        });
     })();
 
     /* ── 7. Cover Frame Self-Classifier (Remote / Fallback Images) ──
