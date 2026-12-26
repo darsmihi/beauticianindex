@@ -1011,10 +1011,10 @@ h6 {
 /* ── 9. Responsive: Tablet ≤ 900px ─────────────────────────────  */
 @media (max-width: 900px) {
   .bi-carousel-section {
-    padding: 1.75rem .875rem 1.25rem;
+    padding: 1.4rem max(16px, var(--sal, 0px)) 1.1rem max(16px, var(--sar, 0px));
   }
 
-  .bi-car-card, 
+  .bi-car-card,
   .bi-car-item {
     border-radius: 20px;
   }
@@ -1024,18 +1024,18 @@ h6 {
   }
 
   .bi-car-prev {
-    left: -.75rem;
+    left: 12px;
   }
 
   .bi-car-next {
-    right: -.75rem;
+    right: 12px;
   }
 }
 
 /* ── 10. Responsive: Mobile ≤ 640px ──────────────────────────── */
 @media (max-width: 640px) {
   .bi-carousel-section {
-    padding: 1.25rem .625rem 1rem;
+    padding: 1rem max(16px, var(--sal, 0px)) .95rem max(16px, var(--sar, 0px));
   }
 
   .bi-car-card,
@@ -1073,15 +1073,15 @@ h6 {
   }
 }
 
-/* ── 11. Responsive: Small phone ≤ 430px ─────────────────────── */
+/* ── 11. Responsive: Small phone ≤ 430px (keeps 16px curved-AMOLED bezel clearance) ─ */
 @media (max-width: 430px) {
   .bi-carousel-section {
-    padding: 1rem .5rem .875rem;
+    padding: .9rem max(16px, var(--sal, 0px)) .875rem max(16px, var(--sar, 0px));
   }
 
   .bi-car-card,
   .bi-car-item {
-    border-radius: 14px;
+    border-radius: 16px;
   }
 
   .bi-car-caption {
@@ -1218,8 +1218,8 @@ h6 {
 }
 
 @media (max-width: 767.98px) {
-  .bi-adv-prev { left: 18px; }
-  .bi-adv-next { right: 18px; }
+  .bi-adv-prev { left: 12px; }
+  .bi-adv-next { right: 12px; }
   .bi-adv-carousel-container--cards .bi-adv-nav {
     top: 96px;
   }
@@ -1321,7 +1321,7 @@ h6 {
     flex: 0 0 100%;
     width: 100%;
     max-width: 100%;
-    padding: 0 10px;
+    padding: 0 4px;
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
@@ -1332,7 +1332,7 @@ h6 {
 /* Very small phones (max 390px, e.g., Samsung A55 360px & mini 375px) */
 @media (max-width: 390px) {
   .bi-marquee-item {
-    padding: 0 8px;
+    padding: 0 4px;
   }
 }
 
@@ -5265,8 +5265,8 @@ body.bi-keyboard-open .bi-dock-top-btn {
 @media (max-width: 767.98px) {
   .bi-floating-nav-wrap {
     bottom: max(14px, calc(12px + env(safe-area-inset-bottom, 0px)));
-    width: min(calc(100% - 24px), 440px);
-    max-width: calc(100% - 24px);
+    width: min(calc(100% - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)), 440px);
+    max-width: calc(100% - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
   .bi-floating-dock {
     width: 100%;
@@ -5355,8 +5355,8 @@ body.bi-keyboard-open .bi-dock-top-btn {
 /* Small Phones (<= 374px, e.g. 320px–360px): crisp readable micro-labels without clipping */
 @media (max-width: 374px) {
   .bi-floating-nav-wrap {
-    width: calc(100% - 14px);
-    max-width: calc(100% - 14px);
+    width: calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
   .bi-floating-dock {
     width: 100%;

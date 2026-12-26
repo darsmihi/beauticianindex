@@ -189,8 +189,9 @@
     }
 
     .bi-nav-drawer-body {
-        padding-left: max(12px, var(--sal));
-        padding-right: max(12px, var(--sar));
+        padding-left: max(14px, var(--sal));
+        padding-right: max(14px, var(--sar));
+        padding-bottom: max(16px, var(--sab));
     }
 
     .bi-navbar .navbar-brand {
@@ -249,7 +250,7 @@
         right: 0;
         width: 100%;
         height: auto !important;
-        max-height: calc(100dvh - 60px);
+        max-height: calc(100dvh - 60px - var(--sat));
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
@@ -637,6 +638,31 @@
 /* ═══════════════════════════════════════════════════════════════
    8. SINGLE-COLUMN GRID  (< 576px)
    ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 991.98px) {
+    /* Edge-aware safe-area gutters across portrait & landscape curved/notched phones */
+    .container,
+    .container-xl,
+    .container-fluid {
+        padding-left: max(var(--bi-page-px, 16px), var(--sal));
+        padding-right: max(var(--bi-page-px, 16px), var(--sar));
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* Prevent mobile browser auto-zoom & horizontal edge shift when tapping inputs */
+    .bi-mega-input,
+    .bi-ham-input,
+    .bi-form-input,
+    #biReviewsSection .form-control {
+        font-size: 16px !important;
+    }
+
+    /* Keep modals comfortably inset from curved glass edges and punch-holes */
+    .modal-dialog {
+        margin: max(12px, var(--sat)) max(16px, var(--sar)) max(16px, var(--sab)) max(16px, var(--sal));
+    }
+}
+
 @media (max-width: 575px) {
 
     /* Force single column on listing grids; Beauty Shop switches to 1-col below 430px */
@@ -644,14 +670,6 @@
     .bi-search-grid.row-cols-2>* {
         flex: 0 0 100%;
         max-width: 100%;
-    }
-
-    /* Container full-width with safe padding */
-    .container,
-    .container-xl,
-    .container-fluid {
-        padding-left: max(16px, var(--sal));
-        padding-right: max(16px, var(--sar));
     }
 }
 
@@ -859,8 +877,8 @@
         right: auto;
         bottom: max(14px, calc(12px + var(--sab, 0px)));
         transform: translate3d(-50%, 0, 0);
-        width: min(calc(100% - 24px), 440px);
-        max-width: calc(100% - 24px);
+        width: min(calc(100% - 28px - var(--sal, 0px) - var(--sar, 0px)), 440px);
+        max-width: calc(100% - 28px - var(--sal, 0px) - var(--sar, 0px));
         padding: 6px;
         gap: 6px;
         border-radius: 9999px;
@@ -949,8 +967,8 @@
 
 @media (max-width: 374px) {
     .bi-sticky-cta {
-        width: calc(100% - 14px);
-        max-width: calc(100% - 14px);
+        width: calc(100% - 16px - var(--sal, 0px) - var(--sar, 0px));
+        max-width: calc(100% - 16px - var(--sal, 0px) - var(--sar, 0px));
         padding: 5px;
         gap: 4px;
     }
@@ -1348,13 +1366,13 @@
         touch-action: pan-x pan-y;
     }
 
-    /* 1 complete card at a time aligned cleanly */
+    /* 1 complete card at a time aligned cleanly within safe curved-bezel gutters */
     .bi-adv-item {
         flex: 0 0 100% !important;
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        padding: 0 10px;
+        padding: 0 4px;
         transform: none !important;
         opacity: 1 !important;
         scroll-snap-align: start;
@@ -1373,10 +1391,10 @@
 
 @media (max-width: 390px) {
     .bi-adv-item {
-        padding: 0 8px;
+        padding: 0 4px;
     }
-    .bi-adv-prev { left: 16px; }
-    .bi-adv-next { right: 16px; }
+    .bi-adv-prev { left: 12px; }
+    .bi-adv-next { right: 12px; }
 }
 
 /* ── Tablets 576–767px: exactly 2 full items ────────────────── */
